@@ -12,12 +12,14 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 0:** importar el código del Stage 2 según `DECISIONS.md` #4 y verificar que compila y que
-`gofmt`, `go vet` y `go test` pasan.
+**Fase 1, subtarea 1:** adaptar `README.md`, `.gitignore`, `.dockerignore`, la documentación y
+los scripts importados que apuntan a rutas del Stage 2 que no se importaron (lista en la propia
+subtarea, Fase 1). Mientras, sigue abierto en Fase 0: repartir Laboratorio/Auditoría y comprobar
+las máquinas el primer miércoles.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-13.
-**Último commit (asunto):** `docs: add stage 3 assignment statement`
+**Último commit (asunto):** `chore: import stage 2 codebase as baseline`
 
 ---
 
@@ -74,8 +76,9 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [x] Decidido el uso del hardware: laboratorio para lo oficial, portátiles para desarrollar
       (`DECISIONS.md` #6).
 - [x] Enunciado copiado en `docs/assignment/` (`.md` + `.pdf`).
-- [ ] Importar el código del Stage 2 según `DECISIONS.md` #4 y comprobar que compila y que
-      `gofmt`, `go vet` y `go test` pasan.
+- [x] Código del Stage 2 importado (`c15b3bf`, 158 ficheros, sin evidencia del Stage 2). Verificado
+      el 2026-11-13: `gofmt` limpio, `go vet`, `go build` y `go test ./...` pasan con Go 1.27; los
+      tests que necesitan MongoDB se saltaron porque no había servidor.
 - [ ] Repartir Laboratorio y Auditoría entre Carlos, Aythami y Alejandro; anotarlo en
       `CONTEXT.md` §4 y `DECISIONS.md` #1.
 - [ ] **Primer miércoles de laboratorio** (Laboratorio): sistema operativo de las máquinas, si se
@@ -101,8 +104,12 @@ decididos y registrados.
 ### Fase 1 — Base común (necesaria para los dos diseños)
 Estado: 🔲 pendiente.
 
-- [ ] Adaptar `README.md` y `.gitignore` al Stage 3 (quitar referencias a la evidencia del Stage 2
-      que no se importó: `docs/evidence/`, `docs/report/`, figuras).
+- [ ] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
+      (`docs/evidence/`, `docs/report/`, `docs/figures/`, `generate_charts.py`,
+      `replicas_and_threads.md`, `test/load/results/`, `cmd/control/results/`): `README.md`,
+      `.gitignore`, `.dockerignore`, `docs/api_inventory.md`, `docs/control.md`,
+      `scripts/api_validation.sh` y los scripts de `test/load/` (que deben escribir en
+      `results/<run_id>/`). Ningún `.go` depende de esas rutas.
 - [ ] Cambiar el formato del índice a un documento por pareja (palabra, libro) y la reconstrucción
       a un puntero de versión (herencia H6 y H7 de `DECISIONS.md`): lo necesitan los dos diseños.
 - [ ] Un mismo worker capaz de los tres oficios (ingestion, indexing, search), elegidos por
