@@ -25,8 +25,8 @@ que una entrada nueva de este fichero diga lo contrario.
   2. El laboratorio exige varias máquinas físicas encendidas a la vez: es un límite físico, no de
      código, que ni la mejor cuenta de IA puede resolver sola.
 - **Asignación:** Integrador Tomás Santana, con Javier Ruano como relevo (se turnan, nunca a la
-  vez). Laboratorio y Auditoría entre Carlos Montesdeoca, Aythami Lorenzo y Alejandro Delgado,
-  reparto pendiente (`PLAN.md` Fase 0).
+  vez). Laboratorio: Alejandro Delgado y Carlos Montesdeoca. Auditoría: Aythami Lorenzo. Estos tres
+  se repartieron por sorteo aleatorio el 2026-11-13, a petición de Tomás.
 - **Aprobado por:** Tomás, en nombre del grupo.
 
 ## #2 — Plan de Claude del equipo: Pro para todos, con protocolo de relevo
@@ -90,8 +90,15 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Por qué se descartó:** el enunciado liga la evidencia al laboratorio y al hardware asignado
   ("lab deployment", "deploy each design on the lab machines", "a laboratory demonstration using
   the assigned hardware"). Hacerlo solo con portátiles es un riesgo de nota evitable.
-- **Pendiente:** sistema operativo y permisos de Docker de las máquinas del laboratorio (se
-  comprueba el primer miércoles, `PLAN.md` Fase 0).
+- **Sistema operativo en el laboratorio: Linux.** Las máquinas permiten elegir Windows o Linux al
+  arrancar. Con Linux, Docker funciona directamente sobre el sistema, sin la máquina virtual (WSL2)
+  de Docker Desktop: los puertos publicados se ven desde las otras máquinas sin capas intermedias, y
+  esa máquina virtual no se mete en las medidas de CPU y memoria.
+- **Consecuencia:** se ensaya en Windows (portátiles) y se mide en Linux (laboratorio). Por eso los
+  scripts y las configuraciones de despliegue tienen que funcionar en los dos sitios, y la IP con la
+  que cada servicio se anuncia se pasa por configuración, nunca se deduce del entorno.
+- **Pendiente:** si Docker está instalado en el Linux del laboratorio y con qué permisos, y si las
+  máquinas se ven entre sí por red (se comprueba el primer miércoles, `PLAN.md` Fase 0).
 
 ---
 

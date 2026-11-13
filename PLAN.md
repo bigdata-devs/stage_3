@@ -14,12 +14,12 @@ se hace.
 
 **Fase 1, subtarea 1:** adaptar `README.md`, `.gitignore`, `.dockerignore`, la documentación y
 los scripts importados que apuntan a rutas del Stage 2 que no se importaron (lista en la propia
-subtarea, Fase 1). Mientras, sigue abierto en Fase 0: repartir Laboratorio/Auditoría y comprobar
-las máquinas el primer miércoles.
+subtarea, Fase 1). Mientras, sigue abierto en Fase 0: comprobar las máquinas del laboratorio el
+primer miércoles.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-13.
-**Último commit (asunto):** `chore: import stage 2 codebase as baseline`
+**Último commit (asunto):** `docs: assign lab and audit roles and choose linux for lab runs`
 
 ---
 
@@ -79,11 +79,12 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [x] Código del Stage 2 importado (`c15b3bf`, 158 ficheros, sin evidencia del Stage 2). Verificado
       el 2026-11-13: `gofmt` limpio, `go vet`, `go build` y `go test ./...` pasan con Go 1.27; los
       tests que necesitan MongoDB se saltaron porque no había servidor.
-- [ ] Repartir Laboratorio y Auditoría entre Carlos, Aythami y Alejandro; anotarlo en
-      `CONTEXT.md` §4 y `DECISIONS.md` #1.
-- [ ] **Primer miércoles de laboratorio** (Laboratorio): sistema operativo de las máquinas, si se
-      puede instalar/usar Docker, si se ven entre sí por red y desde un portátil, qué puertos están
-      abiertos. Resultado en `docs/cluster/inventory.md`.
+- [x] Roles por sorteo: Laboratorio Alejandro y Carlos, Auditoría Aythami (`DECISIONS.md` #1).
+- [x] Sistema operativo del laboratorio: se arranca en Linux (`DECISIONS.md` #6).
+- [ ] **Primer miércoles de laboratorio** (Alejandro y Carlos), arrancando en Linux: si Docker está
+      instalado y se puede usar sin pedir permisos especiales, si las máquinas se ven entre sí y
+      desde un portátil por red, qué puertos están abiertos, y CPU/RAM de cada una. Resultado en
+      `docs/cluster/inventory.md`.
 - [ ] Probar la conectividad entre portátiles fuera del laboratorio (eduroam suele bloquear el
       tráfico entre dispositivos; alternativa: router propio).
 - [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por
@@ -97,8 +98,8 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [ ] Fecha de entrega: desconocida, más de 3 semanas a 2026-11-13. Poner fechas a las fases
       cuando se sepa.
 
-**Hecho cuando:** enunciado y código del Stage 2 en el repo y verificados, roles repartidos,
-máquinas del laboratorio comprobadas, `docs/requirements_matrix.md` creado, corpus y Diseño B
+**Hecho cuando:** enunciado y código del Stage 2 en el repo y verificados (hecho), roles
+repartidos (hecho), máquinas del laboratorio comprobadas, `docs/requirements_matrix.md` creado, corpus y Diseño B
 decididos y registrados.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
@@ -213,18 +214,18 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 
 ## Decisiones ya registradas (detalle en `DECISIONS.md`)
 
-1. Reparto en 3 roles; Integrador Tomás con relevo de Javier.
+1. Reparto en 3 roles; Integrador Tomás con relevo de Javier; Laboratorio Alejandro y Carlos;
+   Auditoría Aythami.
 2. Todas las cuentas son Pro; protocolo de relevo.
 3. Tecnología del Diseño B — **pendiente**.
 4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
 5. Copia del enunciado en `docs/assignment/`.
-6. Laboratorio para lo oficial, portátiles para desarrollar.
+6. Laboratorio (arrancado en Linux) para lo oficial, portátiles (Windows) para desarrollar.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
 
-- Reparto de Laboratorio y Auditoría entre Carlos, Aythami y Alejandro.
-- Sistema operativo, permisos de Docker y red de las máquinas del laboratorio.
+- Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
 - Tamaño del corpus y si la ingesta de los benchmarks descarga de Gutenberg o de una copia local.
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - Fecha de entrega (más de 3 semanas).

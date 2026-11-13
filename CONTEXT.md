@@ -71,11 +71,12 @@ El resto del equipo se reparte en dos papeles de apoyo que no tocan el repositor
   acaba el cupo de su cuenta Pro, **nunca trabajando a la vez**. Cada uno trabaja en su propio
   ordenador, por eso todo se sube a GitHub al cerrar cada subtarea y el relevo sigue el protocolo
   de `PLAN.md`.
-- 🔧 **Laboratorio** y 🔍 **Auditoría:** las otras tres personas (Carlos Montesdeoca, Aythami
-  Lorenzo, Alejandro Delgado), reparto pendiente (ver `PLAN.md` Fase 0). Con Javier como relevo del
-  Integrador, quedan tres personas para dos roles: lo natural es dos en Laboratorio (hay que mover
-  unas cinco máquinas cada miércoles) y una en Auditoría. Mientras Tomás es el Integrador, Javier
-  puede ayudar en Auditoría, pero nunca auditando código que haya escrito él mismo.
+- 🔧 **Laboratorio: Alejandro Delgado y Carlos Montesdeoca.**
+- 🔍 **Auditoría: Aythami Lorenzo.**
+
+Laboratorio y Auditoría se repartieron por sorteo el 2026-11-13: dos en Laboratorio, porque hay
+que mover unas cinco máquinas cada miércoles, y una en Auditoría. Mientras Tomás es el Integrador,
+Javier puede ayudar en Auditoría, pero nunca auditando código que haya escrito él mismo.
 
 **Para la defensa individual:** este reparto le da a cada persona algo propio que contar — el
 código y la arquitectura, el clúster y las pruebas de caos, o la verificación de requisitos.
@@ -105,7 +106,8 @@ código a la vez.
 - **Unas 5 máquinas del laboratorio, solo en las sesiones de los miércoles.** El enunciado pide
   que el despliegue, los experimentos y el vídeo se hagan en el laboratorio con el hardware
   asignado, así que las ejecuciones oficiales y el vídeo se hacen allí. Cada miércoles cuenta:
-  hay que llegar con todo ensayado.
+  hay que llegar con todo ensayado. Al arrancarlas se puede elegir Windows o Linux: **se arranca
+  siempre en Linux** (`DECISIONS.md` #6).
 - **Los 5 portátiles del equipo (Windows + Docker Desktop)** sirven para desarrollar y para ensayar
   el despliegue en varias máquinas entre miércoles. Uno puede actuar de generador de carga (k6) en
   el laboratorio, para que la carga no comparta máquina con los servicios que se miden.

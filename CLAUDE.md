@@ -90,6 +90,8 @@ a wired lab network or a dedicated router if it does not.
   evidence to them ("lab deployment", "deploy each design on the lab machines", "a laboratory
   demonstration using the assigned hardware"), so official benchmark runs, chaos tests and the video
   happen there. Lab time is scarce: every Wednesday must arrive with scripts already rehearsed.
+  They dual-boot Windows or Linux; **the team always boots Linux** there (`DECISIONS.md` #6), so
+  the official environment is native Docker Engine on Linux.
 - **The five team laptops (all Windows with Docker Desktop)** are for development and for
   rehearsing the multi-host deployment between Wednesdays, and can be a sixth node (e.g. the load
   generator, so it never shares a host with the services it measures).
@@ -100,8 +102,13 @@ goes through **ports published on the host's LAN IP**; every service must regist
 with the host's LAN IP and published port (configurable), never its container IP; do not depend on
 Docker Swarm overlay networks between Windows hosts; open the published ports in the Windows
 firewall. Shell scripts must work from Git Bash, and PowerShell redirections must write UTF-8 (the
-Stage 2 benchmark protocol already hit the UTF-16 problem). The OS and Docker permissions of the
-lab computers are unknown until checked in Phase 0 — do not assume them.
+Stage 2 benchmark protocol already hit the UTF-16 problem).
+
+**Rehearse on Windows, measure on Linux:** every script and deployment configuration must run
+unchanged on both the Windows laptops (Git Bash + Docker Desktop) and the Linux lab machines (bash +
+Docker Engine). The address each service advertises is always passed in by configuration, never
+derived from the environment. Whether Docker is installed on the lab Linux, and with which
+permissions, is unknown until checked on the first Wednesday — do not assume it.
 
 **Two distributed designs (mandatory, must differ architecturally — not just in replica count):**
 - **Design A — full local index copies:** every Search instance holds a complete copy of the
