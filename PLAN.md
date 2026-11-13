@@ -1,0 +1,239 @@
+# PLAN.md — Estado del Stage 3
+
+Fuente única de verdad del estado del proyecto. Leer siempre desde "Tarea inmediata" antes de
+empezar a trabajar. Ver reglas de uso en `CLAUDE.md` §5.6. Idioma: español (documento interno).
+
+**Objetivo final:** entregar todo lo que pide el enunciado, demostrado con evidencia trazable, para
+obtener la máxima nota. La lista completa de requisitos evaluables está en `CLAUDE.md` §3.2; cada
+tarea de este plan existe para cubrir alguno de ellos. Si una tarea no cubre ningún requisito, no
+se hace.
+
+---
+
+## Tarea inmediata
+
+**Fase 0:** copiar el enunciado al repo en `docs/assignment/` (`DECISIONS.md` #5).
+
+**Integrador en este momento:** Tomás.
+**Última actualización:** 2026-11-13.
+**Último commit (asunto):** `docs: add agent rules, context, plan and decision log`
+
+---
+
+## Resumen de una línea
+
+Fase 0 (decidir y preparar) en curso. Repo creado con los ficheros de coordinación. Ningún código
+de Stage 3 escrito todavía.
+
+---
+
+## Protocolo de relevo entre cuentas (todas usan plan Pro, no Max)
+
+El Integrador se turna entre Tomás y Javier, cada uno en su ordenador y con su cuenta Pro, **nunca
+a la vez**. La cuenta que retoma no ha visto nada de las conversaciones anteriores: este fichero,
+`DECISIONS.md` y `git log` son lo único que tiene. Por eso:
+
+1. **Antes de escribir nada**, la cuenta que retoma ejecuta, en `stage_3/`:
+   ```bash
+   git pull
+   git status
+   git log -3 --format="%h %ad %an %s" --date=short
+   git log -1 --name-only --format=""
+   ```
+2. **Comprobación:** el asunto del último commit debe ser exactamente el de "Último commit
+   (asunto)" de arriba, **y** la lista de ficheros de ese último commit debe incluir `PLAN.md`, y
+   `git status` debe estar limpio.
+3. **Si todo cuadra:** actualizar "Integrador en este momento", leer `CLAUDE.md` y `CONTEXT.md`, y
+   continuar exactamente desde "Tarea inmediata".
+4. **Si algo no cuadra** (el último commit no incluye `PLAN.md`, el asunto no coincide, o hay cambios
+   sin commitear o sin subir en el otro ordenador): **parar, no asumir nada**, anotarlo en el Inbox
+   con la salida de los comandos, y preguntar a la persona saliente qué quedó a medias. Resolver la
+   discrepancia es la nueva "Tarea inmediata" hasta que este fichero vuelva a reflejar el repo.
+5. **Cada subtarea se cierra en un solo commit que incluye la actualización de este fichero**, con
+   "Último commit (asunto)" igual al asunto de ese commit, y se sube con `git push` en el momento.
+   Lo commiteado pero no subido no existe para el otro ordenador.
+6. Si se ve venir el fin del cupo, la cuenta saliente cierra la subtarea en curso (commit + push);
+   si no le da tiempo, commitea lo que tenga con asunto `wip: ...` y escribe en "Tarea inmediata"
+   exactamente hasta dónde llegó y qué ficheros quedaron a medias.
+
+---
+
+## Fases
+
+### Fase 0 — Decidir y preparar
+Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 1 en los portátiles
+(el código común no depende del laboratorio ni del Diseño B).
+
+- [x] Repo `bigdata-devs/stage_3` clonado en `Proyecto/stage_3` (sin carpeta anidada).
+- [x] Plan de Claude: todas las cuentas son Pro (`DECISIONS.md` #2).
+- [x] Commit inicial con `CLAUDE.md`, `CONTEXT.md`, `PLAN.md`, `DECISIONS.md`.
+- [x] Integrador: Tomás, con Javier como relevo (`DECISIONS.md` #1).
+- [x] Decidido cómo traer el código del Stage 2 (`DECISIONS.md` #4).
+- [x] Decidido copiar el enunciado al repo (`DECISIONS.md` #5).
+- [x] Decidido el uso del hardware: laboratorio para lo oficial, portátiles para desarrollar
+      (`DECISIONS.md` #6).
+- [ ] Copiar el enunciado en `docs/assignment/` (`.md` + `.pdf`).
+- [ ] Importar el código del Stage 2 según `DECISIONS.md` #4 y comprobar que compila y que
+      `gofmt`, `go vet` y `go test` pasan.
+- [ ] Repartir Laboratorio y Auditoría entre Carlos, Aythami y Alejandro; anotarlo en
+      `CONTEXT.md` §4 y `DECISIONS.md` #1.
+- [ ] **Primer miércoles de laboratorio** (Laboratorio): sistema operativo de las máquinas, si se
+      puede instalar/usar Docker, si se ven entre sí por red y desde un portátil, qué puertos están
+      abiertos. Resultado en `docs/cluster/inventory.md`.
+- [ ] Probar la conectividad entre portátiles fuera del laboratorio (eduroam suele bloquear el
+      tráfico entre dispositivos; alternativa: router propio).
+- [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por
+      requisito, con columnas evidencia / estado).
+- [ ] Decidir el tamaño del corpus (el mismo para los dos diseños) y si la ingesta en los
+      benchmarks descarga de Gutenberg o de una copia local: descargar de Gutenberg mete en la
+      medida la variabilidad de un servidor externo y puede provocar bloqueos por exceso de
+      peticiones.
+- [ ] Decidir la tecnología del Diseño B (**decisión de grupo**, `DECISIONS.md` #3). Necesaria
+      antes de la Fase 3.
+- [ ] Fecha de entrega: desconocida, más de 3 semanas a 2026-11-13. Poner fechas a las fases
+      cuando se sepa.
+
+**Hecho cuando:** enunciado y código del Stage 2 en el repo y verificados, roles repartidos,
+máquinas del laboratorio comprobadas, `docs/requirements_matrix.md` creado, corpus y Diseño B
+decididos y registrados.
+
+### Fase 1 — Base común (necesaria para los dos diseños)
+Estado: 🔲 pendiente.
+
+- [ ] Adaptar `README.md` y `.gitignore` al Stage 3 (quitar referencias a la evidencia del Stage 2
+      que no se importó: `docs/evidence/`, `docs/report/`, figuras).
+- [ ] Cambiar el formato del índice a un documento por pareja (palabra, libro) y la reconstrucción
+      a un puntero de versión (herencia H6 y H7 de `DECISIONS.md`): lo necesitan los dos diseños.
+- [ ] Un mismo worker capaz de los tres oficios (ingestion, indexing, search), elegidos por
+      configuración, sin cambiar código fuente.
+- [ ] Almacén compartido: adaptador `internal/objectstore` (MinIO/S3) con objeto marcador de
+      "libro completo", sustituyendo el datalake en fichero local.
+- [ ] Lista de tareas compartida: `internal/tasks`, con lease y fencing token (herencia H8 y H9),
+      sustituyendo la libreta del Control Module y el claim en memoria. Un indexer solo recibe un
+      libro cuando su marcador de "completo" existe.
+- [ ] Descubrimiento: `internal/discovery`, registro con la IP de la máquina y el puerto publicado
+      (no la IP del contenedor; ver `CLAUDE.md` §1, Windows + Docker Desktop) + readiness real
+      (puede servir el estado de índice requerido, no solo "proceso vivo") + integración con el
+      balanceador. Endpoints internos y de salud fuera de la API pública.
+- [ ] ID de nodo y de tarea en todos los logs relevantes, de punta a punta (necesario para la
+      matriz nodo×tarea y para las pruebas de caos de la Fase 4).
+- [ ] Documentar el modelo de coordinación: cómo se encuentra, reclama, completa y reanuda trabajo
+      tras un fallo, y qué es infraestructura de soporte frente a trabajador de aplicación.
+
+**Hecho cuando:** un libro viaja de ingestion a search pasando por al menos 3 máquinas físicas
+distintas, con logs trazables por task ID, y un mismo worker ha ejecutado los tres oficios cambiando
+solo su configuración.
+
+### Fase 2 — Diseño A: copias locales completas
+Estado: 🔲 pendiente (bloqueada por Fase 1).
+
+- [ ] `internal/indexpublisher`: construcción y publicación de versiones completas del índice.
+- [ ] Cada réplica de Search sirve desde su copia local, resolviendo la versión vigente; su
+      readiness depende de tener la versión publicada.
+- [ ] `deploy/design-a/`: despliegue con ≥2 instancias de cada servicio en máquinas distintas.
+- [ ] Documentar para el Diseño A: dónde viven documentos e índice, durabilidad, réplicas, regla de
+      visibilidad de una actualización y componentes de los que sigue dependiendo el clúster.
+- [ ] Matriz nodo×tarea con evidencia (task ID + nodo) de ingestion, indexing y search para cada
+      worker.
+- [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
+      con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
+
+**Hecho cuando:** todo lo anterior funciona en el clúster del laboratorio y su evidencia está
+guardada.
+
+### Fase 3 — Diseño B: índice repartido
+Estado: 🔲 pendiente (bloqueada por Fase 1 y por la decisión `DECISIONS.md` #3).
+
+- [ ] `internal/indexstore` con la tecnología decidida.
+- [ ] Particionado del índice entre nodos, con réplica de cada partición; documentar qué miembro
+      guarda cada partición y cómo llega una consulta a los datos que necesita.
+- [ ] `deploy/design-b/`, documentación de colocación/durabilidad/visibilidad/dependencias, matriz
+      nodo×tarea y trazas de discovery, igual que en el Diseño A.
+
+**Hecho cuando:** igual que Fase 2, con el Diseño B.
+
+### Fase 4 — Experimentos
+Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
+
+- [ ] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación.
+- [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
+      índice (fichero de resultados esperados) antes de comparar velocidad.
+- [ ] Benchmarks pareados con la disciplina del Stage 2 (herencia H12) corrigiendo sus debilidades
+      (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
+      métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
+      nodo, recuperación).
+- [ ] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
+      límite declarado y procedimiento de restauración: 1 nodo (obligatorio); 2–3 nodos
+      concurrentes (si la topología lo permite; si no, justificar); restaurar y repetir. Lo que
+      supere el límite declarado se etiqueta como *limit test*.
+- [ ] Disponibilidad e integridad medidas y reportadas **por separado** (IDs de documento,
+      checksums, versiones de índice; trabajo perdido, duplicado u obsoleto).
+- [ ] Cada ejecución en `results/<run_id>/` con config, logs, salida de k6, CPU/RAM/red por nodo y
+      hora exacta y tipo de cada caída provocada.
+
+**Hecho cuando:** todas las ejecuciones previstas están en `results/` con su run ID; existe, por
+diseño, el resumen de cuántas caídas concurrentes se probaron, qué runs no tuvieron interrupción y
+cuáles no tuvieron pérdida de datos; y Auditoría ha reproducido al menos una ejecución de cada tipo
+desde `RUNBOOK.md`.
+
+### Fase 5 — Recomendación, informe y vídeo
+Estado: 🔲 pendiente (bloqueada por Fase 4).
+
+- [ ] **Recomendar un diseño** para la carga probada, con la evidencia, los trade-offs, los límites
+      y qué cambiaría la decisión (obligatorio, `CLAUDE.md` §3.2 "Decision").
+- [ ] Informe PDF con las secciones de `CLAUDE.md` §3.2 "Report" (portada con nombres e IDs,
+      objetivos, despliegue, método, resultados con run IDs y minutos del vídeo, elección).
+- [ ] Repo completo: despliegue separado por diseño, scripts reales, dataset o instrucciones de
+      obtención, resultados esperados de las queries, logs crudos y mapeo run ID → figura del informe.
+- [ ] `README.md` con prerrequisitos y versiones, cómo desplegar cada diseño en el laboratorio,
+      configuración de las herramientas y enlace al vídeo.
+- [ ] `docs/requirements_matrix.md` sin filas en rojo.
+- [ ] Vídeo de 4–7 min (máx. 10) en el laboratorio con el contenido de `CLAUDE.md` §3.2 "Video",
+      subido como no listado a YouTube con el título
+      `[Stage 3] Search Engine Project – bigdata-devs (ULPGC)`.
+- [ ] Un solo miembro sube el PDF al campus virtual.
+
+**Hecho cuando:** informe, repo y vídeo enlazados entre sí y la matriz de requisitos en verde.
+
+### Fase 6 — Defensa
+Estado: 🔲 pendiente (bloqueada por Fase 5).
+
+- [ ] Cada miembro prepara con ayuda de IA sus 4 minutos: su contribución y una decisión de diseño o
+      un resultado, y repasa las preguntas posibles sobre implementación y evidencia.
+
+---
+
+## Decisiones ya registradas (detalle en `DECISIONS.md`)
+
+1. Reparto en 3 roles; Integrador Tomás con relevo de Javier.
+2. Todas las cuentas son Pro; protocolo de relevo.
+3. Tecnología del Diseño B — **pendiente**.
+4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
+5. Copia del enunciado en `docs/assignment/`.
+6. Laboratorio para lo oficial, portátiles para desarrollar.
+- Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
+
+## Preguntas abiertas / pendientes
+
+- Reparto de Laboratorio y Auditoría entre Carlos, Aythami y Alejandro.
+- Sistema operativo, permisos de Docker y red de las máquinas del laboratorio.
+- Tamaño del corpus y si la ingesta de los benchmarks descarga de Gutenberg o de una copia local.
+- Tecnología del Diseño B (Mongo sharding vs Hazelcast).
+- Fecha de entrega (más de 3 semanas).
+- Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
+  código importado, se añaden como tareas aquí.
+
+## Inbox
+
+*(Laboratorio y Auditoría añaden aquí sus hallazgos, con fecha, autor y qué/dónde; el Integrador
+los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
+`git pull` antes de editar y no tocar nada fuera de esta sección.)*
+
+- (vacío)
+
+## Historial comprimido
+
+*(Cuando una fase se cierre, resumir aquí en 1–2 líneas y recortar su detalle de "Fases", para que
+el fichero no crezca sin límite; ver `CLAUDE.md` §5.6.)*
+
+- (todavía ninguna fase cerrada)

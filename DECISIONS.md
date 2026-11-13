@@ -1,0 +1,167 @@
+# DECISIONS.md — Registro de decisiones de diseño
+
+Documento interno en español (ver `CLAUDE.md` §2.1). Cada entrada: fecha, decisión, alternativas
+consideradas, por qué, quién la tomó/aprobó. No es el informe académico (eso vive en
+`docs/report/`): aquí se guarda el razonamiento breve para poder defenderlo luego, no los
+resultados de los experimentos ni las matemáticas (eso va en el informe y en `results/`).
+
+Al final hay una sección con las **decisiones heredadas del Stage 2**, que siguen vigentes salvo
+que una entrada nueva de este fichero diga lo contrario.
+
+---
+
+## #1 — Reparto del trabajo en 3 roles, un solo escritor de código
+
+- **Fecha:** 2026-11-13.
+- **Decisión:** una sola cuenta de Claude ("Integrador") escribe todo el código, despliegue,
+  scripts de benchmark/caos y borrador del informe. Laboratorio ejecuta en el clúster físico sin
+  tocar código. Auditoría revisa en solo lectura.
+- **Alternativas consideradas:**
+  1. Repartir el código por servicio entre varios agentes/personas (como en Stage 2).
+  2. Una sola persona haciendo literalmente todo, incluidos los experimentos de laboratorio.
+- **Por qué se descartaron:**
+  1. Casi todo cambio del Stage 3 cruza los cuatro servicios; ya se sufrió la falta de contexto
+     compartido en Stage 2 (ver auditoría de cumplimiento, fallos de integración no de código).
+  2. El laboratorio exige varias máquinas físicas encendidas a la vez: es un límite físico, no de
+     código, que ni la mejor cuenta de IA puede resolver sola.
+- **Asignación:** Integrador Tomás Santana, con Javier Ruano como relevo (se turnan, nunca a la
+  vez). Laboratorio y Auditoría entre Carlos Montesdeoca, Aythami Lorenzo y Alejandro Delgado,
+  reparto pendiente (`PLAN.md` Fase 0).
+- **Aprobado por:** Tomás, en nombre del grupo.
+
+## #2 — Plan de Claude del equipo: Pro para todos, con protocolo de relevo
+
+- **Fecha:** 2026-11-13.
+- **Decisión:** ninguna cuenta del equipo tiene Max; todas son Pro. Se asume que el Integrador se
+  quedará sin cupo a media tarea y se define un protocolo de relevo entre cuentas (`PLAN.md`,
+  sección "Protocolo de relevo entre cuentas").
+- **Alternativa considerada:** que una persona concreta contrate Max para evitar el relevo.
+- **Por qué se descartó (de momento):** no es necesaria si `PLAN.md`/`DECISIONS.md` se mantienen
+  correctos y precisos en todo momento, y ese rigor hacía falta igualmente.
+- **Consecuencia directa:** las reglas de actualización de `PLAN.md` (`CLAUDE.md` §5.6) son
+  obligatorias sin excepción, y cada subtarea termina con `git push`, porque el relevo ocurre entre
+  ordenadores distintos.
+
+## #3 — Tecnología del Diseño B
+
+- **Fecha:** pendiente.
+- **Decisión:** pendiente, de grupo (`PLAN.md` Fase 0). No hace falta hasta la Fase 3.
+- **Opciones sobre la mesa:**
+  1. **MongoDB replica set + sharding.** Reutiliza casi todo `internal/mongodb` del Stage 2;
+     menor riesgo de ingeniería con el tiempo disponible. Obliga a cambiar antes el formato del
+     índice (ver herencia H6 y H7 abajo).
+  2. **Hazelcast.** Es el ejemplo que da el propio enunciado (§3.2), pero introduce una dependencia
+     Java en un proyecto Go: los servicios se conectarían como clientes a miembros Hazelcast en JVM.
+- **Nota:** el enunciado dice explícitamente que los ejemplos son puntos de partida, no obligación
+  ("Groups may use, adapt, or replace them").
+
+## #4 — Cómo se trae el código del Stage 2
+
+- **Fecha:** 2026-11-13.
+- **Decisión:** copia del estado de `stage_2` en `main` (commit `c15b3bf`, idéntico a
+  `origin/main`), hecha con `git archive` (solo lectura sobre `stage_2`), en un único commit
+  `chore: import stage 2 codebase as baseline`, **sin** el historial del Stage 2.
+- **Qué se excluye y por qué:** todo lo que es evidencia o entregable del Stage 2, no código:
+  `docs/report/`, `docs/evidence/`, `docs/figures/`, `cmd/control/results/`, `test/load/results/`,
+  `scripts/generate_charts.py` (dibuja las figuras del Stage 2 a partir de `docs/evidence/`) y
+  `docs/replicas_and_threads.md` (ya estaba desactualizado en el Stage 2: habla de un mutex donde
+  el código usa un lease). Todo sigue consultable en `../stage_2/`.
+- **Alternativa considerada:** fusionar el historial del Stage 2 en este repo.
+- **Por qué se descartó:** mete 152 commits ajenos al Stage 3 en `git log`, y el protocolo de
+  relevo se basa en leer `git log`; no aporta nota. La procedencia queda registrada aquí y en el
+  mensaje del commit (hash `c15b3bf`).
+
+## #5 — Copia del enunciado dentro del repo
+
+- **Fecha:** 2026-11-13.
+- **Decisión:** `docs/assignment/stage_3_instructions.md` (versión en Markdown que usa el agente) y
+  `docs/assignment/stage_3_instructions.pdf` (original).
+- **Por qué:** el relevo entre Tomás y Javier ocurre en ordenadores distintos; el agente necesita
+  el enunciado aunque el otro ordenador no tenga `Proyecto/Instructions/`.
+
+## #6 — Uso del hardware
+
+- **Fecha:** 2026-11-13.
+- **Decisión:** las ejecuciones oficiales (benchmarks, caos) y el vídeo se hacen en las ~5
+  máquinas del laboratorio de los miércoles. Los portátiles del equipo (Windows + Docker Desktop)
+  sirven para desarrollar y ensayar el despliegue multi-máquina, y uno de ellos puede ser el
+  generador de carga en el laboratorio.
+- **Alternativa considerada:** hacerlo todo con los portátiles del equipo.
+- **Por qué se descartó:** el enunciado liga la evidencia al laboratorio y al hardware asignado
+  ("lab deployment", "deploy each design on the lab machines", "a laboratory demonstration using
+  the assigned hardware"). Hacerlo solo con portátiles es un riesgo de nota evitable.
+- **Pendiente:** sistema operativo y permisos de Docker de las máquinas del laboratorio (se
+  comprueba el primer miércoles, `PLAN.md` Fase 0).
+
+---
+
+## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
+
+Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y
+tabla de supuestos de una sola máquina), `../stage_2/docs/evidence/benchmark_protocol.md`,
+`../stage_2/docs/mongodb.md`, `../stage_2/docs/architecture.md`.
+
+### Arquitectura y datos
+- **H1 — Go y arquitectura hexagonal.** Los cambios del Stage 3 son adaptadores y puertos nuevos,
+  no reescrituras de los núcleos. El enunciado del Stage 3 no impone lenguaje (el del Stage 2 pedía
+  Java/Javalin y se justificó Go), así que no hay desviación que justificar esta vez.
+- **H2 — Un solo tokenizer** (`internal/indexer`) para indexar y para buscar. El enunciado (§4.1)
+  exige el mismo tokenizer en las ejecuciones pareadas: los dos diseños usan exactamente este.
+- **H3 — Publicación por libro: "en obras" → "publicado".** Es la unidad de visibilidad: nadie ve
+  un libro a medias. Es la base de la "regla de visibilidad" que el enunciado (§2.3) pide
+  documentar por diseño. En un replica set, los pasos de publicación usan `w: majority` y las
+  lecturas `readConcern: majority`, para que un libro publicado no se pierda en un cambio de
+  primario.
+- **H4 — Idempotencia en todas las escrituras** (reingestar un libro guardado responde
+  `available`; reindexar no duplica). Es lo que hace seguros los reintentos y las tareas
+  reasignadas tras una caída; las pruebas de integridad (§5.3) se apoyan en ella.
+- **H5 — Contrato de la API pública de búsqueda:** `GET /search` (máx. 10 términos, máx. 100
+  resultados, filtros combinados con AND), `GET /books/{id}`, `GET /search/filters`. Se mantiene
+  como API pública del Stage 3; lo interno y la salud quedan fuera (enunciado §3.3).
+- **H6 — Formato del índice: hay que cambiarlo.** El Stage 2 guarda una ficha por palabra con todos
+  sus libros dentro. El Stage 2 midió que eso provoca contención entre escrituras (48 % de
+  eficiencia con 10 escrituras a la vez aunque sobraba CPU) y tiene el límite de 16 MB por
+  documento. Su propia propuesta para el Stage 3: un documento por pareja (palabra, libro) y, si se
+  trocea, clave de sharding hash sobre la palabra. Es obligatorio si el Diseño B es MongoDB.
+- **H7 — Sustituir `renameCollection` por un puntero de versión.** La reconstrucción del Stage 2
+  renombra colecciones, lo cual no funciona en colecciones troceadas y deja una ventana mixta. Se
+  sustituye por un documento que apunta a la versión vigente, resuelto una vez por petición. Encaja
+  también con la publicación por versiones del Diseño A.
+
+### Coordinación
+- **H8 — Lo que solo funcionaba en una máquina se sustituye:** el single-flight en memoria, los
+  semáforos por proceso (8 descargas, 8 indexaciones), el claim en memoria y el `flock` del Control
+  Module protegen solo dentro de un proceso o de una máquina. Se sustituyen por tareas compartidas
+  con lease. El límite de peticiones a Gutenberg pasa a ser global, no por réplica.
+- **H9 — Leases con fencing token y hora del servidor.** El lease de reconstrucción del Stage 2
+  caduca según el reloj del cliente; entre máquinas los relojes no coinciden. Se usa la hora del
+  servidor de datos y un número que siempre crece (fencing token) para que un trabajador "dormido"
+  no escriba tarde.
+- **H10 — La coordinación central no era un problema de velocidad sino de disponibilidad.** El
+  Control Module costaba como mucho un 2,6 % del tiempo. Sustituirlo por tareas compartidas se
+  justifica por tolerancia a fallos, no por rendimiento; no hay que venderlo como mejora de
+  velocidad.
+- **H11 — Salud dividida en "vivo" y "listo".** La de "listo" incluye la conexión con el backend
+  del índice. nginx ya expulsaba una réplica tras 3 fallos; en el Stage 3 lo decide la readiness
+  del discovery.
+
+### Benchmarks
+- **H12 — Disciplina de medida que se conserva:** k6 en modelo cerrado y sin pausa entre
+  peticiones; escalones de clientes (búsqueda 1/10/50/100, indexación 1/5/10); subida de 10 s y
+  30 s midiendo por escalón; mezcla de consultas con semilla fija (2026); base de datos de
+  benchmark nueva en cada ejecución; una pasada de calentamiento descartada; tabla de la máquina
+  rellenada antes de medir; muestreo de CPU/memoria cada 3 s; comprobación de coherencia con la ley
+  de Little (clientes = respuestas por segundo × tiempo de respuesta).
+- **H13 — Debilidades que el propio Stage 2 reconoció y el Stage 3 debe corregir:** ejecuciones
+  únicas (ahora ≥3 repeticiones, con intervalo de confianza); generador de carga en la misma
+  máquina que los servicios (ahora en un nodo propio); frecuencia de CPU y contadores del servidor
+  sin registrar; dimensionar por núcleos físicos y no lógicos; contenedores sin límites de CPU.
+- **H14 — Lo que ya sabemos que limita cada servicio**, para plantear hipótesis y no para repetir
+  números: la búsqueda estaba limitada por la CPU de MongoDB (94–97 % del coste de una consulta),
+  por eso 2 réplicas de Search en una sola máquina no ganaban nada; la indexación por contención
+  en las fichas de palabra (H6); la ingesta por la red, no por CPU. Hipótesis para la comparación:
+  el Diseño A quita la base de datos del camino de cada consulta y el Diseño B la mantiene
+  repartida; el benchmark debe confirmarlo o refutarlo.
+- **H15 — Corpus:** el Stage 2 usó una lista fija de 20 libros para la sesión oficial y una
+  siembra de 300 libros para la carga de búsqueda (`test/load/seed_corpus.sh`). El tamaño del
+  corpus del Stage 3 está pendiente (`PLAN.md`), pero será el mismo en los dos diseños.
