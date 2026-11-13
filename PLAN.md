@@ -12,11 +12,12 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 0:** copiar el enunciado al repo en `docs/assignment/` (`DECISIONS.md` #5).
+**Fase 0:** importar el código del Stage 2 según `DECISIONS.md` #4 y verificar que compila y que
+`gofmt`, `go vet` y `go test` pasan.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-13.
-**Último commit (asunto):** `docs: add agent rules, context, plan and decision log`
+**Último commit (asunto):** `docs: add stage 3 assignment statement`
 
 ---
 
@@ -72,7 +73,7 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [x] Decidido copiar el enunciado al repo (`DECISIONS.md` #5).
 - [x] Decidido el uso del hardware: laboratorio para lo oficial, portátiles para desarrollar
       (`DECISIONS.md` #6).
-- [ ] Copiar el enunciado en `docs/assignment/` (`.md` + `.pdf`).
+- [x] Enunciado copiado en `docs/assignment/` (`.md` + `.pdf`).
 - [ ] Importar el código del Stage 2 según `DECISIONS.md` #4 y comprobar que compila y que
       `gofmt`, `go vet` y `go test` pasan.
 - [ ] Repartir Laboratorio y Auditoría entre Carlos, Aythami y Alejandro; anotarlo en
