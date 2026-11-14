@@ -12,19 +12,16 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 3:** selección completa del corpus. La lanzó Tomás en su portátil el
-2026-11-14 con `go run ./cmd/corpus select` (log en `corpus/cache/select.log`). El primer intento
-se paró en el libro 320 porque el límite de 1 min por descarga no bastaba para un libro de 12 MB
-(log en `select-1.log`). Se subió a 15 min y se relanzó, reutilizando los 320 ya descargados. Si
-se vuelve a cortar, basta con relanzarla: no descarga lo que ya está en `corpus/mirror/`. Cuando termine, ver la
-subtarea en Fase 1 (verify, commit de manifest y selection, archivo en el Drive). La selección solo
-la hace una persona, en un ordenador: en otro, la copia se recupera con el archivo del Drive o con
-`corpus fetch`. Mientras tanto, en la Fase 0 sigue pendiente comprobar las máquinas del
-laboratorio el primer miércoles.
+**Fase 1, subtarea 4:** medir cuánto tarda cargar (ingestar + indexar) el montón base desde la
+copia local (`corpus serve` + `-base-url` de Ingestion) y congelar los tamaños en `DECISIONS.md`
+#7. La selección ya está hecha y verificada (1.220 libros, 485 MB; ver Fase 1). En paralelo, sin
+agente: Tomás sube el `tar` de `corpus/mirror/` al Drive del grupo. La selección no se repite: en
+otro ordenador la copia se recupera con el archivo del Drive o con `corpus fetch`. En la Fase 0
+sigue pendiente comprobar las máquinas del laboratorio el primer miércoles.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `docs: record corpus selection restart and real-source timeout risk`
+**Último commit (asunto):** `feat: add selected corpus manifest of 1220 books`
 
 ---
 
@@ -112,7 +109,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños provisionales), máquinas d
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (subtareas 1 y 2 de 12 hechas).
+Estado: 🔲 en curso (subtareas 1 a 3 de 14 hechas).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -126,9 +123,14 @@ Estado: 🔲 en curso (subtareas 1 y 2 de 12 hechas).
       `go run ./cmd/corpus select|fetch|verify|serve`; procedimiento en `corpus/README.md`.
       Probada con el montón humo: 20 libros descargados, verificados y servidos con el mismo
       SHA-256.
-- [ ] Selección completa del corpus (`corpus select`, unas 2–3 h, se puede reanudar). Al terminar:
-      `corpus verify`, subir `corpus/manifest.csv` y `corpus/selection.json`, y empaquetar
-      `corpus/mirror/` con `tar` en el Drive del grupo (archivo canónico). Los libros no van en git.
+- [x] Selección completa del corpus, hecha el 2026-11-14 en el portátil de Tomás (unas 2,5 h en
+      total con el relanzamiento). 1.220 libros, 485.359.717 bytes: humo 20 (10,2 MB), base 1.000
+      (398,7 MB), actualización 200 (76,4 MB). Se saltaron 7 candidatos que daban 404 en el mirror
+      (1049, 1062, 1185, 1202, 10836, 15791, 33132); ninguno por falta de marcadores. `corpus verify`: la copia coincide byte a byte con el manifiesto.
+      `corpus/manifest.csv` y `corpus/selection.json` están en git; los libros no.
+- [ ] **Tomás, a mano:** empaquetar `corpus/mirror/` con `tar` (comando en `corpus/README.md`) y
+      subirlo al Drive del grupo como archivo canónico. Hasta entonces, la única copia completa
+      está en su portátil (en otro ordenador se puede rehacer con `corpus fetch`).
 - [ ] Medir cuánto tarda cargar (ingestar + indexar) el montón base desde la copia local y
       congelar los tamaños del corpus en `DECISIONS.md` #7 (objetivo: menos de ~30 min en el
       laboratorio, porque se repite cada miércoles).

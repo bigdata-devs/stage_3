@@ -1,0 +1,12 @@
+{
+  "created_utc": "2026-11-14T14:55:17Z",
+  "seed": 2026,
+  "catalog_url": "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv",
+  "catalog_sha256": "8c06ec1c46751dc184b640b8a8ed5842c873ae3b621d575f8e76837f12f33eb6",
+  "catalog_text_books": 78518,
+  "source_url": "https://gutenberg.pglaf.org/cache/epub",
+  "smoke_books": 20,
+  "base_books": 1000,
+  "update_books": 200,
+  "total_bytes": 485359717
+}
