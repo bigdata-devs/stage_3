@@ -9,15 +9,15 @@
 # Usage, from the repository root, started just before k6 and stopped (Ctrl+C or DURATION) just
 # after:
 #   test/load/sample_host.sh                                    # until Ctrl+C
-#   test/load/sample_host.sh docs/evidence/host_indexing.csv 90 # for 90 seconds
+#   test/load/sample_host.sh test/load/results/host_indexing.csv 90 # for 90 seconds
 #
-# Arguments: OUT_FILE (default docs/evidence/host_resources.csv) and DURATION in seconds
+# Arguments: OUT_FILE (default test/load/results/host_resources.csv) and DURATION in seconds
 # (default 0 = until Ctrl+C). Environment: INTERVAL (seconds between samples, default 2).
 # cpu_busy_pct is the share of non-idle time over the whole machine (100 = all 12 vCPUs busy),
 # derived from the deltas of /proc/stat between two samples.
 set -euo pipefail
 
-OUT_FILE="${1:-docs/evidence/host_resources.csv}"
+OUT_FILE="${1:-test/load/results/host_resources.csv}"
 DURATION="${2:-0}"
 INTERVAL="${INTERVAL:-2}"
 

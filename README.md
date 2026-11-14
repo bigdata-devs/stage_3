@@ -1,15 +1,22 @@
-# Boogle Engine — Stage 2
+# Boogle Engine — Stage 3
 
-Boogle Engine is the search engine of the *Big Data* course. Stage 2 extends the Stage 1 data
-layer into a service-oriented architecture: three cooperating microservices with REST APIs —
-**Ingestion** (downloads books from Project Gutenberg into the datalake), **Indexing**
-(extracts metadata and builds the inverted index in the MongoDB datamart) and **Search**
-(the front-end-facing query API) — coordinated by a **Control Module** through classical HTTP
-orchestration. All processes run on a single host; every address, port and data path is
-configurable so the system can move to the Stage 3 cluster without changes.
+Boogle Engine is the search engine of the *Big Data* course. Stage 3 turns the Stage 2
+service-oriented architecture into a distributed search cluster: at least two instances of each
+service on distinct physical hosts, interchangeable workers, automatic service discovery with
+readiness-based routing, two architecturally different distributed designs compared with paired
+benchmarks, and fault-injection experiments. The assignment statement is in
+[`docs/assignment/`](docs/assignment/stage_3_instructions.md).
 
-The assignment template prescribes Java with Javalin; this implementation uses Go, the stack
-selected by the Stage 1 benchmarks. Section 6 of the report justifies the deviation.
+> **Status: work in progress.** The code in this repository is currently the Stage 2 baseline,
+> imported as the starting point: three microservices with REST APIs — **Ingestion** (downloads
+> books from Project Gutenberg into the datalake), **Indexing** (extracts metadata and builds the
+> inverted index in the MongoDB datamart) and **Search** (the front-end-facing query API) —
+> coordinated by a **Control Module**, all on a single host. The sections below describe that
+> baseline and will be rewritten as the distributed designs land. Progress is tracked in
+> [`PLAN.md`](PLAN.md), design decisions in [`DECISIONS.md`](DECISIONS.md), and the rules for
+> contributors and AI agents in [`CLAUDE.md`](CLAUDE.md).
+
+The implementation uses Go, the stack selected by the Stage 1 benchmarks and kept since Stage 2.
 
 ## Repository layout
 
@@ -23,7 +30,7 @@ the full map with driving and driven ports is in
 | `cmd/ingestion`, `cmd/indexing`, `cmd/search`, `cmd/control` | Composition roots: the four processes, which wire cores and adapters together |
 | `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `control` (use cases and ports) and adapters `mongodb`, `localstate`, `crawler`, `datalake`, `api/*` |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
-| `docs/` | Runbooks, architecture diagrams, replica/thread notes and benchmark evidence |
+| `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
 | `scripts/` | End-to-end and API validation scripts |
 | `test/load/` | k6 load benchmarks, corpus seeder, resource samplers |
 
@@ -35,7 +42,6 @@ the full map with driving and driven ports is in
 | Docker + Compose v2 | any recent | Running the whole stack, including MongoDB 7 | `docker compose version` |
 | Git | any recent | Cloning the repository | `git --version` |
 | k6 | v2.x | Load benchmarks (optional) | `k6 version` |
-| Python 3 with pandas and matplotlib | any recent | Regenerating the report figures (optional) | `python3 --version` |
 
 ## Build
 
@@ -105,8 +111,7 @@ full list.
 ### Replicas and threads
 
 - **Replicas:** `SEARCH_REPLICAS=2` (or `docker compose up -d --scale search=2`) runs several
-  Search replicas behind nginx; `docs/replicas_and_threads.md` documents the replica and thread
-  table of every service and what changes in Stage 3.
+  Search replicas behind nginx on the same host.
 - **Threads:** each HTTP request is handled by one goroutine; the Control Module's pipeline
   concurrency is `-workers`, the Ingestion download cap is `-workers`. `GOMAXPROCS` (default:
   the number of CPU cores) sets the runtime thread pool.
@@ -137,7 +142,7 @@ go vet ./...
 go test ./...     # MongoDB-backed tests skip fast when no server is reachable
 ```
 
-Runnable checks against the live services (expected outputs are recorded in `docs/evidence/`):
+Runnable checks against the live services:
 
 ```bash
 scripts/api_validation.sh            # Search API contract checks (keyword, filters, pagination, errors)
@@ -147,20 +152,27 @@ scripts/e2e_compose.sh               # full compose stack: recovery and volume p
 
 ## Benchmarks
 
-Full methodology and results: [`docs/evidence/README.md`](docs/evidence/README.md); the official
-session protocol: [`docs/evidence/benchmark_protocol.md`](docs/evidence/benchmark_protocol.md).
+These are the Stage 2 single-host tools. Ad-hoc output goes to `test/load/results/` (ignored by
+Git); official Stage 3 runs are stored in `results/<run_id>/`, one folder per run. Neither k6
+nor the samplers create the output folder, so create it first:
+
+```bash
+mkdir -p test/load/results
+```
 
 **Microbenchmarks** (component level, `testing.B` aggregated with `benchstat`):
 
 ```bash
 # Text pipeline over the real books in the datalake
 BOOGLE_BENCH_DATALAKE=/path/to/datalake go test -run '^$' -bench . -benchmem \
-  -benchtime 1s -count 10 -cpu 1,2,4,8 ./internal/indexer/
+  -benchtime 1s -count 10 -cpu 1,2,4,8 ./internal/indexer/ | tee test/load/results/bench_indexer.txt
 
 # Datamart primitives against a live MongoDB
-go test -run '^$' -bench . -benchmem -benchtime 1s -count 10 ./internal/mongodb/
+go test -run '^$' -bench . -benchmem -benchtime 1s -count 10 ./internal/mongodb/ \
+  | tee test/load/results/bench_mongodb.txt
 
-go run golang.org/x/perf/cmd/benchstat@latest docs/evidence/benchmarks.txt
+go run golang.org/x/perf/cmd/benchstat@latest test/load/results/bench_indexer.txt
+go run golang.org/x/perf/cmd/benchstat@latest test/load/results/bench_mongodb.txt
 ```
 
 **Load benchmarks** (system level, the stack must be up):
@@ -177,14 +189,8 @@ k6 run test/load/search_benchmark.js
 **Resource sampling** (start in a second terminal before each k6 run):
 
 ```bash
-test/load/sample_containers.sh docs/evidence/search_resources.csv 360   # CPU/memory per container
-test/load/sample_host.sh docs/evidence/host_search.csv 360              # whole-host CPU/memory
-```
-
-**Report figures** from the recorded results:
-
-```bash
-python3 scripts/generate_charts.py                  # writes docs/figures/ (PNG + PDF)
+test/load/sample_containers.sh test/load/results/search_resources.csv 360   # CPU/memory per container
+test/load/sample_host.sh test/load/results/host_search.csv 360              # whole-host CPU/memory
 ```
 
 ## API specifications
@@ -206,8 +212,8 @@ inventory with audiences, examples, CORS policy and caller rules is
 [`docs/api_inventory.md`](docs/api_inventory.md).
 
 Further documentation: [`docs/control.md`](docs/control.md) (Control Module runbook),
-[`docs/mongodb.md`](docs/mongodb.md) (datamart design), [`docs/architecture.md`](docs/architecture.md)
-(diagrams) and [`docs/replicas_and_threads.md`](docs/replicas_and_threads.md).
+[`docs/mongodb.md`](docs/mongodb.md) (datamart design) and
+[`docs/architecture.md`](docs/architecture.md) (diagrams).
 
 ## Team
 

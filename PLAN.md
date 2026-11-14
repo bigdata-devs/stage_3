@@ -12,21 +12,21 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 1:** adaptar `README.md`, `.gitignore`, `.dockerignore`, la documentación y
-los scripts importados que apuntan a rutas del Stage 2 que no se importaron (lista en la propia
-subtarea, Fase 1). Mientras, sigue abierto en Fase 0: comprobar las máquinas del laboratorio el
-primer miércoles.
+**Fase 1, subtarea 2:** corpus (`DECISIONS.md` #7 y #8). Lista de IDs de los tres montones con su
+SHA-256, script de adquisición y copia local servida con la forma de URL de Gutenberg (detalle en
+la propia subtarea, Fase 1). Mientras tanto, en la Fase 0 sigue pendiente comprobar las máquinas del
+laboratorio el primer miércoles.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `docs: record corpus, crawl source and ephemeral lab decisions`
+**Último commit (asunto):** `chore: adapt imported stage 2 files to stage 3 paths`
 
 ---
 
 ## Resumen de una línea
 
-Fase 0 (decidir y preparar) en curso. Repo creado con los ficheros de coordinación. Ningún código
-de Stage 3 escrito todavía.
+Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
+adaptada a las rutas del Stage 3. Todavía no hay código propio del Stage 3.
 
 ---
 
@@ -107,14 +107,16 @@ repartidos (hecho), corpus decidido (hecho, tamaños provisionales), máquinas d
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 pendiente.
+Estado: 🔲 en curso (subtarea 1 de 11 hecha).
 
-- [ ] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
-      (`docs/evidence/`, `docs/report/`, `docs/figures/`, `generate_charts.py`,
-      `replicas_and_threads.md`, `test/load/results/`, `cmd/control/results/`): `README.md`,
-      `.gitignore`, `.dockerignore`, `docs/api_inventory.md`, `docs/control.md`,
-      `scripts/api_validation.sh` y los scripts de `test/load/` (que deben escribir en
-      `results/<run_id>/`). Ningún `.go` depende de esas rutas.
+- [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
+      (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
+      `docs/assignment/`, `PLAN.md`, `DECISIONS.md` y `CLAUDE.md`; quitadas las referencias a
+      `docs/evidence/`, `docs/figures/`, `generate_charts.py` y `replicas_and_threads.md`. Los
+      scripts de `test/load/` escriben **por defecto** en `test/load/results/` (borrador local,
+      ignorado por git). Las ejecuciones oficiales les pasarán `results/<run_id>/` explícitamente:
+      eso lo hará el arnés de benchmarks (Fase 4). Se mantienen en `.gitignore` los restos de LaTeX
+      de `docs/report/`, porque el informe del Stage 3 irá ahí. Ningún `.go` cambió.
 - [ ] Corpus (`DECISIONS.md` #7 y #8): lista de IDs de los tres montones con su SHA-256, script
       de adquisición que descarga una sola vez de gutenberg.org con pausa de cortesía y comprueba
       checksums, y copia local servida por un servidor web con la forma de URL de Gutenberg. Los

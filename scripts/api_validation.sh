@@ -2,12 +2,12 @@
 # API validation of the Boogle Engine Search API (audit RF 10). It runs every documented edge
 # case of GET /search, GET /books/{book_id} and GET /search/filters against a running stack and
 # checks status codes, error codes and response invariants. It is a regression test (exit status
-# 1 when any check fails) and the generator of docs/evidence/api_validation_results.md.
+# 1 when any check fails) and, with --record, the generator of a Markdown evidence report.
 #
 # Usage, from the repository root with the stack up (docker compose up -d --build):
 #   scripts/api_validation.sh                  seed the fixture books, then validate
 #   scripts/api_validation.sh --no-seed        validate only (needs just the Search Service)
-#   scripts/api_validation.sh --record docs/evidence/api_validation_results.md
+#   scripts/api_validation.sh --record results/<run_id>/api_validation_results.md
 #
 # Environment (all optional):
 #   SEARCH_URL        Search Service base URL                   default http://localhost:7003

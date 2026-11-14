@@ -27,7 +27,7 @@
   Total sampling time in seconds; 0 (default) samples until Ctrl+C.
 
 .PARAMETER OutFile
-  CSV file to write (header included). Default: docs/evidence/indexing_resources.csv. The folder
+  CSV file to write (header included). Default: test/load/results/indexing_resources.csv. The folder
   must exist.
 
 .PARAMETER DockerContainer
@@ -43,7 +43,7 @@ param(
     [int]$ProcessId = 0,
     [int]$IntervalMs = 1000,
     [int]$DurationS = 0,
-    [string]$OutFile = 'docs/evidence/indexing_resources.csv',
+    [string]$OutFile = 'test/load/results/indexing_resources.csv',
     [string]$DockerContainer = ''
 )
 

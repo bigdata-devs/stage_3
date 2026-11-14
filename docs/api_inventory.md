@@ -228,5 +228,5 @@ and Indexing APIs are never exposed to pages.
   through `.env` (see `.env.example`).
 - The **e2e and validation scripts** (`scripts/e2e_control.sh`, `scripts/e2e_compose.sh`,
   `scripts/api_validation.sh`) and the load benchmarks under `test/load/` exercise these
-  same endpoints as external consumers; their recorded outputs live in
-  `docs/evidence/`.
+  same endpoints as external consumers; the outputs of official runs are stored in
+  `results/<run_id>/`, one folder per run.

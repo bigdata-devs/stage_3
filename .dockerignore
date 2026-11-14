@@ -5,6 +5,6 @@ datalake
 control
 test/load/results
 cmd/*/results
-docs/evidence/*.csv
-docs/evidence/*.txt
+results
+docs/report
 *.log

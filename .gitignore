@@ -1,7 +1,3 @@
-# Local AI agent guidelines (never committed)
-/AGENTS.md
-stage_2_service_oriented_architecture.md
-
 # Local deployment overrides (copy .env.example to .env)
 .env
 
@@ -16,6 +12,9 @@ stage_2_service_oriented_architecture.md
 *.test
 *.out
 coverage.*
+
+# Ad-hoc load test output (official runs are committed under results/<run_id>/)
+/test/load/results/
 
 # Interrupted atomic writes
 *.tmp
