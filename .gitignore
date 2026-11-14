@@ -13,6 +13,10 @@
 *.out
 coverage.*
 
+# Corpus book files and Gutenberg catalog (the manifest and selection record are committed)
+/corpus/mirror/
+/corpus/cache/
+
 # Ad-hoc load test output (official runs are committed under results/<run_id>/)
 /test/load/results/
 

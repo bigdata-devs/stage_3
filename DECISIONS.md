@@ -104,7 +104,7 @@ que una entrada nueva de este fichero diga lo contrario.
 
 - **Fecha:** 2026-11-14.
 - **Decisión:** el corpus es una lista fija de IDs de Gutenberg guardada en el repo
-  (`corpus/books.txt` o similar) con el SHA-256 de cada libro, en tres montones:
+  (`corpus/manifest.csv`) con el SHA-256 de cada libro, en tres montones:
   1. **Humo:** los 20 libros de la sesión oficial del Stage 2 (`11, 26, 43, 46, 74, 76, 84, 98,
      201, 521, 844, 1080, 1260, 1342, 1355, 1400, 1661, 17489, 1952, 2701`), con resultados de
      búsqueda esperados conocidos.
@@ -121,6 +121,18 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Alternativa considerada:** seguir con los 300 libros del Stage 2 que elegía
   `test/load/seed_corpus.sh` recorriendo IDs. Descartada porque esa selección depende de qué IDs
   sirve Gutenberg ese día; no es una lista fija.
+- **Cómo se eligen (2026-11-14, aprobado por Tomás):**
+  - Se parte del catálogo oficial `pg_catalog.csv` y se usan solo las filas de tipo `Text`.
+  - Se quitan los del montón humo y se ordenan por el SHA-256 de `boogle-corpus:2026:<id>`.
+  - Se recorren en ese orden y se descarta cualquier libro que no se pueda descargar o que no tenga
+    las marcas START/END. Los primeros 1.000 válidos forman la base y los 200 siguientes la
+    actualización.
+  - La mezcla de idiomas y tamaños es la natural de Gutenberg: es lo realista.
+  - El procedimiento completo y los comandos están en `corpus/README.md`. La herramienta es
+    `cmd/corpus` (`select`, `fetch`, `verify`, `serve`), y `corpus/selection.json` guarda la
+    fecha, la semilla y el SHA-256 del catálogo usado.
+  - Si luego se reduce la base, se vuelve a lanzar `select` con el tamaño nuevo. La base nueva es
+    un prefijo de la anterior, y la actualización pasa a ser los 200 libros siguientes.
 
 ## #8 — De dónde descargan los crawlers
 
@@ -148,6 +160,24 @@ que una entrada nueva de este fichero diga lo contrario.
   ejecuciones de "fuente real" cuantifican esa diferencia.
 - **Alternativa considerada:** comparar los diseños descargando siempre de gutenberg.org, que es
   más realista. Descartada para la comparación por lo anterior; se conserva solo como medida aparte.
+- **Corrección (2026-11-14, aprobada por Tomás): "gutenberg.org" pasa a ser el mirror oficial
+  `gutenberg.pglaf.org`.**
+  - **Por qué:** la política de robots de Gutenberg (`gutenberg.org/policy/robot_access.html`)
+    reserva www.gutenberg.org a personas, avisa de que bloquea las IPs que descargan de forma
+    automática y manda a los robots a sus mirrors. `gutenberg.pglaf.org` es uno de los mirrors que
+    cita su guía de mirroring y sirve exactamente las mismas URLs (`/cache/epub/<id>/pg<id>.txt`).
+  - **A qué afecta:** a la adquisición del punto 1, a las ejecuciones "fuente real" del punto 5 y al
+    valor por defecto de `-base-url` del crawler (`crawler.DefaultBaseURL`), que ya apunta al
+    mirror. De www.gutenberg.org solo se descarga una vez el catálogo, que la propia web publica
+    para uso automático.
+  - **Los ficheros cambian:** Gutenberg regenera los ficheros de `cache/epub` cada cierto tiempo,
+    así que un libro descargado más tarde puede no coincidir con su checksum. La copia canónica es
+    el **archivo del equipo**: la carpeta `corpus/mirror/` empaquetada con `tar` y guardada en el
+    Drive del grupo. Los checksums sirven para demostrar que cualquier copia es idéntica a ese
+    archivo. `corpus fetch` avisa de los libros que el mirror ya sirve distintos.
+  - **Medido:** los 20 libros del montón humo (10,2 MB) tardaron unos 3 min desde este mirror, unos
+    9 s por libro con la pausa de 2 s incluida. La adquisición completa (~1.220 libros) lleva, por
+    tanto, unas 2–3 h, y las ejecuciones "fuente real" medirán sobre todo ese ancho de banda (H14).
 
 ## #9 — Las máquinas del laboratorio se borran al reiniciar
 
@@ -171,6 +201,18 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Pendiente:** cómo se llevan las imágenes al laboratorio (registro en internet tipo GitHub
   Container Registry, o fichero `docker save` en el portátil o en un USB). Se decide en la Fase 1,
   cuando existan las imágenes.
+
+## #10 — Herramienta del corpus fuera de los servicios
+
+- **Fecha:** 2026-11-14.
+- **Decisión:** el corpus se gestiona con un binario aparte, `cmd/corpus`. Su lógica está en
+  `internal/corpus` y la copia local en disco, con su servidor HTTP, en `internal/bookmirror`.
+  Lista, checksums y registro de la selección viven en la carpeta `corpus/`. Se añaden al árbol
+  orientativo de `CLAUDE.md` §4. El único cambio en un servicio es que el crawler expone
+  `FetchText`, que descarga el texto tal cual, para no duplicar el cliente HTTP ni la
+  clasificación de errores.
+- **Por qué:** es infraestructura de soporte (enunciado §2.3), no uno de los tres oficios. Así
+  ningún worker depende de ella, y la copia local corre en el portátil sin Docker.
 
 ---
 

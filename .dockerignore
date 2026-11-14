@@ -6,5 +6,6 @@ control
 test/load/results
 cmd/*/results
 results
+corpus
 docs/report
 *.log

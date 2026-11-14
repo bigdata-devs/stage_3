@@ -99,7 +99,9 @@ a wired lab network or a dedicated router if it does not.
   configuration not in the repo) ever lives only on a lab machine. A reboot used as a fault is an
   "empty replacement node", a different fault type from a process stop or a network disconnect.
 - **The corpus mirror** that crawlers download from during benchmarks runs on the load-generator
-  laptop, never on a lab node, and is never fault-injected (`DECISIONS.md` #8).
+  laptop, never on a lab node, and is never fault-injected (`DECISIONS.md` #8). Automated
+  downloads from Gutenberg go to the official mirror `gutenberg.pglaf.org`, never to
+  `www.gutenberg.org` (robot policy; `DECISIONS.md` #8); see `corpus/README.md`.
 - **The five team laptops (all Windows with Docker Desktop)** are for development and for
   rehearsing the multi-host deployment between Wednesdays, and can be a sixth node (e.g. the load
   generator, so it never shares a host with the services it measures).
@@ -340,6 +342,7 @@ stage_3/
 │   ├── ingestion/ ├── indexing/ └── search/
 ├── cmd/
 │   ├── worker/                  # NEW: one binary, role(s) chosen by config/flags
+│   ├── corpus/                  # corpus tool: select / fetch / verify / serve the mirror
 │   └── control/                 # orchestrator/admin entry point, if still needed
 ├── internal/
 │   ├── ingestion/ ├── indexing/ ├── search/ ├── control/      # cores, as in Stage 2
@@ -350,6 +353,7 @@ stage_3/
 │   ├── indexstore/              # Design B only: partitioned/distributed index adapter
 │   ├── indexpublisher/          # Design A only: versioned full-copy publication adapter
 │   ├── crawler/ ├── indexer/ ├── models/                       # unchanged domain/adapters
+│   ├── corpus/ ├── bookmirror/  # corpus manifest + selection; on-disk mirror and its HTTP server
 │   └── api/<service>api/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
@@ -361,6 +365,7 @@ stage_3/
 │   ├── requirements_matrix.md   # requirement → evidence, owned by Auditoría
 │   ├── report/                  # final PDF/LaTeX report
 │   └── figures/
+├── corpus/                      # manifest.csv + selection.json committed; mirror/ and cache/ ignored
 ├── scripts/
 ├── test/load/results/
 └── results/<run_id>/            # raw benchmark/chaos output, one folder per run, never overwritten

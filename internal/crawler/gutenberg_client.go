@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	DefaultBaseURL        = "https://www.gutenberg.org/cache/epub"
+	DefaultBaseURL        = "https://gutenberg.pglaf.org/cache/epub"
 	DefaultRequestTimeout = 30 * time.Second
-	userAgent             = "boogle-engine/2.0 (ULPGC Big Data course project)"
+	userAgent             = "boogle-engine/3.0 (ULPGC Big Data course project)"
 )
 
 type GutenbergClient struct {
@@ -30,14 +30,16 @@ func (client GutenbergClient) BookURL(bookID models.BookID) string {
 }
 
 func (client GutenbergClient) FetchBook(ctx context.Context, bookID models.BookID) (models.Book, error) {
-	text, err := client.downloadText(ctx, bookID)
+	text, err := client.FetchText(ctx, bookID)
 	if err != nil {
 		return models.Book{}, err
 	}
 	return SplitBookText(bookID, text)
 }
 
-func (client GutenbergClient) downloadText(ctx context.Context, bookID models.BookID) (string, error) {
+// FetchText downloads the raw plain-text file of a book, byte for byte, without splitting it.
+// Errors wrap models.ErrBookUnavailable for permanent failures and models.ErrTransient otherwise.
+func (client GutenbergClient) FetchText(ctx context.Context, bookID models.BookID) (string, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, client.BookURL(bookID), http.NoBody)
 	if err != nil {
 		return "", fmt.Errorf("build request for book %d: %w", bookID, err)

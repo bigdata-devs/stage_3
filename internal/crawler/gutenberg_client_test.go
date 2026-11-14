@@ -24,7 +24,7 @@ func serveStatus(t *testing.T, statusCode int, body string) GutenbergClient {
 
 func TestBookURLFollowsGutenbergCacheLayout(t *testing.T) {
 	client := NewGutenbergClient(DefaultBaseURL, time.Second)
-	expected := "https://www.gutenberg.org/cache/epub/1342/pg1342.txt"
+	expected := "https://gutenberg.pglaf.org/cache/epub/1342/pg1342.txt"
 	if url := client.BookURL(1342); url != expected {
 		t.Fatalf("expected %s, got %s", expected, url)
 	}

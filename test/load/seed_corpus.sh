@@ -14,11 +14,12 @@
 #   INDEXING_URL   Indexing Service base URL                     default http://localhost:7002
 #   FROM_ID        first Gutenberg ID tried                      default 1
 #   MAX_ID         last Gutenberg ID tried                       default FROM_ID + 2 x TARGET
-#   DELAY          seconds to pause after each real download     default 0.5 (be polite to gutenberg.org)
+#   DELAY          seconds to pause after each real download     default 0.5 (be polite to the Gutenberg mirror)
 #   RETRIES        extra attempts after a temporary failure      default 2
 #
-# The Ingestion Service downloads from gutenberg.org, so the machine running the stack needs
-# internet access. Expect roughly 10 to 20 minutes for 300 books on a first run.
+# The Ingestion Service downloads from the Gutenberg mirror (gutenberg.pglaf.org by default), so
+# the machine running the stack needs internet access. Expect roughly 10 to 20 minutes for 300
+# books on a first run.
 set -euo pipefail
 
 TARGET="${1:-300}"

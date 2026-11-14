@@ -29,6 +29,7 @@ the full map with driving and driven ports is in
 |---|---|
 | `cmd/ingestion`, `cmd/indexing`, `cmd/search`, `cmd/control` | Composition roots: the four processes, which wire cores and adapters together |
 | `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `control` (use cases and ports) and adapters `mongodb`, `localstate`, `crawler`, `datalake`, `api/*` |
+| `cmd/corpus`, `corpus/` | Corpus tool and the fixed list of books with their checksums ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
 | `scripts/` | End-to-end and API validation scripts |

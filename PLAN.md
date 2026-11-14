@@ -12,14 +12,17 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 2:** corpus (`DECISIONS.md` #7 y #8). Lista de IDs de los tres montones con su
-SHA-256, script de adquisición y copia local servida con la forma de URL de Gutenberg (detalle en
-la propia subtarea, Fase 1). Mientras tanto, en la Fase 0 sigue pendiente comprobar las máquinas del
+**Fase 1, subtarea 3:** selección completa del corpus. La lanzó Tomás en su portátil el
+2026-11-14 con `go run ./cmd/corpus select` (log en `corpus/cache/select.log`). Si se corta, basta
+con volver a lanzarla: no descarga lo que ya está en `corpus/mirror/`. Cuando termine, ver la
+subtarea en Fase 1 (verify, commit de manifest y selection, archivo en el Drive). La selección solo
+la hace una persona, en un ordenador: en otro, la copia se recupera con el archivo del Drive o con
+`corpus fetch`. Mientras tanto, en la Fase 0 sigue pendiente comprobar las máquinas del
 laboratorio el primer miércoles.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `chore: adapt imported stage 2 files to stage 3 paths`
+**Último commit (asunto):** `feat: add corpus tool to select, fetch, verify and serve the book mirror`
 
 ---
 
@@ -92,8 +95,8 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [x] Corpus decidido, con tamaños provisionales: humo 20 + base ~1.000 + actualización ~200,
       lista fija con checksums (`DECISIONS.md` #7).
 - [x] Fuente de descarga decidida: copia local en el portátil generador de carga para la
-      comparación A vs B, y ejecuciones aparte etiquetadas "fuente real" contra gutenberg.org
-      (`DECISIONS.md` #8).
+      comparación A vs B, y ejecuciones aparte etiquetadas "fuente real" contra el mirror oficial
+      gutenberg.pglaf.org (`DECISIONS.md` #8).
 - [x] Registrado que el laboratorio se borra al reiniciar, con sus consecuencias (`DECISIONS.md`
       #9). En la comprobación del primer miércoles, mirar también si Docker sigue instalado tras
       reiniciar.
@@ -107,7 +110,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños provisionales), máquinas d
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (subtarea 1 de 11 hecha).
+Estado: 🔲 en curso (subtareas 1 y 2 de 12 hechas).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -117,10 +120,13 @@ Estado: 🔲 en curso (subtarea 1 de 11 hecha).
       ignorado por git). Las ejecuciones oficiales les pasarán `results/<run_id>/` explícitamente:
       eso lo hará el arnés de benchmarks (Fase 4). Se mantienen en `.gitignore` los restos de LaTeX
       de `docs/report/`, porque el informe del Stage 3 irá ahí. Ningún `.go` cambió.
-- [ ] Corpus (`DECISIONS.md` #7 y #8): lista de IDs de los tres montones con su SHA-256, script
-      de adquisición que descarga una sola vez de gutenberg.org con pausa de cortesía y comprueba
-      checksums, y copia local servida por un servidor web con la forma de URL de Gutenberg. Los
-      libros no van en git.
+- [x] Herramienta del corpus (`DECISIONS.md` #7, #8 y #10), hecha el 2026-11-14.
+      `go run ./cmd/corpus select|fetch|verify|serve`; procedimiento en `corpus/README.md`.
+      Probada con el montón humo: 20 libros descargados, verificados y servidos con el mismo
+      SHA-256.
+- [ ] Selección completa del corpus (`corpus select`, unas 2–3 h, se puede reanudar). Al terminar:
+      `corpus verify`, subir `corpus/manifest.csv` y `corpus/selection.json`, y empaquetar
+      `corpus/mirror/` con `tar` en el Drive del grupo (archivo canónico). Los libros no van en git.
 - [ ] Medir cuánto tarda cargar (ingestar + indexar) el montón base desde la copia local y
       congelar los tamaños del corpus en `DECISIONS.md` #7 (objetivo: menos de ~30 min en el
       laboratorio, porque se repite cada miércoles).
@@ -186,7 +192,7 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
       métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
       nodo, recuperación).
-- [ ] Ejecuciones de ingesta "fuente real" contra gutenberg.org con el montón de actualización,
+- [ ] Ejecuciones de ingesta "fuente real" contra gutenberg.pglaf.org con el montón de actualización,
       aparte de la comparación y etiquetadas como tales (`DECISIONS.md` #8).
 - [ ] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
       límite declarado y procedimiento de restauración: 1 nodo (obligatorio); 2–3 nodos
@@ -239,10 +245,15 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
 5. Copia del enunciado en `docs/assignment/`.
 6. Laboratorio (arrancado en Linux) para lo oficial, portátiles (Windows) para desarrollar.
-7. Corpus: lista fija con checksums; humo 20 + base ~1.000 + actualización ~200 (provisional).
-8. Crawlers contra copia local para la comparación; ejecuciones aparte de "fuente real".
+7. Corpus: lista fija con checksums; humo 20 + base ~1.000 + actualización ~200 (provisional);
+   elegidos del catálogo con semilla 2026 y mezcla natural de idiomas.
+8. Crawlers contra copia local para la comparación; ejecuciones aparte de "fuente real". Las
+   descargas automáticas van siempre al mirror oficial `gutenberg.pglaf.org`, nunca a
+   www.gutenberg.org, y la copia canónica es el archivo del equipo.
 9. El laboratorio se borra al reiniciar: clúster vacío cada miércoles, resultados fuera al momento,
    tres tipos de caída.
+10. Herramienta del corpus aparte: `cmd/corpus`, `internal/corpus`, `internal/bookmirror`,
+    carpeta `corpus/`.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

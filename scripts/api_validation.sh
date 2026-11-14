@@ -252,7 +252,7 @@ if [ "$seed" = 1 ]; then
     ingest_body="$BODY"
     if [[ "$ingest_status" != 2?? ]]; then
       echo "FAIL: POST $INGESTION_URL/ingest/$book answered HTTP $ingest_status: $ingest_body" >&2
-      echo "      the Ingestion Service downloads from gutenberg.org; rerun with --no-seed to skip seeding" >&2
+      echo "      the Ingestion Service downloads from the Gutenberg mirror gutenberg.pglaf.org; rerun with --no-seed to skip seeding" >&2
       exit 1
     fi
     http_call POST "$INDEXING_URL/index/update/$book"
