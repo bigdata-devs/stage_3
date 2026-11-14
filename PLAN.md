@@ -19,7 +19,7 @@ y la reconstrucción a un puntero de versión (herencia H6 y H7). Ya están cerr
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `docs: decide to ship lab images as a docker save bundle`
+**Último commit (asunto):** `docs: record that lab machines are on wired network`
 
 ---
 
@@ -85,8 +85,9 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [ ] **Primer miércoles de laboratorio** (Alejandro y Carlos), arrancando en Linux: si Docker está
       instalado y se puede usar sin pedir permisos especiales, si las máquinas se ven entre sí y
       desde un portátil por red (lo necesitan la copia de los libros, #8, y el paquete de
-      imágenes, #11), qué puertos están abiertos, y CPU/RAM de cada una. Ya se sabe que hay
-      internet (probablemente por cable, sin comprobar). Resultado en `docs/cluster/inventory.md`.
+      imágenes, #11), qué puertos están abiertos, y CPU/RAM de cada una. Ya se sabe que las
+      máquinas tienen internet por cable de red (visto por Tomás); falta saber si el portátil, por
+      wifi, las ve. Resultado en `docs/cluster/inventory.md`.
 - [ ] Probar la conectividad entre portátiles fuera del laboratorio (eduroam suele bloquear el
       tráfico entre dispositivos; alternativa: router propio).
 - [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por

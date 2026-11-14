@@ -235,8 +235,8 @@ que una entrada nueva de este fichero diga lo contrario.
   laboratorio, igual que sirve los libros (#8), y cada nodo lo carga con `docker load`. El script
   que construye, sirve y carga el paquete se escribe cuando se prepare el primer despliegue en el
   laboratorio (Fase 1).
-- **Hecho de partida:** el laboratorio tiene internet (dicho por Tomás, 2026-11-14; probablemente
-  por cable de la red de la universidad, sin comprobar). El repo `bigdata-devs/stage_3` es
+- **Hecho de partida:** las máquinas del laboratorio tienen internet por cable de red (Ethernet)
+  a la red de la universidad (visto por Tomás, 2026-11-14). El repo `bigdata-devs/stage_3` es
   privado.
 - **Alternativa considerada:** publicar las imágenes en GitHub Container Registry desde GitHub
   Actions y hacer `docker pull` en cada nodo. Descartada:
