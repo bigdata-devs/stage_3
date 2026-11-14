@@ -9,17 +9,14 @@ import (
 	"boogle-engine/internal/mongodb"
 )
 
-var errNoDatamart = errors.New("this worker has no indexing or search role, so it opened no datamart")
+var errNoDatamart = errors.New("this worker opened no datamart, which every role needs")
 
 type datamartConnection struct {
 	client mongodb.Client
 	opened bool
 }
 
-func openDatamartFor(roles roleSet) (datamartConnection, error) {
-	if !roles.needsDatamart() {
-		return datamartConnection{}, nil
-	}
+func openDatamart() (datamartConnection, error) {
 	client, err := connectDatamart()
 	if err != nil {
 		return datamartConnection{}, err

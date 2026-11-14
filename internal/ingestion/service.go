@@ -73,6 +73,16 @@ func (service *Service) Ingest(ctx context.Context, bookID models.BookID) (model
 	}
 }
 
+// IngestBook stores the book in the datalake, or finds it already there, and returns the reason
+// when it could not; it is the handler of the ingest tasks.
+func (service *Service) IngestBook(ctx context.Context, bookID models.BookID) error {
+	result, err := service.Ingest(ctx, bookID)
+	if err != nil {
+		return err
+	}
+	return result.Err
+}
+
 func (service *Service) Locate(ctx context.Context, bookID models.BookID) (models.StoredBook, error) {
 	return service.store.Locate(ctx, bookID)
 }

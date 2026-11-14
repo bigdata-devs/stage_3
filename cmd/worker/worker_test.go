@@ -41,7 +41,8 @@ func TestParseRoles(t *testing.T) {
 }
 
 func TestWorkerServesOnlyTheRoutesOfItsRoles(t *testing.T) {
-	router := mountedWorker(t, "-roles", "ingestion")
+	datamartTestStart(t)
+	router := mountedWorker(t, "-roles", "ingestion").router
 
 	assertStatus(t, router, "/ingest/list", "", http.StatusOK)
 	assertStatus(t, router, "/swagger/ingestion/doc.json", "", http.StatusOK)
@@ -52,7 +53,7 @@ func TestWorkerServesOnlyTheRoutesOfItsRoles(t *testing.T) {
 
 func TestWorkerWithEveryRoleServesEveryRoute(t *testing.T) {
 	datamartTestStart(t)
-	router := mountedWorker(t)
+	router := mountedWorker(t).router
 
 	for _, target := range []string{
 		"/ingest/list", "/index/status", "/search/filters", "/search?q=whale",
@@ -62,10 +63,20 @@ func TestWorkerWithEveryRoleServesEveryRoute(t *testing.T) {
 	}
 }
 
+func TestOnlyIngestionAndIndexingPullTasks(t *testing.T) {
+	datamartTestStart(t)
+	cases := map[string]int{"search": 0, "ingestion": 1, "indexing,search": 1, "ingestion,indexing,search": 2}
+	for roles, want := range cases {
+		if got := len(mountedWorker(t, "-roles", roles).runners); got != want {
+			t.Errorf("roles %s start %d task runners, want %d", roles, got, want)
+		}
+	}
+}
+
 func TestOnlyTheSearchRoutesAnswerCrossOriginBrowsers(t *testing.T) {
 	datamartTestStart(t)
 	t.Setenv(corsEnvironmentVariable, "https://boogle.example.com")
-	router := mountedWorker(t)
+	router := mountedWorker(t).router
 
 	if origin := assertStatus(t, router, "/search/filters", "https://boogle.example.com", http.StatusOK); origin == "" {
 		t.Error("GET /search/filters carries no Access-Control-Allow-Origin for an allowed origin")
@@ -75,14 +86,14 @@ func TestOnlyTheSearchRoutesAnswerCrossOriginBrowsers(t *testing.T) {
 	}
 }
 
-func TestRolesThatNeedTheDatamartFailWithoutIt(t *testing.T) {
-	for _, assigned := range []string{"indexing", "search"} {
+func TestEveryRoleNeedsTheDatamart(t *testing.T) {
+	for _, assigned := range []string{"ingestion", "indexing", "search"} {
 		t.Run(assigned, func(t *testing.T) {
 			config, err := parseConfig([]string{"-roles", assigned, "-datalake", t.TempDir()})
 			if err != nil {
 				t.Fatalf("parseConfig: %v", err)
 			}
-			err = mountRoles(http.NewServeMux(), config, datamartConnection{})
+			_, err = mountRoles(config, datamartConnection{})
 			if !errors.Is(err, errNoDatamart) {
 				t.Fatalf("mountRoles without a datamart = %v, want errNoDatamart", err)
 			}
@@ -97,7 +108,7 @@ func TestWorkerWithAnObjectStoreNeedsItsCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseConfig: %v", err)
 	}
-	err = mountRoles(http.NewServeMux(), config, datamartConnection{})
+	_, err = mountRoles(config, datamartConnection{})
 	if !errors.Is(err, objectstore.ErrMissingCredentials) {
 		t.Fatalf("mountRoles without object store credentials = %v, want ErrMissingCredentials", err)
 	}
@@ -123,22 +134,22 @@ func TestWriteTimeoutCoversTheLongestRole(t *testing.T) {
 	}
 }
 
-func mountedWorker(t *testing.T, arguments ...string) *http.ServeMux {
+func mountedWorker(t *testing.T, arguments ...string) *workerParts {
 	t.Helper()
 	config, err := parseConfig(append(arguments, "-datalake", t.TempDir()))
 	if err != nil {
 		t.Fatalf("parseConfig: %v", err)
 	}
-	datamart, err := openDatamartFor(config.roles)
+	datamart, err := openDatamart()
 	if err != nil {
 		t.Fatalf("open datamart: %v", err)
 	}
 	t.Cleanup(datamart.close)
-	router := http.NewServeMux()
-	if err := mountRoles(router, config, datamart); err != nil {
+	parts, err := mountRoles(config, datamart)
+	if err != nil {
 		t.Fatalf("mountRoles: %v", err)
 	}
-	return router
+	return parts
 }
 
 func assertStatus(t *testing.T, router http.Handler, target string, origin string, want int) string {

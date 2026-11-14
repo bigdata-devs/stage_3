@@ -108,8 +108,8 @@ func TestReadBookRejectsAPartThatNoLongerMatchesItsMarker(t *testing.T) {
 		t.Fatalf("overwrite body: %v", err)
 	}
 
-	if _, err := store.ReadBook(context.Background(), book.ID); !errors.Is(err, ErrChecksumMismatch) {
-		t.Fatalf("ReadBook = %v, want ErrChecksumMismatch", err)
+	if _, err := store.ReadBook(context.Background(), book.ID); !errors.Is(err, ErrChecksumMismatch) || !errors.Is(err, models.ErrPermanent) {
+		t.Fatalf("ReadBook = %v, want a permanent ErrChecksumMismatch", err)
 	}
 }
 

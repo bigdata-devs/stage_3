@@ -17,7 +17,7 @@ const docTemplateingestion = `{
     "paths": {
         "/ingest/list": {
             "get": {
-                "description": "- **Provider:** Ingestion Service\n- **Intended consumer:** Control Module (internal API), to pick books not processed yet and to rebuild its work\nqueue after a restart\n\nReturns the IDs of the books whose header and body are both complete, in ascending order, and their count. Books\nstill being ingested are not listed until their POST /ingest/{book_id} has completed. The list is a snapshot taken\nwhile scanning the datalake and is not paginated.\n\n**Idempotency, timeouts and retries.** Read-only and safe to repeat. The scan grows with the number of stored books,\nso allow a generous client timeout (about 30 s) and retry ` + "`" + `500 internal_error` + "`" + ` with exponential backoff.",
+                "description": "- **Provider:** Ingestion Service\n- **Intended consumer:** Control Module (internal API): its ` + "`" + `-discover` + "`" + ` mode submits every listed book to the\nshared task list\n\nReturns the IDs of the books whose header and body are both complete, in ascending order, and their count. Books\nstill being ingested are not listed until their POST /ingest/{book_id} has completed. The list is a snapshot taken\nwhile scanning the datalake and is not paginated.\n\n**Idempotency, timeouts and retries.** Read-only and safe to repeat. The scan grows with the number of stored books,\nso allow a generous client timeout (about 30 s) and retry ` + "`" + `500 internal_error` + "`" + ` with exponential backoff.",
                 "produces": [
                     "application/json"
                 ],
@@ -50,7 +50,7 @@ const docTemplateingestion = `{
         },
         "/ingest/status/{book_id}": {
             "get": {
-                "description": "- **Provider:** Ingestion Service\n- **Intended consumer:** Control Module (internal API), as the readiness check before a book is indexed\n\nAnswers 200 ` + "`" + `available` + "`" + ` only when both the header and the body of the book are completely written. Because files\nare written atomically, a book whose ingestion is still running answers 404 until its POST /ingest/{book_id}\nhas completed.\n\n**Idempotency, timeouts and retries.** Read-only and safe to poll or repeat at any time. It only checks that the\nbook is marked complete, so a short client timeout (about 5 s) is enough; retry on timeouts, connection errors and\n` + "`" + `500 internal_error` + "`" + `.",
+                "description": "- **Provider:** Ingestion Service\n- **Intended consumer:** operators and scripts (internal API), to check that a book is complete before indexing it\n\nAnswers 200 ` + "`" + `available` + "`" + ` only when both the header and the body of the book are completely written. Because files\nare written atomically, a book whose ingestion is still running answers 404 until its POST /ingest/{book_id}\nhas completed.\n\n**Idempotency, timeouts and retries.** Read-only and safe to poll or repeat at any time. It only checks that the\nbook is marked complete, so a short client timeout (about 5 s) is enough; retry on timeouts, connection errors and\n` + "`" + `500 internal_error` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -98,7 +98,7 @@ const docTemplateingestion = `{
                 "x-audience": "internal",
                 "x-completion": "synchronous",
                 "x-consumers": [
-                    "Control Module"
+                    "Operators and scripts"
                 ],
                 "x-idempotent": true,
                 "x-provider": "Ingestion Service"
@@ -106,7 +106,7 @@ const docTemplateingestion = `{
         },
         "/ingest/{book_id}": {
             "post": {
-                "description": "- **Provider:** Ingestion Service\n- **Intended consumer:** Control Module (internal API, not exposed to the front-end)\n- **Position in the workflow:** first step of a book's lifecycle; index a book only after this call returns 200\n\nDownloads book ` + "`" + `book_id` + "`" + ` from Project Gutenberg, splits it into header and body and stores both in the\ndatalake location returned in ` + "`" + `path` + "`" + `. The request has no body.\n\n**Completion semantics.** Synchronous: a 200 response means the work has fully completed. Each part is written\natomically (a renamed temporary file on disk, or one whole object in the shared store, where a completion marker\nis written last), so the book is complete and immediately eligible for indexing on any node, and no reader ever\nsees a partial book. ` + "`" + `status` + "`" + ` is ` + "`" + `downloaded` + "`" + ` when this call wrote the files and ` + "`" + `available` + "`" + `\nwhen the datalake already held them; both mean success.\n\n**Idempotency.** Safe to repeat; it never duplicates work or data. A duplicate call returns ` + "`" + `available` + "`" + ` with the\nsame ` + "`" + `path` + "`" + ` without downloading again, and concurrent calls for the same book share one single download and all\nreceive its result. This coordination lives inside one service process: two replicas may download the same book\nat once, and the atomic rename still leaves exactly one complete copy.\n\n**Timeouts and retries expected of the caller.**\n- The service retries transient download errors by itself within an ingestion budget (` + "`" + `-ingest-timeout` + "`" + `, 2 minutes\nby default) that also covers waiting for a free download slot. Use a client timeout above it, for example 150 s.\n- ` + "`" + `503 download_failed` + "`" + ` and ` + "`" + `500 internal_error` + "`" + `: retry the same request later with exponential backoff.\n- ` + "`" + `404 book_unavailable` + "`" + `: permanent. Do not retry; record the book as unavailable.\n- Client timeout or lost connection: retry the same request. The ingestion keeps running in the service, so the\nretry joins it or finds the book ` + "`" + `available` + "`" + `.",
+                "description": "- **Provider:** Ingestion Service\n- **Intended consumer:** operators and scripts (internal API, not exposed to the front-end), for one-off\ningestions; the ingestion workers do the same work for the Control Module through the shared task list\n- **Position in the workflow:** first step of a book's lifecycle; index a book only after this call returns 200\n\nDownloads book ` + "`" + `book_id` + "`" + ` from Project Gutenberg, splits it into header and body and stores both in the\ndatalake location returned in ` + "`" + `path` + "`" + `. The request has no body.\n\n**Completion semantics.** Synchronous: a 200 response means the work has fully completed. Each part is written\natomically (a renamed temporary file on disk, or one whole object in the shared store, where a completion marker\nis written last), so the book is complete and immediately eligible for indexing on any node, and no reader ever\nsees a partial book. ` + "`" + `status` + "`" + ` is ` + "`" + `downloaded` + "`" + ` when this call wrote the files and ` + "`" + `available` + "`" + `\nwhen the datalake already held them; both mean success.\n\n**Idempotency.** Safe to repeat; it never duplicates work or data. A duplicate call returns ` + "`" + `available` + "`" + ` with the\nsame ` + "`" + `path` + "`" + ` without downloading again, and concurrent calls for the same book share one single download and all\nreceive its result. This coordination lives inside one service process: two replicas may download the same book\nat once, and the atomic rename still leaves exactly one complete copy.\n\n**Timeouts and retries expected of the caller.**\n- The service retries transient download errors by itself within an ingestion budget (` + "`" + `-ingest-timeout` + "`" + `, 2 minutes\nby default) that also covers waiting for a free download slot. Use a client timeout above it, for example 150 s.\n- ` + "`" + `503 download_failed` + "`" + ` and ` + "`" + `500 internal_error` + "`" + `: retry the same request later with exponential backoff.\n- ` + "`" + `404 book_unavailable` + "`" + `: permanent. Do not retry; record the book as unavailable.\n- Client timeout or lost connection: retry the same request. The ingestion keeps running in the service, so the\nretry joins it or finds the book ` + "`" + `available` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -160,7 +160,7 @@ const docTemplateingestion = `{
                 "x-audience": "internal",
                 "x-completion": "synchronous",
                 "x-consumers": [
-                    "Control Module"
+                    "Operators and scripts"
                 ],
                 "x-idempotent": true,
                 "x-provider": "Ingestion Service"
@@ -245,7 +245,7 @@ const docTemplateingestion = `{
     },
     "tags": [
         {
-            "description": "Internal API. Provider: ingestion role. Consumer: Control Module.",
+            "description": "Internal API. Provider: ingestion role. Consumers: operators, scripts, Control Module.",
             "name": "ingestion"
         }
     ]
@@ -258,7 +258,7 @@ var SwaggerInfoingestion = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "Boogle Engine Ingestion API",
-	Description:      "Internal API of the ingestion role of a Boogle Engine worker. Provider: any worker started with the ingestion role.\nIntended consumer: the Control Module, which orchestrates ingestion, indexing and publication.\nIt is not part of the front-end contract.",
+	Description:      "Internal API of the ingestion role of a Boogle Engine worker. Provider: any worker started with the ingestion role.\nIntended consumers: operators and scripts for one-off requests, and the Control Module for its -discover listing; the ingestion workers take their regular work from the shared task list.\nIt is not part of the front-end contract.",
 	InfoInstanceName: "ingestion",
 	SwaggerTemplate:  docTemplateingestion,
 	LeftDelim:        "{{",

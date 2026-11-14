@@ -40,6 +40,9 @@ func (client Client) EnsureIndexes(ctx context.Context) error {
 			return err
 		}
 	}
+	if _, err := client.database.Collection(TasksCollection).Indexes().CreateMany(ctx, taskIndexes); err != nil {
+		return fmt.Errorf("ensure indexes of %s: %w", TasksCollection, err)
+	}
 	slog.Info("mongodb indexes ready", "index_version", pointer.Current, "building", pointer.Building)
 	return nil
 }

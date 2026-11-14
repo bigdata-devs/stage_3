@@ -28,7 +28,7 @@ the full map with driving and driven ports is in
 | Path | Contents |
 |---|---|
 | `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
-| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `control` (use cases and ports) and adapters `mongodb`, `objectstore`, `datalake`, `localstate`, `crawler`, `api/*` |
+| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control` (use cases and ports) and adapters `mongodb`, `objectstore`, `datalake`, `crawler`, `api/*` |
 | `cmd/corpus`, `corpus/` | Corpus tool and the fixed list of books with their checksums ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
@@ -68,14 +68,15 @@ all three in one process.
 ## Running everything on one machine
 
 ```bash
-docker compose up -d --build                        # MongoDB, ingestion, indexing, search, nginx
+docker compose up -d --build                        # MongoDB, Garage, ingestion, indexing, search, nginx
 docker compose ps                                   # wait until every service shows "(healthy)"
 
-# Orchestrate the whole datalake through the Control Module (on demand, "tools" profile)
-docker compose --profile tools run --rm control -discover
+# Submit every book of the datalake to the shared task list (Control Module, "tools" profile);
+# the ingestion and indexing workers pull the work and the Control Module waits for it
+docker compose --profile tools run --rm --build control -discover
 
-# Or an explicit selection of books, with a worker count
-docker compose --profile tools run --rm control -ids 1342,84,11 -workers 4
+# Or an explicit selection of books
+docker compose --profile tools run --rm --build control -ids 1342,84,11
 
 docker compose down                                 # stop the stack (data volumes survive)
 docker compose --profile tools down -v              # stop and delete every data volume
@@ -112,26 +113,26 @@ no effect.
 
 | Applies to | Main flags |
 |---|---|
-| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line, default the host name), `-addr` (default `:7000`), `-object-store` (S3 URL of the shared book store; credentials from `OBJECT_STORE_ACCESS_KEY` and `OBJECT_STORE_SECRET_KEY`), `-datalake` and `-batch-size` (local folder used without `-object-store`), `-pprof` |
-| Ingestion role | `-workers` (concurrent downloads, default 8), `-ingest-timeout`, `-base-url`, `-attempts`, `-backoff` |
-| Indexing role | `-rebuild-timeout` (default 10m), `-max-concurrent-updates` |
-| Search role | none; database and CORS come from the environment |
-| Control | `-ingestion-url`, `-indexing-url`, `-search-url`, `-state-dir`, `-workers` (default 4), `-ids`/`-from`/`-to`/`-discover`, `-retry-failed`, `-verify` |
+| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line and owner of the tasks it claims, default the host name), `-addr` (default `:7000`), `-object-store` (S3 URL of the shared book store; credentials from `OBJECT_STORE_ACCESS_KEY` and `OBJECT_STORE_SECRET_KEY`), `-datalake` and `-batch-size` (local folder used without `-object-store`), `-pprof` |
+| Ingestion role | `-workers` (concurrent downloads and ingest-task claim loops, default 8), `-ingest-timeout`, `-base-url`, `-attempts`, `-backoff` (retries inside one download) |
+| Indexing role | `-rebuild-timeout` (default 10m), `-max-concurrent-updates` (concurrent HTTP updates and index-task claim loops, default 8) |
+| Ingestion and indexing roles | `-task-attempts` (claims of one task before it is marked failed, default 5), `-task-backoff` (wait before a failed task is offered again, doubled each time, default 2s) |
+| Control | `-ids`/`-from`/`-to`/`-discover`, `-retry-failed`, `-verify`, `-wait-timeout` (default 30m), `-ingestion-url` (for `-discover`), `-search-url` (for `-verify`); the task list from `MONGO_URI` and `MONGO_DATABASE` ([`docs/control.md`](docs/control.md)) |
 
 ### Replicas and threads
 
 - **Replicas:** `SEARCH_REPLICAS=2` (or `docker compose up -d --scale search=2`) runs several
   Search replicas behind nginx on the same host.
-- **Threads:** each HTTP request is handled by one goroutine; the Control Module's pipeline
-  concurrency is `-workers`, the Ingestion download cap is `-workers`. `GOMAXPROCS` (default:
-  the number of CPU cores) sets the runtime thread pool.
+- **Threads:** each HTTP request is handled by one goroutine; an ingestion worker runs `-workers`
+  task claim loops and an indexing worker `-max-concurrent-updates`, so the cluster's concurrency
+  is the sum over its workers. `GOMAXPROCS` (default: the number of CPU cores) sets the runtime
+  thread pool.
 
 ### Data paths
 
 Containers carry code only; every dataset lives in a named volume: `garage-data` (the shared book
-store, see below), `control-state` (the Control Module's progress files) and `mongo-data`
-(MongoDB). The paths inside the containers (`/data/control`) are set by flags and environment
-variables, never hard-coded for the host.
+store, see below) and `mongo-data` (MongoDB: the index and the shared task list). Every path and
+address is set by flags and environment variables, never hard-coded for the host.
 
 The datalake is the S3 bucket `boogle-datalake` served by Garage (`DECISIONS.md` #14). The
 ingestion role writes each book there as `books/<id>/body.txt`, `books/<id>/header.txt` and, last,
@@ -162,8 +163,8 @@ Runnable checks against the live services:
 
 ```bash
 scripts/api_validation.sh            # Search API contract checks (keyword, filters, pagination, errors)
-scripts/e2e_control.sh               # orchestration, restart, failure and discovery semantics
-scripts/e2e_compose.sh               # full compose stack: recovery and volume persistence
+scripts/e2e_control.sh               # shared task list: chaining, replay, permanent failure, retry-failed, discovery (needs MongoDB)
+scripts/e2e_compose.sh               # full compose stack: work waits through a worker outage, volume persistence
 ```
 
 ## Benchmarks

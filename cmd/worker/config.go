@@ -18,6 +18,8 @@ const (
 	defaultIngestTimeout        = 2 * time.Minute
 	defaultRebuildTimeout       = 10 * time.Minute
 	defaultMaxConcurrentUpdates = 8
+	defaultTaskAttempts         = 5
+	defaultTaskBackoff          = 2 * time.Second
 )
 
 type workerConfig struct {
@@ -31,6 +33,12 @@ type workerConfig struct {
 	pprofAddress   string
 	ingestion      ingestionConfig
 	indexing       indexingConfig
+	tasks          taskConfig
+}
+
+type taskConfig struct {
+	attempts int
+	backoff  time.Duration
 }
 
 type ingestionConfig struct {
@@ -51,6 +59,7 @@ func parseConfig(arguments []string) (workerConfig, error) {
 	registerWorkerFlags(flags, config)
 	registerIngestionFlags(flags, &config.ingestion)
 	registerIndexingFlags(flags, &config.indexing)
+	registerTaskFlags(flags, &config.tasks)
 	if err := flags.Parse(arguments); err != nil {
 		return workerConfig{}, err
 	}
@@ -86,7 +95,12 @@ func registerIngestionFlags(flags *flag.FlagSet, config *ingestionConfig) {
 func registerIndexingFlags(flags *flag.FlagSet, config *indexingConfig) {
 	flags.DurationVar(&config.rebuildTimeout, "rebuild-timeout", defaultRebuildTimeout, "indexing: maximum duration of one full rebuild")
 	flags.IntVar(&config.maxConcurrentUpdates, "max-concurrent-updates", defaultMaxConcurrentUpdates,
-		"indexing: maximum number of POST /index/update requests indexed at the same time")
+		"indexing: maximum number of books indexed at the same time, from tasks and from POST /index/update each")
+}
+
+func registerTaskFlags(flags *flag.FlagSet, config *taskConfig) {
+	flags.IntVar(&config.attempts, "task-attempts", defaultTaskAttempts, "tasks: claims of one task before it is marked failed")
+	flags.DurationVar(&config.backoff, "task-backoff", defaultTaskBackoff, "tasks: wait before a failed task is offered again (doubles each time)")
 }
 
 func hostname() string {

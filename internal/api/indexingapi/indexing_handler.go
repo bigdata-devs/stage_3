@@ -79,7 +79,8 @@ func (handler IndexingHandler) RegisterRoutes(router *http.ServeMux) {
 
 // @Summary		Index one book
 // @Description	- **Provider:** Indexing Service
-// @Description	- **Intended consumer:** Control Module (internal API, not exposed to the front-end)
+// @Description	- **Intended consumer:** operators and scripts (internal API, not exposed to the front-end), for one-off
+// @Description	updates; the indexing workers do the same work through the shared task list
 // @Description	- **Position in the workflow:** second step of a book's lifecycle. Call it once POST /ingest/{book_id} has returned
 // @Description	200 (or GET /ingest/status/{book_id} answers `available`); the datalake only exposes completely written books.
 // @Description
@@ -88,8 +89,7 @@ func (handler IndexingHandler) RegisterRoutes(router *http.ServeMux) {
 // @Description
 // @Description	**Completion and publication.** Synchronous: a 200 response means the work has fully completed and the book's
 // @Description	metadata record and postings are in the published index, visible to every request that starts afterwards. If a
-// @Description	rebuild is running, the book is recorded and replayed on the rebuilt index right after it is published, so the
-// @Description	rebuild cannot lose it.
+// @Description	rebuild is running, the book is also written to the index being built, so the rebuild cannot lose it.
 // @Description
 // @Description	**Idempotency and consistency.** Safe to repeat: re-indexing a book that is already indexed replaces its metadata
 // @Description	record and its postings (terms the book no longer contains stop returning it), so the index ends up exactly as
@@ -111,7 +111,7 @@ func (handler IndexingHandler) RegisterRoutes(router *http.ServeMux) {
 // @Failure		404		{object}	api.ErrorResponse	"book_not_found: the datalake holds no complete copy of the book"
 // @Failure		500		{object}	api.ErrorResponse	"internal_error: the book could not be read or indexed"
 // @x-provider		"Indexing Service"
-// @x-consumers	["Control Module"]
+// @x-consumers	["Operators and scripts"]
 // @x-audience		"internal"
 // @x-idempotent	true
 // @x-completion	"synchronous"
@@ -151,7 +151,7 @@ func (handler IndexingHandler) releaseUpdateSlot() {
 
 // @Summary		Rebuild the whole index from the datalake
 // @Description	- **Provider:** Indexing Service
-// @Description	- **Intended consumer:** Control Module (internal, administrative): after the service restarts, or to re-index
+// @Description	- **Intended consumer:** operators (internal, administrative): after the service restarts, or to re-index
 // @Description	every book after the tokenizer or the metadata parser changes
 // @Description
 // @Description	Builds a brand-new metadata catalog and inverted index from every complete book in the datalake, written to
@@ -164,8 +164,8 @@ func (handler IndexingHandler) releaseUpdateSlot() {
 // @Description
 // @Description	**Idempotency and consistency.** Repeating it over the same datalake produces the same index. Only one rebuild runs
 // @Description	at a time across the service replicas (a lease in the datamart serializes them): another request meanwhile gets
-// @Description	`409 rebuild_in_progress`. POST /index/update calls during a rebuild are not blocked: they are recorded and replayed
-// @Description	on the rebuilt index after the swap, so the published result never loses them.
+// @Description	`409 rebuild_in_progress`. Book updates during a rebuild are not blocked: they are written to both the
+// @Description	published index and the one being built, so the published result never loses them.
 // @Description
 // @Description	**Timeouts and retries expected of the caller.** The duration grows with the datalake (the assignment's reference
 // @Description	is about 35 s per 1000 books) and is capped by the service's rebuild budget (`-rebuild-timeout`, 10 minutes by
@@ -179,7 +179,7 @@ func (handler IndexingHandler) releaseUpdateSlot() {
 // @Failure		500	{object}	api.ErrorResponse	"internal_error: the datalake could not be listed or a book could not be indexed"
 // @Failure		503	{object}	api.ErrorResponse	"rebuild_interrupted: the rebuild budget ran out or the caller disconnected"
 // @x-provider		"Indexing Service"
-// @x-consumers	["Control Module"]
+// @x-consumers	["Operators and scripts"]
 // @x-audience		"internal"
 // @x-idempotent	true
 // @x-completion	"synchronous"
@@ -201,7 +201,7 @@ func (handler IndexingHandler) Rebuild(writer http.ResponseWriter, request *http
 
 // @Summary		Report indexing statistics
 // @Description	- **Provider:** Indexing Service
-// @Description	- **Intended consumer:** Control Module (internal, operational): to follow indexing progress, detect the end of a
+// @Description	- **Intended consumer:** operators and scripts (internal, operational): to follow indexing progress, detect the end of a
 // @Description	rebuild and record memory use during benchmarks
 // @Description
 // @Description	**Fields.** `books_indexed` counts the published books of the metadata datamart. `last_update` is the UTC time of the
@@ -216,7 +216,7 @@ func (handler IndexingHandler) Rebuild(writer http.ResponseWriter, request *http
 // @Produce		json
 // @Success		200	{object}	IndexStatusResponse	"Statistics of the published index"
 // @x-provider		"Indexing Service"
-// @x-consumers	["Control Module"]
+// @x-consumers	["Operators and scripts"]
 // @x-audience		"internal"
 // @x-idempotent	true
 // @x-completion	"synchronous"

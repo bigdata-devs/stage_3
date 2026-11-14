@@ -24,19 +24,19 @@ The machine-readable contracts live next to the code:
 | Audience | Meaning |
 |---|---|
 | **front-end** | Called by a browser page (through the nginx front door on `:7003`). |
-| **internal** | Service-to-service call: the Control Module drives the pipeline over HTTP; never exposed to browsers. |
+| **internal** | Called by the Control Module, operators or scripts inside the cluster; never exposed to browsers. Regular pipeline work goes through the shared task list instead (see Notes). |
 | **operational** | Health, status, administration, specification or profiling endpoint: used by operators, Docker healthchecks, benchmarks and scripts rather than by the pipeline itself. |
 
 ## Endpoint inventory
 
 | Method | Route | Provider | Consumer | Audience | Purpose |
 |---|---|---|---|---|---|
-| `POST` | `/ingest/{book_id}` | Ingestion `:7001` | Control Module (`httpclient.Ingest`), validation/seed scripts | internal | Download one Gutenberg book and store its header + body in the datalake; `200` means fully written, idempotent. |
-| `GET` | `/ingest/status/{book_id}` | Ingestion `:7001` | Control Module HTTP client (`Status`, available for readiness checks) | operational | Report whether a book is complete in the datalake (`available`, `404`, or `500` when the datalake cannot be reached). |
-| `GET` | `/ingest/list` | Ingestion `:7001` | Control Module (`-discover`, readiness gate), Docker healthcheck, e2e/API scripts | internal, operational | List every complete book in the datalake with its count; readiness probe of the service. |
-| `POST` | `/index/update/{book_id}` | Indexing `:7002` | Control Module (`httpclient`), validation/seed scripts, k6 benchmark | internal | Index one datalake book into the MongoDB datamart (metadata + inverted index); `200` means published. |
+| `POST` | `/ingest/{book_id}` | Ingestion `:7001` | Validation/seed scripts, operators (one-off ingestions) | internal | Download one Gutenberg book and store its header + body in the datalake; `200` means fully written, idempotent. |
+| `GET` | `/ingest/status/{book_id}` | Ingestion `:7001` | Operators, monitoring | operational | Report whether a book is complete in the datalake (`available`, `404`, or `500` when the datalake cannot be reached). |
+| `GET` | `/ingest/list` | Ingestion `:7001` | Control Module (`-discover`), Docker healthcheck, e2e/API scripts | internal, operational | List every complete book in the datalake with its count; readiness probe of the service. |
+| `POST` | `/index/update/{book_id}` | Indexing `:7002` | Validation/seed scripts, k6 benchmark, operators (one-off updates) | internal | Index one datalake book into the MongoDB datamart (metadata + inverted index); `200` means published. |
 | `POST` | `/index/rebuild` | Indexing `:7002` | Operators (`curl`), benchmark protocol, evidence scripts | operational | Rebuild the whole index atomically from the datalake; cross-replica lease serializes concurrent rebuilds (`409`). |
-| `GET` | `/index/status` | Indexing `:7002` | Control Module (readiness gate), Docker healthcheck, scripts | internal, operational | Index statistics: `books_indexed`, `last_update`, `index_size_MB`. |
+| `GET` | `/index/status` | Indexing `:7002` | Docker healthcheck, scripts | internal, operational | Index statistics: `books_indexed`, `last_update`, `index_size_MB`. |
 | `GET` | `/search` | Search `:7003` | Front-end (via nginx), API validation, k6 benchmark, e2e scripts | front-end | Keyword search with AND semantics, author/language/year filters and pagination, ranked by term frequency. |
 | `GET` | `/books/{book_id}` | Search `:7003` | Front-end (book detail view), Control Module (`-verify`) | front-end | Metadata of one published book (`404` if unknown or not yet published). |
 | `GET` | `/search/filters` | Search `:7003` | Front-end (search form), Docker healthchecks (search + nginx) | front-end, operational | Distinct language codes and publication years of the published books; readiness probe of the service. |
@@ -49,7 +49,8 @@ reaching the handler.
 
 ## Ingestion Service (`:7001`)
 
-Internal API that the Control Module consumes; not reachable from the front-end.
+Internal API for operators, scripts and the Control Module's `-discover`; not reachable from the
+front-end. The ingestion workers do their regular work from the shared task list, not through it.
 
 ### `POST /ingest/{book_id}` — audience: internal
 
@@ -67,8 +68,8 @@ Internal API that the Control Module consumes; not reachable from the front-end.
 
 - **Semantics:** synchronous (`200` = files fully written, atomic temp+rename), idempotent,
   concurrent calls for the same book are coalesced into one download.
-- **Caller behaviour:** allow a timeout above the service budget of 2 min (the Control Module
-  uses `-ingest-timeout 150s`); retry only `503 download_failed` with exponential backoff and
+- **Caller behaviour:** allow a timeout above the service budget of 2 min (for example
+  150 s); retry only `503 download_failed` with exponential backoff and
   never a `404 book_unavailable`.
 - **Example:**
 
@@ -84,20 +85,20 @@ $ curl -X POST http://localhost:7001/ingest/1342
   cannot be reached (a missing book and an unreachable store are never confused).
 - Read-only; safe to poll. Because writes are atomic, an ingestion still in progress
   answers `404` until its `POST /ingest/{book_id}` completes.
-- The current pipeline does not need to poll it: `POST /ingest/{book_id}` is synchronous,
-  so the Control Module indexes a book as soon as that call returns `200`. The client
-  method exists for readiness checks and external monitoring.
+- The pipeline does not poll it: an ingest task chains the book's index task as soon as the
+  book is complete. It exists for operators and external monitoring.
 
 ### `GET /ingest/list` — audience: internal, operational
 
 - **Responses:** `200` `{count, books:[…]}` (ascending IDs, never `null`) ·
   `500 internal_error` if the datalake cannot be read.
-- Consumed by the Control Module readiness gate and `-discover`, and used as the
+- Consumed by the Control Module `-discover` mode, and used as the
   Docker healthcheck of the `ingestion` container.
 
 ## Indexing Service (`:7002`)
 
-Internal API that the Control Module consumes; not reachable from the front-end.
+Internal API for operators and scripts; not reachable from the front-end. The indexing workers do
+their regular work from the shared task list, not through it.
 
 ### `POST /index/update/{book_id}` — audience: internal
 
@@ -113,9 +114,10 @@ Internal API that the Control Module consumes; not reachable from the front-end.
 
 - **Semantics:** synchronous, idempotent (re-indexing replaces the book's metadata and
   postings); at most `-max-concurrent-updates` (default 8) books index at once, the rest
-  queue; updates that arrive during a rebuild are replayed after the swap.
-- **Caller behaviour:** a timeout of at least 30 s for a typical book (the Control Module
-  uses `-timeout 30s`; a real novel can take longer under load); retry `500` after a
+  queue; updates that arrive during a rebuild are written to both the published index and the
+  one being built, so the swap never loses them.
+- **Caller behaviour:** a timeout of at least 30 s for a typical book (a real novel can
+  take longer under load); retry `500` after a
   transient outage, never `404 book_not_found` without ingesting the book first.
 - **Example:**
 
@@ -137,7 +139,7 @@ $ curl -X POST http://localhost:7002/index/update/1342
 ### `GET /index/status` — audience: internal, operational
 
 - **Responses:** `200` `{books_indexed, last_update, index_size_MB}`.
-- Used by the Control Module readiness gate, as the Docker healthcheck of the
+- Used as the Docker healthcheck of the
   `indexing` container, and by scripts to wait until a seed or rebuild has finished.
 
 ## Search Service (`:7003`)
@@ -220,18 +222,18 @@ ingestion or indexing role.
 
 ## Notes
 
-- **No non-HTTP interactions.** The coordination mechanism is classical orchestration over
-  the HTTP endpoints above: there is no message broker, no scheduled coordination and no
-  shared-memory region, so no event, schedule or shared-state contract applies. The only
-  state outside HTTP is the Control Module's pipeline progress in `control/`
-  files — append-only records under `flock`, owned and written only by the Control Module,
-  whose layout and recovery rules are specified in
-  [`docs/control.md`](control.md); this agrees with the diagrams in
-  [`docs/architecture.md`](architecture.md).
+- **One non-HTTP interaction: the shared task list.** Regular ingestion and indexing work does
+  not go through the endpoints above. The Control Module writes ingest tasks into the `tasks`
+  collection of the MongoDB datamart, and the workers claim them there with a lease and a
+  fencing token, chain the index task and record the result (`DECISIONS.md` #16). The task
+  document, its states and the claim rules are specified in
+  [`docs/architecture.md`](architecture.md#coordination-the-shared-task-list) and the run
+  semantics in [`docs/control.md`](control.md). There is no message broker and no
+  shared-memory region. The endpoints above stay for one-off requests, `-discover` and
+  `-verify`.
 - The **Control Module** (`cmd/control`) is an on-demand CLI, not an HTTP provider: it
-  consumes `POST /ingest/{book_id}`, `GET /ingest/list`, `POST /index/update/{book_id}`,
-  `GET /index/status` (and `GET /books/{book_id}` in `-verify` mode) and persists its
-  own pipeline state in `control/` files.
+  consumes only `GET /ingest/list` (`-discover`) and `GET /books/{book_id}` (`-verify`), and
+  otherwise talks to the task list in MongoDB.
 - **Ports:** Ingestion `7001`, Indexing `7002`, Search replicas `7003` (container-side),
   nginx front door `7003` on the host (`SEARCH_PORT`), MongoDB `27017`, Garage S3 API `3900`
   (`GARAGE_PORT`); all overridable

@@ -21,6 +21,10 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $stamp = Get-Date -Format 'yyyy-MM-ddTHH-mm-ssZ'
 $summaryRows = @()
 
+# Every worker role pulls tasks from MongoDB (DECISIONS.md #16), so the worker under test needs one
+# reachable at MONGO_URI; its own empty database keeps it from claiming any shared task.
+$env:MONGO_DATABASE = "boogle_ingestion_bench_$($stamp -replace '[^0-9A-Za-z]', '')"
+
 Write-Host "=== Ingestion throughput benchmark (cold datalake) ==="
 Write-Host "Workers list : $($workersValues -join ', ')"
 Write-Host "Books        : $($bookIds.Count) (2xx-only counting)"

@@ -26,7 +26,7 @@ import (
 // @schemes		http
 // @tag.name		search
 // @tag.description	Keyword search with metadata filters and pagination
-func mountSearch(router *http.ServeMux, _ workerConfig, datamart datamartConnection) error {
+func mountSearch(parts *workerParts, _ workerConfig, datamart datamartConnection) error {
 	client, err := datamart.mongo()
 	if err != nil {
 		return err
@@ -40,8 +40,8 @@ func mountSearch(router *http.ServeMux, _ workerConfig, datamart datamartConnect
 	if err != nil {
 		return err
 	}
-	mountPublicSearch(router, cors.Wrap(searchRoutes))
-	mountSwagger(router, searchRole)
+	mountPublicSearch(parts.router, cors.Wrap(searchRoutes))
+	mountSwagger(parts.router, searchRole)
 	slog.Info("[SEARCH] role ready", "cors_allowed_origins", strings.Join(cors.AllowedOrigins(), ","))
 	return nil
 }

@@ -1,6 +1,12 @@
 package main
 
-import "testing"
+import (
+	"slices"
+	"testing"
+	"time"
+
+	"boogle-engine/internal/models"
+)
 
 func TestParseConfigAcceptsVerifyWithoutBookIDs(t *testing.T) {
 	config, err := parseConfig([]string{"-verify", "-search-url", "http://localhost:7003"})
@@ -19,12 +25,29 @@ func TestParseConfigRejectsVerifyWithoutSearchURL(t *testing.T) {
 	}
 }
 
-func TestParseConfigRequiresBookIDsToRunThePipeline(t *testing.T) {
+func TestParseConfigNeedsSomethingToWaitFor(t *testing.T) {
 	if _, err := parseConfig([]string{}); err == nil {
-		t.Fatal("parseConfig accepted a pipeline run without book IDs")
+		t.Fatal("parseConfig accepted a run without book IDs, -discover or -retry-failed")
 	}
-	config, err := parseConfig([]string{"-ids", "1342,84", "-retry-failed"})
-	if err != nil || !config.retryFailed || len(config.bookIDs) != 2 {
-		t.Fatalf("parseConfig = %+v, %v; want two candidates with retry-failed", config, err)
+	for _, arguments := range [][]string{{"-discover"}, {"-retry-failed"}} {
+		if _, err := parseConfig(arguments); err != nil {
+			t.Errorf("parseConfig(%v) = %v, want it accepted", arguments, err)
+		}
+	}
+}
+
+func TestParseConfigJoinsTheListAndTheRange(t *testing.T) {
+	config, err := parseConfig([]string{"-ids", "1342,84", "-from", "10", "-to", "11", "-wait-timeout", "5m"})
+
+	if err != nil || !slices.Equal(config.bookIDs, []models.BookID{1342, 84, 10, 11}) || config.waitTimeout != 5*time.Minute {
+		t.Fatalf("parseConfig = %+v, %v; want four candidates and a 5m wait", config, err)
+	}
+}
+
+func TestParseConfigRejectsTheFlagsOfTheOldOrchestrator(t *testing.T) {
+	for _, removed := range []string{"-workers", "-state-dir", "-indexing-url", "-attempts"} {
+		if _, err := parseConfig([]string{"-ids", "1", removed, "4"}); err == nil {
+			t.Errorf("parseConfig accepted %s, which the control module no longer has", removed)
+		}
 	}
 }

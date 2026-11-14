@@ -3,7 +3,9 @@
 # The three services are one image, boogle-engine/worker, each container started
 # with a different -roles value (DECISIONS.md #13).
 # Containers carry code only; every dataset lives in a named volume, so a
-# recreated container never loses the datalake, the control state or the datamart.
+# recreated container never loses the datalake or the datamart. The datamart also holds the shared
+# task list (collection tasks, DECISIONS.md #16): the workers pull their ingestion and indexing work
+# from it, and the Control Module only submits books and waits for them.
 # The datalake is the Garage bucket boogle-datalake (DECISIONS.md #14): ingestion writes the books
 # there and indexing reads them from there, so neither needs a shared folder.
 # The Search Service runs as one or more stateless replicas behind nginx, which
@@ -73,7 +75,11 @@ services:
     command: ["-roles", "ingestion", "-addr", ":7001", "-object-store", "http://garage:3900"]
     environment:
       <<: *object-store-credentials
+      MONGO_URI: "mongodb://mongo:27017"
+      MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
     depends_on:
+      mongo:
+        condition: service_healthy
       garage:
         condition: service_healthy
     healthcheck:
@@ -177,12 +183,13 @@ services:
     profiles: ["tools"]
     command: ["-discover"]
     environment:
+      MONGO_URI: "mongodb://mongo:27017"
+      MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
       INGESTION_URL: "http://ingestion:7001"
-      INDEXING_URL: "http://indexing:7002"
-      CONTROL_STATE_DIR: "/data/control"
-    volumes:
-      - control-state:/data/control
+      SEARCH_URL: "http://nginx:7003"
     depends_on:
+      mongo:
+        condition: service_healthy
       ingestion:
         condition: service_healthy
       indexing:
@@ -190,5 +197,4 @@ services:
 
 volumes:
   garage-data:
-  control-state:
   mongo-data:

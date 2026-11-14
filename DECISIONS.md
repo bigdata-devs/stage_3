@@ -399,6 +399,59 @@ que una entrada nueva de este fichero diga lo contrario.
   Descartada porque el asunto del commit fusionado sería el título del PR y no el que dice
   `PLAN.md`, y el protocolo de relevo dejaría de detectar desajustes.
 
+## #16 — Lista de tareas compartida en MongoDB; el Control Module solo apunta y vigila
+
+- **Fecha:** 2026-11-14. **Aprobada por:** Tomás. Concreta H8, H9 y H10. Cumple el enunciado §2.1
+  (cómo reclaman trabajo los crawlers y evitan descargas duplicadas; qué actualizaciones tiene cada
+  indexador y cómo se reintentan) y §2.3 (cómo se encuentra, reclama, completa y reanuda el trabajo;
+  un indexador solo recibe un libro cuando está listo).
+- **Decisión:**
+  1. **La pizarra es la colección `tasks` del datamart.** Una tarea por paso y libro, con `_id`
+     `ingest:<id>` o `index:<id>`, `state` (`pending`, `claimed`, `done`, `failed`), `owner` (el
+     nodo), `token`, `attempts`, `lease_until`, `not_before`, `last_error` y las horas de reclamo
+     y de fin. Apuntar una tarea que ya existe no hace nada.
+  2. **Reclamar** es una sola operación atómica: "dame la tarea pendiente más antigua de este tipo,
+     o una reclamada cuyo lease haya caducado, y ponla a mi nombre". Sube `token` y `attempts`. El
+     lease dura 30 s y el trabajador lo renueva mientras trabaja. Todas las horas son las del
+     servidor de MongoDB (`$$NOW`), nunca las del trabajador (H9).
+  3. **Fencing token:** renovar, terminar o devolver una tarea exige el `token` con el que se
+     reclamó. Un trabajador que pierde el lease (se colgó, perdió la red) ya no puede cambiar la
+     tarea; su trabajo se descarta y lo repite quien la reclamó después. Como todas las escrituras
+     son idempotentes, repetir trabajo no estropea datos.
+  4. **Single-flight en todo el clúster:** como reclamar es atómico, cada libro lo descarga un solo
+     trabajador a la vez, esté en la máquina que esté. El single-flight en memoria del Stage 2
+     sigue dentro de cada proceso, para las peticiones HTTP manuales.
+  5. **Cadena:** el trabajador de ingesta, al terminar, apunta `index:<id>`. Eso ocurre después de
+     escribir la etiqueta `complete/<id>` en el almacén (#14), así que un indexador nunca recibe un
+     libro incompleto.
+  6. **Reintentos:** un error pasajero devuelve la tarea a `pending` con espera creciente
+     (`not_before`); un error permanente (el libro no existe en Gutenberg, un libro que no
+     coincide con su etiqueta) o agotar los intentos la deja en `failed` con su motivo.
+  7. **Los trabajadores tiran de la pizarra:** cada oficio de ingesta o indexación arranca, además
+     de su API, tantos bucles como huecos tenga (`-workers` y `-max-concurrent-updates`), que
+     miran la pizarra cada medio segundo cuando no hay trabajo. Los tres oficios se conectan ahora
+     a MongoDB (cambia el punto 3 de #13).
+  8. **El Control Module solo apunta y vigila:** `-ids`, `-from/-to` y `-discover` apuntan tareas
+     de ingesta y esperan a que cada libro termine (indexado o fallido), con el mismo resumen final
+     de antes. `-retry-failed` devuelve las tareas fallidas a la pizarra y `-verify` compara las
+     tareas de indexación hechas con lo que publica la búsqueda. Si se cae, no se pierde nada: la
+     pizarra sigue y otro `control` puede seguir vigilando. Desaparecen su orquestador, su libreta
+     en ficheros con `flock` (`internal/localstate`) y su cliente de la API de indexación.
+  9. **Matriz nodo × tarea (§2.2):** cada tarea hecha conserva qué nodo la hizo, con qué `token` y
+     cuándo, y cada línea de log de una tarea lleva `task_id` y `node`.
+  10. **Limpieza de #12:** el núcleo de indexación deja de guardar en memoria los libros que llegan
+      durante una reconstrucción para repetirlos al final; el datamart ya los escribe en las dos
+      versiones.
+- **Alternativas consideradas:**
+  - **Consul KV** (que probablemente se añada para el descubrimiento): permite reclamar de forma
+    atómica, pero no buscar "la tarea pendiente más antigua" con una consulta, y habría que
+    montarlo antes de tiempo.
+  - **Mantener la jefa repartiendo por HTTP** y solo compartir su libreta: la jefa seguiría siendo
+    imprescindible (H10), y el enunciado pide que los trabajadores encuentren y reclamen trabajo.
+- **Consecuencias:** MongoDB pasa a ser imprescindible también para coordinar (ya lo era para
+  buscar); se resolverá con el replica set. Mirar la pizarra cada medio segundo añade hasta medio
+  segundo de espera por paso, aceptable para nuestro volumen.
+
 ---
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)

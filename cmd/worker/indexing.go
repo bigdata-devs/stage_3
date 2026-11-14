@@ -4,24 +4,24 @@ package main
 
 import (
 	"log/slog"
-	"net/http"
 
 	_ "boogle-engine/api/indexing"
 	"boogle-engine/internal/api/indexingapi"
 	"boogle-engine/internal/indexing"
 	"boogle-engine/internal/mongodb"
+	"boogle-engine/internal/tasks"
 )
 
 // @title				Boogle Engine Indexing API
 // @version			1.0.0
 // @description		Internal API of the indexing role of a Boogle Engine worker. Provider: any worker started with the indexing role.
-// @description		Intended consumer: the Control Module, which orchestrates ingestion, indexing and publication.
+// @description		Intended consumers: operators and scripts for one-off requests; the indexing workers take their regular work from the shared task list.
 // @description		It is not part of the front-end contract.
 // @BasePath			/
 // @schemes			http
 // @tag.name			indexing
-// @tag.description	Internal API. Provider: indexing role. Consumer: Control Module.
-func mountIndexing(router *http.ServeMux, config workerConfig, datamart datamartConnection) error {
+// @tag.description	Internal API. Provider: indexing role. Consumers: operators and scripts.
+func mountIndexing(parts *workerParts, config workerConfig, datamart datamartConnection) error {
 	client, err := datamart.mongo()
 	if err != nil {
 		return err
@@ -30,12 +30,13 @@ func mountIndexing(router *http.ServeMux, config workerConfig, datamart datamart
 	if err != nil {
 		return err
 	}
-	handler, err := buildIndexingHandler(config, opened.lake, client)
+	handler, runner, err := buildIndexing(config, opened.lake, client)
 	if err != nil {
 		return err
 	}
-	handler.RegisterRoutes(router)
-	mountSwagger(router, indexingRole)
+	handler.RegisterRoutes(parts.router)
+	parts.runners = append(parts.runners, runner)
+	mountSwagger(parts.router, indexingRole)
 	slog.Info("[INDEXING] role ready",
 		"datalake", opened.description,
 		"rebuild_timeout", config.indexing.rebuildTimeout,
@@ -44,12 +45,18 @@ func mountIndexing(router *http.ServeMux, config workerConfig, datamart datamart
 	return nil
 }
 
-func buildIndexingHandler(config workerConfig, lake indexing.BookSource, client mongodb.Client) (indexingapi.IndexingHandler, error) {
+func buildIndexing(config workerConfig, lake indexing.BookSource, client mongodb.Client) (indexingapi.IndexingHandler, tasks.Runner, error) {
 	service, err := newIndexingService(lake, client)
 	if err != nil {
-		return indexingapi.IndexingHandler{}, err
+		return indexingapi.IndexingHandler{}, tasks.Runner{}, err
 	}
-	return indexingapi.NewIndexingHandler(service, config.indexing.rebuildTimeout, config.indexing.maxConcurrentUpdates)
+	handler, err := indexingapi.NewIndexingHandler(service, config.indexing.rebuildTimeout, config.indexing.maxConcurrentUpdates)
+	if err != nil {
+		return indexingapi.IndexingHandler{}, tasks.Runner{}, err
+	}
+	work := taskWork{kind: tasks.KindIndex, slots: config.indexing.maxConcurrentUpdates, handle: service.IndexBook}
+	runner, err := newTaskRunner(config, client, work)
+	return handler, runner, err
 }
 
 func newIndexingService(lake indexing.BookSource, client mongodb.Client) (*indexing.Service, error) {

@@ -29,7 +29,10 @@ func NewVerifier(indexed IndexedBookLister, search SearchService) (Verifier, err
 }
 
 func (verifier Verifier) Verify(ctx context.Context) (VerifyReport, error) {
-	indexed := verifier.indexed.IndexedIDs()
+	indexed, err := verifier.indexed.IndexedIDs(ctx)
+	if err != nil {
+		return VerifyReport{Missing: []models.BookID{}}, fmt.Errorf("list the indexed books: %w", err)
+	}
 	report := VerifyReport{Indexed: len(indexed), Missing: []models.BookID{}}
 	if len(indexed) == 0 {
 		slog.Info("[CONTROL] verify: nothing indexed, nothing to reconcile")

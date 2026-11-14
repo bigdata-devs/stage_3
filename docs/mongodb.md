@@ -101,7 +101,7 @@ type SearchRequest struct {
 
 ## Indexing Service — use case in `internal/indexing`, storage in `internal/mongodb`
 
-The indexing use case is `indexing.Service` (`internal/indexing/service.go`). It owns everything that is not MongoDB-specific: reading a book through the `BookSource` port, extracting metadata and terms with `internal/indexer`, claiming the rebuild lease, recording the updates that arrive during a rebuild and replaying them after the swap, and reporting statistics. The datamart only stores what the service hands it.
+The indexing use case is `indexing.Service` (`internal/indexing/service.go`). It owns everything that is not MongoDB-specific: reading a book through the `BookSource` port, extracting metadata and terms with `internal/indexer`, claiming the rebuild lease and reporting statistics. The datamart only stores what the service hands it.
 
 ### Wiring — `cmd/worker/indexing.go`
 
@@ -126,9 +126,9 @@ Flags: `-max-concurrent-updates` (default `8`) caps simultaneous `POST /index/up
 
 Notes:
 
-- **Updates during a rebuild:** since Stage 3 the datamart itself keeps them: `IndexBook` writes into the `building` version as well, and the rebuild lists the datalake only after `building` is set (the core's `NextBook` lists on its first call), so a book is either in the listing or written by its own update. This holds across replicas. The core still records updates that arrive during a rebuild in the rebuilding process and replays them after the swap (record-before-write, Stage 2); the replay is now redundant but harmless, because `IndexBook` is idempotent, and goes away with the shared task list (`DECISIONS.md` H8).
+- **Updates during a rebuild:** since Stage 3 the datamart itself keeps them: `IndexBook` writes into the `building` version as well, and the rebuild lists the datalake only after `building` is set (the core's `NextBook` lists on its first call), so a book is either in the listing or written by its own update. This holds across replicas. The Stage 2 replay list of the core, which recorded those updates in the rebuilding process and repeated them after the swap, was removed with the shared task list (`DECISIONS.md` #16).
 - **Restart semantics:** the datamart persists, so after a service restart the books are still searchable. `POST /index/rebuild` remains necessary after tokenizer or metadata-parser changes (and the Control Module may still call it after start-up; it is idempotent).
-- **Tests:** `internal/indexing/service_test.go` exercises the rebuild lease, replay and statistics with in-memory fakes of the four ports; `cmd/worker/indexing_service_test.go` runs the wired service against a live datamart and skips when none is reachable.
+- **Tests:** `internal/indexing/service_test.go` exercises the rebuild lease, updates during a rebuild and statistics with in-memory fakes of the four ports; `cmd/worker/indexing_service_test.go` runs the wired service against a live datamart and skips when none is reachable.
 
 ## Search Service — use case in `internal/search`, query in `internal/mongodb`
 
@@ -179,7 +179,7 @@ Tests: `SearchIndex` depends on the unexported one-method `booksSearcher` interf
 | Concurrent rebuild | One at a time across replicas (`locks` lease, renewed every 30 s and expiring 2 min after a crash; `ErrRebuildInProgress` → HTTP 409); updates during a rebuild, from any replica, are written into both the published and the building version. The lease still trusts the client clock; fencing tokens with server time come with the shared task list (`DECISIONS.md` H9). |
 | Update concurrency | The `POST /index/update` handler owns a queue of `-max-concurrent-updates` slots (8 by default): a request waits for a free slot and passes the request context down to the datamart writes, so a caller that disconnects while queued never reaches the index and one that disconnects mid-write cancels its own update. |
 | Year filter | `publication_year` is the original publication year, or the Gutenberg release year when the header has no original date; both are 0 only when neither is readable, and search ignores books with year 0. |
-| Concurrency | One `Client` per process; `BookIndexer`, `RebuildLocker`, `DatamartReader` and `SearchIndex` hold no mutable state, so handlers and workers share them freely. The only mutable indexing state (rebuild flag, replay list, last-update time) lives in `indexing.Service`. |
+| Concurrency | One `Client` per process; `BookIndexer`, `RebuildLocker`, `DatamartReader` and `SearchIndex` hold no mutable state, so handlers and workers share them freely. The only mutable indexing state (rebuild flag, last-update time) lives in `indexing.Service`. |
 | Failure of the datamart | Writers return wrapped errors (→ HTTP 500 with the documented JSON body); `IndexMetrics` errors are turned into zeros and a log line by `indexing.Service.Stats` instead of failing `GET /index/status`. |
 | Stage 3 readiness | Every address/name comes from `MONGO_URI`/`MONGO_DATABASE`; no local path or port is hard-coded in the package. |
 
