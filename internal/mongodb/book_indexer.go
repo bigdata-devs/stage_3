@@ -12,7 +12,7 @@ import (
 	"boogle-engine/internal/models"
 )
 
-const postingUpsertBatchSize = 1000
+const postingWriteBatchSize = 1000
 
 type BookIndexer struct {
 	client Client
@@ -23,28 +23,33 @@ func NewBookIndexer(client Client) BookIndexer {
 }
 
 func (indexer BookIndexer) IndexBook(ctx context.Context, input models.IndexBookInput) error {
-	bookID := input.Metadata.BookID
-	if err := writeMetadata(ctx, indexer.books(), input.Metadata, StatusPending); err != nil {
-		return fmt.Errorf("mark book %d pending: %w", bookID, err)
+	pointer, err := indexer.client.readVersionPointer(ctx)
+	if err != nil {
+		return err
 	}
-	if err := removeBookPostings(ctx, indexer.index(), bookID); err != nil {
-		return fmt.Errorf("drop previous postings of book %d: %w", bookID, err)
-	}
-	if err := upsertPostings(ctx, indexer.index(), bookID, termFrequencies(input.Tokens)); err != nil {
-		return fmt.Errorf("upsert postings for book %d: %w", bookID, err)
-	}
-	if err := publishMetadata(ctx, indexer.books(), bookID); err != nil {
-		return fmt.Errorf("publish book %d: %w", bookID, err)
+	for _, version := range pointer.writableVersions() {
+		if err := indexBookInto(ctx, indexer.client.collectionsAt(version), input); err != nil {
+			return fmt.Errorf("index version %d: %w", version, err)
+		}
 	}
 	return nil
 }
 
-func (indexer BookIndexer) books() *mongo.Collection {
-	return indexer.client.database.Collection(BooksCollection)
-}
-
-func (indexer BookIndexer) index() *mongo.Collection {
-	return indexer.client.database.Collection(InvertedIndexCollection)
+func indexBookInto(ctx context.Context, collections versionCollections, input models.IndexBookInput) error {
+	bookID := input.Metadata.BookID
+	if err := writeMetadata(ctx, collections.books, input.Metadata, StatusPending); err != nil {
+		return fmt.Errorf("mark book %d pending: %w", bookID, err)
+	}
+	if err := removeBookPostings(ctx, collections.postings, bookID); err != nil {
+		return fmt.Errorf("drop previous postings of book %d: %w", bookID, err)
+	}
+	if err := writePostings(ctx, collections.postings, bookID, termFrequencies(input.Tokens)); err != nil {
+		return fmt.Errorf("write postings for book %d: %w", bookID, err)
+	}
+	if err := publishMetadata(ctx, collections.books, bookID); err != nil {
+		return fmt.Errorf("publish book %d: %w", bookID, err)
+	}
+	return nil
 }
 
 func writeMetadata(ctx context.Context, collection *mongo.Collection, metadata models.BookMetadata, status string) error {
@@ -63,24 +68,18 @@ func publishMetadata(ctx context.Context, collection *mongo.Collection, bookID m
 }
 
 func removeBookPostings(ctx context.Context, collection *mongo.Collection, bookID models.BookID) error {
-	_, err := collection.UpdateMany(ctx,
-		bson.D{{Key: "postings.book_id", Value: bookID}},
-		bson.D{{Key: "$pull", Value: bson.D{{Key: "postings", Value: bson.D{{Key: "book_id", Value: bookID}}}}}})
+	_, err := collection.DeleteMany(ctx, bson.D{{Key: "book_id", Value: bookID}})
 	return err
 }
 
-func upsertPostings(ctx context.Context, collection *mongo.Collection, bookID models.BookID, frequencies map[string]int) error {
-	if len(frequencies) == 0 {
-		return nil
-	}
+func writePostings(ctx context.Context, collection *mongo.Collection, bookID models.BookID, frequencies map[string]int) error {
 	terms := make([]string, 0, len(frequencies))
 	for term := range frequencies {
 		terms = append(terms, term)
 	}
 	sort.Strings(terms)
-
-	for start := 0; start < len(terms); start += postingUpsertBatchSize {
-		end := min(start+postingUpsertBatchSize, len(terms))
+	for start := 0; start < len(terms); start += postingWriteBatchSize {
+		end := min(start+postingWriteBatchSize, len(terms))
 		operations := make([]mongo.WriteModel, 0, end-start)
 		for _, term := range terms[start:end] {
 			operations = append(operations, postingUpsert(term, bookID, frequencies[term]))
@@ -93,27 +92,10 @@ func upsertPostings(ctx context.Context, collection *mongo.Collection, bookID mo
 }
 
 func postingUpsert(term string, bookID models.BookID, termFrequency int) *mongo.UpdateOneModel {
-	fresh := bson.D{{Key: "book_id", Value: bookID}, {Key: "tf", Value: termFrequency}}
-	setUnion := bson.D{{Key: "$setUnion", Value: bson.A{postingsWithout(bookID), bson.A{fresh}}}}
-	sortArray := bson.D{{Key: "$sortArray", Value: bson.D{
-		{Key: "input", Value: setUnion},
-		{Key: "sortBy", Value: bson.D{{Key: "book_id", Value: 1}}},
-	}}}
-	setPostings := bson.D{{Key: "$set", Value: bson.D{{Key: "postings", Value: sortArray}}}}
-
 	return mongo.NewUpdateOneModel().
-		SetFilter(bson.D{{Key: "_id", Value: term}}).
-		SetUpdate(bson.A{setPostings}).
+		SetFilter(bson.D{{Key: "term", Value: term}, {Key: "book_id", Value: bookID}}).
+		SetUpdate(bson.D{{Key: "$set", Value: bson.D{{Key: "tf", Value: termFrequency}}}}).
 		SetUpsert(true)
-}
-
-func postingsWithout(bookID models.BookID) bson.D {
-	stored := bson.D{{Key: "$ifNull", Value: bson.A{"$postings", bson.A{}}}}
-	dropBook := bson.D{{Key: "$ne", Value: bson.A{"$$this.book_id", bookID}}}
-	return bson.D{{Key: "$filter", Value: bson.D{
-		{Key: "input", Value: stored},
-		{Key: "cond", Value: dropBook},
-	}}}
 }
 
 func termFrequencies(tokens []string) map[string]int {

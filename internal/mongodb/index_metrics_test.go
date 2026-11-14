@@ -13,7 +13,7 @@ func TestCountPublishedBooksIgnoresPendingBooks(t *testing.T) {
 		t.Fatalf("index book: %v", err)
 	}
 	pending := sampleInput(2, "ship").Metadata
-	if err := writeMetadata(ctx, client.Database().Collection(BooksCollection), pending, StatusPending); err != nil {
+	if err := writeMetadata(ctx, publishedOf(t, client).books, pending, StatusPending); err != nil {
 		t.Fatalf("write pending book: %v", err)
 	}
 

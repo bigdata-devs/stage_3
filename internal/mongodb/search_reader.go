@@ -33,7 +33,11 @@ func (reader DatamartReader) SearchBooks(ctx context.Context, request SearchRequ
 		return SearchResult{}, err
 	}
 
-	cursor, err := reader.index().Aggregate(ctx, searchPipeline(request))
+	collections, err := reader.published(ctx)
+	if err != nil {
+		return SearchResult{}, err
+	}
+	cursor, err := collections.postings.Aggregate(ctx, searchPipeline(request, collections.books.Name()))
 	if err != nil {
 		return SearchResult{}, fmt.Errorf("search books for %q: %w", strings.Join(request.Terms, " "), err)
 	}
@@ -63,20 +67,17 @@ func validateSearchRequest(request SearchRequest) error {
 	return nil
 }
 
-func searchPipeline(request SearchRequest) bson.A {
+func searchPipeline(request SearchRequest, booksCollection string) bson.A {
 	terms := distinctTerms(request.Terms)
 	return bson.A{
-		bson.D{{Key: "$match", Value: bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: terms}}}}}},
-		bson.D{{Key: "$unwind", Value: "$postings"}},
+		bson.D{{Key: "$match", Value: bson.D{{Key: "term", Value: bson.D{{Key: "$in", Value: terms}}}}}},
 		bson.D{{Key: "$group", Value: bson.D{
-			{Key: "_id", Value: "$postings.book_id"},
-			{Key: "terms", Value: bson.D{{Key: "$addToSet", Value: "$_id"}}},
-			{Key: "score", Value: bson.D{{Key: "$sum", Value: "$postings.tf"}}},
+			{Key: "_id", Value: "$book_id"},
+			{Key: "matched", Value: bson.D{{Key: "$sum", Value: 1}}},
+			{Key: "score", Value: bson.D{{Key: "$sum", Value: "$tf"}}},
 		}}},
-		bson.D{{Key: "$match", Value: bson.D{{Key: "$expr", Value: bson.D{{Key: "$eq", Value: bson.A{
-			bson.D{{Key: "$size", Value: "$terms"}}, len(terms),
-		}}}}}}},
-		bson.D{{Key: "$lookup", Value: lookupBook(request)}},
+		bson.D{{Key: "$match", Value: bson.D{{Key: "matched", Value: len(terms)}}}},
+		bson.D{{Key: "$lookup", Value: lookupBook(request, booksCollection)}},
 		bson.D{{Key: "$unwind", Value: "$book"}},
 		bson.D{{Key: "$facet", Value: bson.D{
 			{Key: "total", Value: bson.A{bson.D{{Key: "$count", Value: "count"}}}},
@@ -85,9 +86,9 @@ func searchPipeline(request SearchRequest) bson.A {
 	}
 }
 
-func lookupBook(request SearchRequest) bson.D {
+func lookupBook(request SearchRequest, booksCollection string) bson.D {
 	return bson.D{
-		{Key: "from", Value: BooksCollection},
+		{Key: "from", Value: booksCollection},
 		{Key: "let", Value: bson.D{{Key: "bookId", Value: "$_id"}}},
 		{Key: "pipeline", Value: bson.A{bson.D{{Key: "$match", Value: publishedBookMatch(request)}}}},
 		{Key: "as", Value: "book"},

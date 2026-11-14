@@ -57,7 +57,11 @@ func indexBody(t *testing.T, client mongodb.Client, metadata models.BookMetadata
 
 func markPending(t *testing.T, client mongodb.Client, bookID models.BookID) {
 	t.Helper()
-	_, err := client.Database().Collection(mongodb.BooksCollection).UpdateOne(context.Background(),
+	version, err := client.PublishedVersion(context.Background())
+	if err != nil {
+		t.Fatalf("read published index version: %v", err)
+	}
+	_, err = client.Database().Collection(mongodb.BooksCollectionFor(version)).UpdateOne(context.Background(),
 		bson.D{{Key: "_id", Value: bookID}},
 		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: mongodb.StatusPending}}}})
 	if err != nil {

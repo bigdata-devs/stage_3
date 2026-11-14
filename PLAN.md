@@ -12,14 +12,15 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 7:** cambiar el formato del índice a un documento por pareja (palabra, libro)
-y la reconstrucción a un puntero de versión (herencia H6 y H7). Ya están cerrados el corpus
-(1.220 libros seleccionados, verificados, archivados en el Drive y con tamaños congelados,
-`DECISIONS.md` #7) y la forma de llevar las imágenes al laboratorio (`DECISIONS.md` #11).
+**Fase 1, subtarea 9:** un mismo worker capaz de los tres oficios (ingestion, indexing, search),
+elegidos por configuración sin cambiar código. Antes de escribir código, proponer el diseño a
+Tomás (cómo se elige el oficio, qué pasa con los cuatro `cmd/` actuales y con el Control Module).
+La subtarea 8 (script del paquete de imágenes) espera al primer despliegue en el laboratorio. El
+índice nuevo está hecho (`DECISIONS.md` #12): la base carga en 1 min 25 s en el portátil.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `docs: record that lab machines are on wired network`
+**Último commit (asunto):** `feat: store one posting per term and book behind a version pointer`
 
 ---
 
@@ -27,7 +28,7 @@ y la reconstrucción a un puntero de versión (herencia H6 y H7). Ya están cerr
 
 Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
 adaptada a las rutas del Stage 3, y el corpus está cerrado (herramienta, selección, archivo y
-tamaños). El código distribuido del Stage 3 todavía no ha empezado.
+tamaños). El primer cambio de código del Stage 3, el índice nuevo, está hecho.
 
 ---
 
@@ -110,7 +111,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (subtareas 1 a 6 de 15 hechas).
+Estado: 🔲 en curso (7 de 15 subtareas hechas; la 8 espera al laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -142,8 +143,15 @@ Estado: 🔲 en curso (subtareas 1 a 6 de 15 hechas).
       repo es privado y habría que hacer `docker login` en cada nodo cada miércoles.
 - [ ] Script del paquete de imágenes (construir, servir desde el portátil, `docker load` en cada
       nodo), escrito al preparar el primer despliegue en el laboratorio (`DECISIONS.md` #11).
-- [ ] Cambiar el formato del índice a un documento por pareja (palabra, libro) y la reconstrucción
-      a un puntero de versión (herencia H6 y H7 de `DECISIONS.md`): lo necesitan los dos diseños.
+- [x] Formato del índice cambiado (2026-11-14, `DECISIONS.md` #12, herencia H6 y H7): un documento
+      por pareja (palabra, libro) en `postings_v<n>`, versiones en colecciones propias y un
+      puntero en `index_versions`; durante una reconstrucción se escribe en las dos versiones.
+      Solo cambió el adaptador `internal/mongodb`, salvo que el núcleo de indexing ahora lista el
+      datalake en la primera llamada a `NextBook`. 108 tests contra MongoDB 7, ninguno saltado.
+      Prueba manual con el montón humo: búsqueda, AND de varias palabras y una reconstrucción que
+      publica la versión 2 y conserva la 1. Carga de la base: de 5 min 52 s a 1 min 25 s (índice
+      de 200 a 351 MB). `docs/mongodb.md`, `docs/architecture.md` y `docs/api_inventory.md`
+      actualizados; la API pública no cambia.
 - [ ] Un mismo worker capaz de los tres oficios (ingestion, indexing, search), elegidos por
       configuración, sin cambiar código fuente.
 - [ ] Almacén compartido: adaptador `internal/objectstore` (MinIO/S3) con objeto marcador de
@@ -271,6 +279,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     carpeta `corpus/`.
 11. Imágenes al laboratorio: un paquete `docker save` con todas, servido por la red local desde el
     portátil generador de carga.
+12. Índice: una ficha por (palabra, libro), versiones en colecciones propias con puntero, y
+    escritura en las dos versiones durante una reconstrucción.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

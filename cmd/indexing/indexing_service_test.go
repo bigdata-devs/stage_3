@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/mongo"
+
 	"boogle-engine/internal/datalake"
 	"boogle-engine/internal/indexing"
 	"boogle-engine/internal/models"
@@ -57,18 +59,18 @@ func datamartTestStart(t *testing.T) mongodb.Client {
 
 func resetDatamart(t *testing.T, client mongodb.Client) {
 	t.Helper()
-	ctx := context.Background()
-	for _, collection := range []string{
-		mongodb.BooksCollection,
-		mongodb.InvertedIndexCollection,
-		mongodb.BooksCollection + "_rebuild",
-		mongodb.InvertedIndexCollection + "_rebuild",
-		mongodb.RebuildLocksCollection,
-	} {
-		if err := client.Database().Collection(collection).Drop(ctx); err != nil {
-			t.Errorf("drop collection %s: %v", collection, err)
-		}
+	if err := client.Database().Drop(context.Background()); err != nil {
+		t.Errorf("drop test database: %v", err)
 	}
+}
+
+func publishedCollection(t *testing.T, client mongodb.Client, name func(int) string) *mongo.Collection {
+	t.Helper()
+	version, err := client.PublishedVersion(context.Background())
+	if err != nil {
+		t.Fatalf("read published index version: %v", err)
+	}
+	return client.Database().Collection(name(version))
 }
 
 func sampleBook(bookID models.BookID, title string, term string) models.Book {
@@ -100,7 +102,7 @@ func publishedCount(t *testing.T, client mongodb.Client) int {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	count, err := client.Database().Collection(mongodb.BooksCollection).
+	count, err := publishedCollection(t, client, mongodb.BooksCollectionFor).
 		CountDocuments(ctx, map[string]any{"status": mongodb.StatusPublished})
 	if err != nil {
 		t.Fatalf("count published books: %v", err)
@@ -155,17 +157,13 @@ func TestIndexingServiceIsIdempotent(t *testing.T) {
 	if count := index.Stats().BooksIndexed; count != 1 {
 		t.Errorf("books_indexed = %d after three updates, want 1", count)
 	}
-	ctx := context.Background()
-	var document struct {
-		Term     string           `bson:"_id"`
-		Postings []map[string]any `bson:"postings"`
+	postings, err := publishedCollection(t, client, mongodb.PostingsCollectionFor).
+		CountDocuments(context.Background(), map[string]any{"term": "curiosity"})
+	if err != nil {
+		t.Fatalf("count postings of a known term: %v", err)
 	}
-	if err := client.Database().Collection(mongodb.InvertedIndexCollection).
-		FindOne(ctx, map[string]any{"_id": "curiosity"}).Decode(&document); err != nil {
-		t.Fatalf("fetch postings of a known term: %v", err)
-	}
-	if len(document.Postings) != 1 {
-		t.Errorf("postings of a single indexed book hold %d entries, want 1", len(document.Postings))
+	if postings != 1 {
+		t.Errorf("postings of a single indexed book = %d documents, want 1", postings)
 	}
 }
 

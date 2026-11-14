@@ -17,8 +17,12 @@ type BookSource interface {
 	ListBookIDs() ([]models.BookID, error)
 }
 
+// NextBook yields the books of a rebuild one at a time; it lists the source on its first call, so
+// a book stored after that call is not part of the rebuild.
 type NextBook func(ctx context.Context) (models.IndexBookInput, bool, error)
 
+// IndexWriter stores books in the index. Rebuild must make concurrent IndexBook calls reach the
+// version being built before it first calls next, so no book indexed during a rebuild is lost.
 type IndexWriter interface {
 	IndexBook(ctx context.Context, input models.IndexBookInput) error
 	Rebuild(ctx context.Context, next NextBook) (int, error)

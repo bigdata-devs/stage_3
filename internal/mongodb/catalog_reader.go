@@ -13,8 +13,12 @@ import (
 )
 
 func (reader DatamartReader) PublishedBook(ctx context.Context, bookID models.BookID) (models.BookMetadata, bool, error) {
+	collections, err := reader.published(ctx)
+	if err != nil {
+		return models.BookMetadata{}, false, err
+	}
 	var document bookDocument
-	err := reader.books().FindOne(ctx, bson.D{
+	err = collections.books.FindOne(ctx, bson.D{
 		{Key: "_id", Value: bookID},
 		{Key: "status", Value: StatusPublished},
 	}).Decode(&document)
@@ -28,16 +32,20 @@ func (reader DatamartReader) PublishedBook(ctx context.Context, bookID models.Bo
 }
 
 func (reader DatamartReader) DistinctFilterValues(ctx context.Context) (search.StoredFilterValues, error) {
+	collections, err := reader.published(ctx)
+	if err != nil {
+		return search.StoredFilterValues{}, err
+	}
 	published := bson.D{{Key: "status", Value: StatusPublished}}
 
 	var rawLanguages []any
-	err := reader.books().Distinct(ctx, "language", published).Decode(&rawLanguages)
+	err = collections.books.Distinct(ctx, "language", published).Decode(&rawLanguages)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return search.StoredFilterValues{}, fmt.Errorf("list distinct languages: %w", err)
 	}
 
 	var rawYears []any
-	err = reader.books().Distinct(ctx, "publication_year", published).Decode(&rawYears)
+	err = collections.books.Distinct(ctx, "publication_year", published).Decode(&rawYears)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return search.StoredFilterValues{}, fmt.Errorf("list distinct publication years: %w", err)
 	}

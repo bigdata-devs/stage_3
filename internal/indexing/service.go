@@ -99,34 +99,50 @@ func (service *Service) prepare(bookID models.BookID) (models.IndexBookInput, er
 }
 
 func (service *Service) buildFreshIndex(ctx context.Context) (int, error) {
-	bookIDs, err := service.ports.Source.ListBookIDs()
-	if err != nil {
-		return 0, fmt.Errorf("list source books: %w", err)
-	}
-	processed, err := service.ports.Writer.Rebuild(ctx, service.nextBook(bookIDs))
+	stream := &bookStream{service: service}
+	processed, err := service.ports.Writer.Rebuild(ctx, stream.next)
 	if err != nil {
 		return 0, fmt.Errorf("rebuild index: %w", err)
 	}
 	return processed, nil
 }
 
-func (service *Service) nextBook(bookIDs []models.BookID) NextBook {
-	position := 0
-	return func(ctx context.Context) (models.IndexBookInput, bool, error) {
-		if err := ctx.Err(); err != nil {
-			return models.IndexBookInput{}, false, err
-		}
-		if position >= len(bookIDs) {
-			return models.IndexBookInput{}, false, nil
-		}
-		bookID := bookIDs[position]
-		position++
-		input, err := service.prepare(bookID)
-		if err != nil {
-			return models.IndexBookInput{}, false, err
-		}
-		return input, true, nil
+type bookStream struct {
+	service  *Service
+	bookIDs  []models.BookID
+	listed   bool
+	position int
+}
+
+func (stream *bookStream) next(ctx context.Context) (models.IndexBookInput, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return models.IndexBookInput{}, false, err
 	}
+	if err := stream.list(); err != nil {
+		return models.IndexBookInput{}, false, err
+	}
+	if stream.position >= len(stream.bookIDs) {
+		return models.IndexBookInput{}, false, nil
+	}
+	bookID := stream.bookIDs[stream.position]
+	stream.position++
+	input, err := stream.service.prepare(bookID)
+	if err != nil {
+		return models.IndexBookInput{}, false, err
+	}
+	return input, true, nil
+}
+
+func (stream *bookStream) list() error {
+	if stream.listed {
+		return nil
+	}
+	bookIDs, err := stream.service.ports.Source.ListBookIDs()
+	if err != nil {
+		return fmt.Errorf("list source books: %w", err)
+	}
+	stream.bookIDs, stream.listed = bookIDs, true
+	return nil
 }
 
 func (service *Service) finishRebuild() []models.BookID {

@@ -219,7 +219,7 @@ sequenceDiagram
 
     User->>Search: GET /search?q=adventure
     Search->>Search: Parse q into terms (search core)
-    Search->>MongoDB: One aggregation on inverted_index:<br/>AND match, score, filters, count, page
+    Search->>MongoDB: Resolve index version, then one aggregation<br/>on postings_vN: AND match, score, filters, count, page
     MongoDB-->>Search: Total + one page of books
     Search-->>User: 200 OK {results: [...]}
 ```
@@ -298,8 +298,9 @@ graph TB
 
         subgraph Datamart["MongoDB boogle database (internal/mongodb)"]
             direction TB
-            Books[books collection<br/>_id: book_id<br/>Metadata + status]
-            InvertedIndex[inverted_index collection<br/>_id: term<br/>Postings array]
+            Versions[index_versions collection<br/>_id: current<br/>Published and building version]
+            Books[books_vN collection<br/>_id: book_id<br/>Metadata + status]
+            InvertedIndex[postings_vN collection<br/>One document per term and book<br/>term, book_id, tf]
             Locks[locks collection<br/>_id: rebuild<br/>Rebuild lease]
         end
     end
@@ -472,13 +473,12 @@ The hexagonal layout turns most of these moves into adapter replacements. An obj
 
 **Rationale:**
 - Flexible schema for book metadata
-- Good support for array fields (postings)
+- Unique compound indexes for one posting per (term, book)
 - Driver available for Go
 
 **Trade-off:**
-- Posting arrays may hit 16MB document limit at scale
-- Full array rewrite on each update (expensive for large postings)
-- Stage 3: consider sharding or alternative data model (one doc per term-book pair)
+- One document per (term, book) costs more storage per posting than the Stage 2 embedded arrays, in exchange for no array rewrites and no 16 MB ceiling (Stage 3, `DECISIONS.md` #12)
+- Each index version lives in its own collections behind a pointer document, so a rebuild publishes with one write instead of a collection rename
 
 ### 5. Worker Pool in Control Module
 

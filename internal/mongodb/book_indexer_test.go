@@ -2,12 +2,10 @@ package mongodb
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 
 	"boogle-engine/internal/models"
 )
@@ -31,34 +29,31 @@ func resetDatamart(t testing.TB, client Client) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	collections := []string{
-		BooksCollection,
-		InvertedIndexCollection,
-		RebuildLocksCollection,
+	if err := client.Database().Drop(ctx); err != nil {
+		t.Fatalf("drop database %s: %v", client.Database().Name(), err)
 	}
-	for _, name := range collections {
-		if err := client.Database().Collection(name).Drop(ctx); err != nil {
-			t.Fatalf("drop %s: %v", name, err)
-		}
+}
+
+func publishedOf(t testing.TB, client Client) versionCollections {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	collections, err := client.publishedCollections(ctx)
+	if err != nil {
+		t.Fatalf("resolve published index version: %v", err)
 	}
+	return collections
 }
 
 func fetchPostings(t *testing.T, client Client, term string) []postingDocument {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	var document struct {
-		Postings []postingDocument `bson:"postings"`
-	}
-	err := client.Database().Collection(InvertedIndexCollection).
-		FindOne(ctx, bson.D{{Key: "_id", Value: term}}).Decode(&document)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return nil
-	}
+	documents, err := postingsForTerms(ctx, NewDatamartReader(client), []string{term})
 	if err != nil {
 		t.Fatalf("fetch postings for %q: %v", term, err)
 	}
-	return document.Postings
+	return documents
 }
 
 func fetchBookStatus(t *testing.T, client Client, bookID models.BookID) string {
@@ -68,7 +63,7 @@ func fetchBookStatus(t *testing.T, client Client, bookID models.BookID) string {
 	var document struct {
 		Status string `bson:"status"`
 	}
-	err := client.Database().Collection(BooksCollection).
+	err := publishedOf(t, client).books.
 		FindOne(ctx, bson.D{{Key: "_id", Value: bookID}}).Decode(&document)
 	if err != nil {
 		t.Fatalf("fetch book %d: %v", bookID, err)
@@ -163,6 +158,26 @@ func TestIndexBookForgetsTermsTheNewVersionDrops(t *testing.T) {
 	assertPostings(t, fetchPostings(t, client, "wreck"), nil)
 }
 
+func TestIndexBookStoresOneDocumentPerTermAndBook(t *testing.T) {
+	client := liveClient(t)
+	resetDatamart(t, client)
+	indexer := NewBookIndexer(client)
+
+	for _, bookID := range []models.BookID{1, 2} {
+		if err := indexer.IndexBook(context.Background(), sampleInput(bookID, "island", "ship", "island")); err != nil {
+			t.Fatalf("book %d: unexpected error: %v", bookID, err)
+		}
+	}
+
+	count, err := publishedOf(t, client).postings.CountDocuments(context.Background(), bson.D{})
+	if err != nil {
+		t.Fatalf("count postings: %v", err)
+	}
+	if count != 4 {
+		t.Fatalf("expected 4 posting documents (2 terms x 2 books), got %d", count)
+	}
+}
+
 func TestIndexBookKeepsPostingsSortedAcrossBooks(t *testing.T) {
 	client := liveClient(t)
 	resetDatamart(t, client)
@@ -242,6 +257,6 @@ func countPublishedBooks(t *testing.T, client Client) (int64, error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return client.Database().Collection(BooksCollection).
+	return publishedOf(t, client).books.
 		CountDocuments(ctx, bson.D{{Key: "status", Value: StatusPublished}})
 }

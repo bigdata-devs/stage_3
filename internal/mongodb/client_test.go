@@ -6,6 +6,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
 var (
@@ -61,6 +63,7 @@ func TestEnsureIndexesIsIdempotent(t *testing.T) {
 			t.Fatalf("unexpected close error: %v", err)
 		}
 	}()
+	resetDatamart(t, client)
 
 	for run := 1; run <= 2; run++ {
 		if err := client.EnsureIndexes(context.Background()); err != nil {
@@ -68,34 +71,33 @@ func TestEnsureIndexesIsIdempotent(t *testing.T) {
 		}
 	}
 
-	count, err := countBookIndexes(t, client)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if count != len(bookFilterIndexes) {
-		t.Fatalf("expected %d book indexes, got %d", len(bookFilterIndexes), count)
-	}
+	assertPointer(t, client, versionPointer{Current: FirstIndexVersion})
+	assertBookIndexesPresent(t, client)
+	assertPostingIndexesPresent(t, client)
 }
 
-func countBookIndexes(t *testing.T, client Client) (int, error) {
+func countIndexes(t *testing.T, collection *mongo.Collection) int {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	names, err := client.Database().Collection(BooksCollection).Indexes().List(ctx)
+	names, err := collection.Indexes().List(ctx)
 	if err != nil {
-		return 0, err
+		t.Fatalf("list indexes of %s: %v", collection.Name(), err)
 	}
-	var count int
+	count := 0
 	for names.Next(ctx) {
 		var document struct {
 			Name string `bson:"name"`
 		}
 		if err := names.Decode(&document); err != nil {
-			return 0, err
+			t.Fatalf("decode index of %s: %v", collection.Name(), err)
 		}
 		if document.Name != "_id_" {
 			count++
 		}
 	}
-	return count, names.Err()
+	if err := names.Err(); err != nil {
+		t.Fatalf("iterate indexes of %s: %v", collection.Name(), err)
+	}
+	return count
 }

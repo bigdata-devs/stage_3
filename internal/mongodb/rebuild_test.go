@@ -3,6 +3,7 @@ package mongodb
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ func booksOf(books ...models.IndexBookInput) indexing.NextBook {
 	}
 }
 
-func TestRebuildSwapsInNewDatamart(t *testing.T) {
+func TestRebuildPublishesANewVersion(t *testing.T) {
 	client := liveClient(t)
 	resetDatamart(t, client)
 	indexer := NewBookIndexer(client)
@@ -46,18 +47,20 @@ func TestRebuildSwapsInNewDatamart(t *testing.T) {
 		t.Fatalf("expected 2 books processed, got %d", processed)
 	}
 
+	assertPointer(t, client, versionPointer{Current: FirstIndexVersion + 1})
 	assertPostings(t, fetchPostings(t, client, "fresh"), []postingDocument{
 		{BookID: 3, TF: 2},
 		{BookID: 4, TF: 1},
 	})
-	if _, err := fetchExistingBook(client, 1); err == nil {
+	assertPostings(t, fetchPostings(t, client, "old"), nil)
+	if _, err := fetchExistingBook(t, client, 1); err == nil {
 		t.Fatal("expected book 1 to be gone after rebuild, but it is still present")
 	}
 	if status := fetchBookStatus(t, client, 3); status != StatusPublished {
 		t.Fatalf("expected rebuilt book published, got %q", status)
 	}
 	assertBookIndexesPresent(t, client)
-	assertPostingIndexPresent(t, client)
+	assertPostingIndexesPresent(t, client)
 }
 
 func TestRebuildStopsWhenTheStreamFails(t *testing.T) {
@@ -80,35 +83,33 @@ func TestRebuildStopsWhenTheStreamFails(t *testing.T) {
 		t.Fatal("expected the failing stream to fail the rebuild")
 	}
 
-	if _, err := fetchExistingBook(client, 1); err != nil {
+	assertPointer(t, client, versionPointer{Current: FirstIndexVersion})
+	assertStoredVersions(t, client, []int{FirstIndexVersion})
+	if _, err := fetchExistingBook(t, client, 1); err != nil {
 		t.Fatalf("previous book disappeared after a failed rebuild: %v", err)
 	}
 	assertPostings(t, fetchPostings(t, client, "kept"), []postingDocument{{BookID: 1, TF: 1}})
-	if _, err := fetchExistingBook(client, 9); err == nil {
+	if _, err := fetchExistingBook(t, client, 9); err == nil {
 		t.Fatal("a book of the failed rebuild is visible in the published datamart")
 	}
 }
 
-func TestRebuildLeavesNoTemporaryCollections(t *testing.T) {
+func TestRebuildKeepsOnlyThePublishedAndPreviousVersions(t *testing.T) {
 	client := liveClient(t)
 	resetDatamart(t, client)
 	indexer := NewBookIndexer(client)
-
-	if _, err := indexer.Rebuild(context.Background(), booksOf(
-		sampleInput(8, "solitude"),
-	)); err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	if err := indexer.IndexBook(context.Background(), sampleInput(1, "first")); err != nil {
+		t.Fatalf("seed book: %v", err)
 	}
 
-	for _, name := range []string{BooksCollection + rebuildSuffix, InvertedIndexCollection + rebuildSuffix} {
-		count, err := countDocuments(client, name)
-		if err != nil {
-			t.Fatalf("count %s: %v", name, err)
-		}
-		if count != 0 {
-			t.Fatalf("expected %s to be empty after swap, got %d documents", name, count)
+	for run := 1; run <= 3; run++ {
+		if _, err := indexer.Rebuild(context.Background(), booksOf(sampleInput(8, "solitude"))); err != nil {
+			t.Fatalf("run %d: unexpected error: %v", run, err)
 		}
 	}
+
+	assertPointer(t, client, versionPointer{Current: FirstIndexVersion + 3})
+	assertStoredVersions(t, client, []int{FirstIndexVersion + 2, FirstIndexVersion + 3})
 }
 
 func TestRebuildIsIdempotent(t *testing.T) {
@@ -149,66 +150,80 @@ func TestRebuildWithNoBooksClearsTheDatamart(t *testing.T) {
 		t.Fatalf("expected 0 books processed, got %d", processed)
 	}
 
-	if _, err := fetchExistingBook(client, 1); err == nil {
+	if _, err := fetchExistingBook(t, client, 1); err == nil {
 		t.Fatal("expected the stale book to be gone after the empty rebuild")
 	}
-	for _, name := range []string{BooksCollection + rebuildSuffix, InvertedIndexCollection + rebuildSuffix} {
-		if count, err := countDocuments(client, name); err != nil || count != 0 {
-			t.Fatalf("expected %s to be empty after the swap, got %d documents (err: %v)", name, count, err)
-		}
-	}
+	assertPostings(t, fetchPostings(t, client, "stale"), nil)
 	assertBookIndexesPresent(t, client)
 }
 
-func fetchExistingBook(client Client, bookID models.BookID) (bson.M, error) {
+func TestIndexBookDuringRebuildReachesTheNewVersion(t *testing.T) {
+	client := liveClient(t)
+	resetDatamart(t, client)
+	indexer := NewBookIndexer(client)
+	rebuilt := booksOf(sampleInput(3, "rebuilt"))
+	concurrentUpdate := func(ctx context.Context) (models.IndexBookInput, bool, error) {
+		if err := indexer.IndexBook(ctx, sampleInput(50, "arrived")); err != nil {
+			return models.IndexBookInput{}, false, err
+		}
+		return rebuilt(ctx)
+	}
+	if err := indexer.IndexBook(context.Background(), sampleInput(1, "before")); err != nil {
+		t.Fatalf("seed book: %v", err)
+	}
+
+	if _, err := indexer.Rebuild(context.Background(), concurrentUpdate); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	assertPostings(t, fetchPostings(t, client, "arrived"), []postingDocument{{BookID: 50, TF: 1}})
+	assertPostings(t, fetchPostings(t, client, "rebuilt"), []postingDocument{{BookID: 3, TF: 1}})
+	if status := fetchBookStatus(t, client, 50); status != StatusPublished {
+		t.Fatalf("book indexed during the rebuild: expected status %q, got %q", StatusPublished, status)
+	}
+}
+
+func fetchExistingBook(t *testing.T, client Client, bookID models.BookID) (bson.M, error) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	var document bson.M
-	err := client.Database().Collection(BooksCollection).
-		FindOne(ctx, bson.D{{Key: "_id", Value: bookID}}).Decode(&document)
+	err := publishedOf(t, client).books.FindOne(ctx, bson.D{{Key: "_id", Value: bookID}}).Decode(&document)
 	return document, err
 }
 
-func countDocuments(client Client, collection string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	return client.Database().Collection(collection).CountDocuments(ctx, bson.D{})
+func assertPointer(t *testing.T, client Client, want versionPointer) {
+	t.Helper()
+	got, err := client.readVersionPointer(context.Background())
+	if err != nil {
+		t.Fatalf("read version pointer: %v", err)
+	}
+	if got != want {
+		t.Fatalf("version pointer: expected %+v, got %+v", want, got)
+	}
+}
+
+func assertStoredVersions(t *testing.T, client Client, want []int) {
+	t.Helper()
+	got, err := client.storedVersions(context.Background())
+	if err != nil {
+		t.Fatalf("list stored versions: %v", err)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("stored index versions: expected %v, got %v", want, got)
+	}
 }
 
 func assertBookIndexesPresent(t *testing.T, client Client) {
 	t.Helper()
-	count, err := countBookIndexes(t, client)
-	if err != nil {
-		t.Fatalf("count book indexes: %v", err)
-	}
-	if count != len(bookFilterIndexes) {
-		t.Fatalf("expected %d book indexes after rebuild, got %d", len(bookFilterIndexes), count)
+	if count := countIndexes(t, publishedOf(t, client).books); count != len(bookFilterIndexes) {
+		t.Fatalf("expected %d book indexes, got %d", len(bookFilterIndexes), count)
 	}
 }
 
-func assertPostingIndexPresent(t *testing.T, client Client) {
+func assertPostingIndexesPresent(t *testing.T, client Client) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	cursor, err := client.Database().Collection(InvertedIndexCollection).Indexes().List(ctx)
-	if err != nil {
-		t.Fatalf("list posting indexes: %v", err)
+	if count := countIndexes(t, publishedOf(t, client).postings); count != len(postingIndexes) {
+		t.Fatalf("expected %d posting indexes, got %d", len(postingIndexes), count)
 	}
-	defer func() {
-		if err := cursor.Close(ctx); err != nil {
-			t.Errorf("close index cursor: %v", err)
-		}
-	}()
-	for cursor.Next(ctx) {
-		var document struct {
-			Name string `bson:"name"`
-		}
-		if err := cursor.Decode(&document); err != nil {
-			t.Fatalf("decode index: %v", err)
-		}
-		if document.Name != "_id_" {
-			return
-		}
-	}
-	t.Fatal("the rebuilt postings collection has no posting index")
 }

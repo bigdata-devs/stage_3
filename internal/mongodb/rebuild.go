@@ -2,29 +2,59 @@ package mongodb
 
 import (
 	"context"
-	"errors"
 	"fmt"
-
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
+	"log/slog"
+	"slices"
+	"time"
 
 	"boogle-engine/internal/indexing"
 )
 
-const adminDatabase = "admin"
-
-const namespaceExistsCode = 48
+const discardTimeout = 30 * time.Second
 
 func (indexer BookIndexer) Rebuild(ctx context.Context, next indexing.NextBook) (int, error) {
-	temporaryBooks := indexer.client.database.Collection(BooksCollection + rebuildSuffix)
-	temporaryIndex := indexer.client.database.Collection(InvertedIndexCollection + rebuildSuffix)
-	if err := dropIfExists(ctx, temporaryBooks, temporaryIndex); err != nil {
+	previous, target, err := indexer.prepareVersion(ctx)
+	if err != nil {
 		return 0, err
 	}
-	if err := ensureTemporary(ctx, temporaryBooks, temporaryIndex); err != nil {
+	processed, err := fillVersion(ctx, indexer.client.collectionsAt(target), next)
+	if err != nil {
+		indexer.discardVersion(target)
 		return 0, err
 	}
+	if err := indexer.client.publishVersion(ctx, target); err != nil {
+		return 0, err
+	}
+	slog.Info("[MONGODB] index version published", "version", target, "previous", previous, "books", processed)
+	if err := indexer.dropVersionsExcept(ctx, previous, target); err != nil {
+		slog.Warn("[MONGODB] drop old index versions", "error", err)
+	}
+	return processed, nil
+}
 
+func (indexer BookIndexer) prepareVersion(ctx context.Context) (previous int, target int, err error) {
+	pointer, err := indexer.client.ensureVersionPointer(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	stored, err := indexer.client.storedVersions(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	target = max(pointer.Current, pointer.Building, slices.Max(append(stored, 0))) + 1
+	if err := indexer.dropVersionsExcept(ctx, pointer.Current); err != nil {
+		return 0, 0, err
+	}
+	if err := ensureVersionIndexes(ctx, indexer.client.collectionsAt(target)); err != nil {
+		return 0, 0, err
+	}
+	if err := indexer.client.startBuilding(ctx, target); err != nil {
+		return 0, 0, err
+	}
+	return pointer.Current, target, nil
+}
+
+func fillVersion(ctx context.Context, collections versionCollections, next indexing.NextBook) (int, error) {
 	processed := 0
 	for {
 		if err := ctx.Err(); err != nil {
@@ -35,74 +65,37 @@ func (indexer BookIndexer) Rebuild(ctx context.Context, next indexing.NextBook) 
 			return 0, fmt.Errorf("read next book for rebuild: %w", err)
 		}
 		if !found {
-			break
+			return processed, nil
 		}
-		if err := writeMetadata(ctx, temporaryBooks, book.Metadata, StatusPublished); err != nil {
-			return 0, fmt.Errorf("rebuild metadata for book %d: %w", book.Metadata.BookID, err)
-		}
-		if err := upsertPostings(ctx, temporaryIndex, book.Metadata.BookID, termFrequencies(book.Tokens)); err != nil {
-			return 0, fmt.Errorf("rebuild postings for book %d: %w", book.Metadata.BookID, err)
+		if err := indexBookInto(ctx, collections, book); err != nil {
+			return 0, fmt.Errorf("rebuild book %d: %w", book.Metadata.BookID, err)
 		}
 		processed++
 	}
-
-	if _, err := createBookIndexes(ctx, temporaryBooks); err != nil {
-		return 0, fmt.Errorf("index rebuilt books: %w", err)
-	}
-	if _, err := createPostingIndexes(ctx, temporaryIndex); err != nil {
-		return 0, fmt.Errorf("index rebuilt postings: %w", err)
-	}
-	if err := indexer.publishRebuild(ctx, temporaryBooks, temporaryIndex); err != nil {
-		return 0, err
-	}
-	return processed, nil
 }
 
-func (indexer BookIndexer) publishRebuild(ctx context.Context, temporaryBooks, temporaryIndex *mongo.Collection) error {
-	if err := renameIntoPlace(ctx, temporaryIndex, InvertedIndexCollection); err != nil {
+func (indexer BookIndexer) discardVersion(version int) {
+	ctx, cancel := context.WithTimeout(context.Background(), discardTimeout)
+	defer cancel()
+	if err := indexer.client.abandonBuilding(ctx); err != nil {
+		slog.Warn("[MONGODB] clear abandoned index version", "version", version, "error", err)
+	}
+	if err := indexer.client.dropVersion(ctx, version); err != nil {
+		slog.Warn("[MONGODB] drop abandoned index version", "version", version, "error", err)
+	}
+}
+
+func (indexer BookIndexer) dropVersionsExcept(ctx context.Context, kept ...int) error {
+	stored, err := indexer.client.storedVersions(ctx)
+	if err != nil {
 		return err
 	}
-	if err := renameIntoPlace(ctx, temporaryBooks, BooksCollection); err != nil {
-		return err
-	}
-	return nil
-}
-
-func renameIntoPlace(ctx context.Context, temporary *mongo.Collection, live string) error {
-	database := temporary.Database()
-	temporaryName := fmt.Sprintf("%s.%s", database.Name(), temporary.Name())
-	command := bson.D{
-		{Key: "renameCollection", Value: temporaryName},
-		{Key: "to", Value: fmt.Sprintf("%s.%s", database.Name(), live)},
-		{Key: "dropTarget", Value: true},
-	}
-	admin := database.Client().Database(adminDatabase)
-	if err := admin.RunCommand(ctx, command).Err(); err != nil {
-		return fmt.Errorf("swap %s into %s: %w", temporaryName, live, err)
-	}
-	return nil
-}
-
-func ensureTemporary(ctx context.Context, collections ...*mongo.Collection) error {
-	for _, collection := range collections {
-		command := bson.D{{Key: "create", Value: collection.Name()}}
-		err := collection.Database().RunCommand(ctx, command).Err()
-		if err == nil {
+	for _, version := range stored {
+		if slices.Contains(kept, version) {
 			continue
 		}
-		var serverError mongo.ServerError
-		if errors.As(err, &serverError) && serverError.HasErrorCode(namespaceExistsCode) {
-			continue
-		}
-		return fmt.Errorf("create %s: %w", collection.Name(), err)
-	}
-	return nil
-}
-
-func dropIfExists(ctx context.Context, collections ...*mongo.Collection) error {
-	for _, collection := range collections {
-		if err := collection.Drop(ctx); err != nil {
-			return fmt.Errorf("drop %s: %w", collection.Name(), err)
+		if err := indexer.client.dropVersion(ctx, version); err != nil {
+			return err
 		}
 	}
 	return nil

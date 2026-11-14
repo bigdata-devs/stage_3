@@ -118,7 +118,8 @@ que una entrada nueva de este fichero diga lo contrario.
   1.000 de 1.000 libros indexados, 0 fallos, **5 min 52 s**, índice de 200 MB. El cuello de
   botella es indexar (1,33 s de media por libro, frente a 70 ms de ingesta). Es una medida
   orientativa en un portátil de desarrollo, no un resultado de benchmark: deja margen para
-  máquinas del laboratorio hasta unas 5 veces más lentas. **Revisar** el primer día que se cargue
+  máquinas del laboratorio hasta unas 5 veces más lentas. Con el formato de índice de #12 la
+  misma carga baja a 1 min 25 s. **Revisar** el primer día que se cargue
   la base en el laboratorio: si allí pasa de ~30 min, se reduce la base (ver el último punto de
   "Cómo se eligen").
 - **Por qué:** una lista fija con checksums cubre a la vez la reproducibilidad del dataset
@@ -253,6 +254,42 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Depende de:** que las máquinas del laboratorio vean el portátil por la red, lo mismo que ya
   exige #8. Se comprueba el primer miércoles.
 
+## #12 — Formato del índice: una ficha por (palabra, libro) y versiones con puntero
+
+- **Fecha:** 2026-11-14. **Aprobada por:** Tomás. Concreta H6 y H7.
+- **Decisión:**
+  1. **Postings:** un documento por pareja `{term, book_id, tf}`, con índice único
+     `{term, book_id}` (la búsqueda filtra por palabra y la unicidad hace idempotente reindexar) y
+     otro `{book_id}` (para borrar las fichas viejas de un libro al reindexarlo).
+  2. **Versiones:** cada versión del índice vive en sus propias colecciones, `books_v<n>` y
+     `postings_v<n>`. Un documento en `index_versions` (`{_id: "current", current, building}`)
+     dice cuál es la vigente. Cada petición lo lee una vez al empezar y lee esa versión entera.
+     Publicar es una sola escritura en el puntero. Se guardan la vigente y la anterior, para
+     que una búsqueda que leyó el puntero justo antes del cambio no se quede sin datos.
+  3. **Libros que llegan durante una reconstrucción:** mientras dura, el puntero tiene
+     `building: n+1`, y quien indexa escribe en las dos versiones. La reconstrucción marca
+     `building` antes de listar el datalake (el núcleo lista en la primera llamada a `NextBook`),
+     así que un libro o está en la lista o lo escribe su propia actualización. Vale entre
+     réplicas, no solo dentro de un proceso.
+- **Alternativas consideradas:**
+  - Una sola colección con un campo `version`: descartada, porque al publicar habría que borrar
+    millones de fichas viejas una a una, lo que es lento y carga la base de datos. Borrar una
+    colección entera es instantáneo.
+  - Índice `{term, tf: -1, book_id}`, que proponía el Stage 2 para leer el ranking en orden:
+    solo sirve para consultas de una palabra; con varias palabras hay que agrupar por libro de
+    todas formas, y el índice único sobre la pareja es lo que evita fichas duplicadas.
+- **Medido (orientativo, no es benchmark):** `scripts/measure_corpus_load.sh base` en el mismo
+  portátil y con la misma configuración que en #7. Formato del Stage 2: 5 min 52 s, 1,33 s de
+  indexación por libro, 200 MB. Formato nuevo: **1 min 25 s, 0,27 s por libro (unas 5 veces
+  menos), 351 MB**. El índice ocupa más porque cada ficha lleva su palabra y su libro, y es el
+  precio esperado. Los 1.000 libros se indexaron sin fallos.
+- **Consecuencia para el Diseño B:** si fuera MongoDB troceado, la clave de sharding tendría que
+  ser por rangos de `term`, no hash, porque MongoDB no puede garantizar un índice único con una
+  clave hash.
+- **Pendiente, sin cambiar ahora:** el núcleo sigue guardando en memoria los libros que llegan
+  durante una reconstrucción y los reindexa al final (Stage 2). Ya no hace falta, pero es
+  inofensivo (reindexar es idempotente); se quita con la lista de tareas compartida (H8).
+
 ---
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
@@ -283,10 +320,11 @@ tabla de supuestos de una sola máquina), `../stage_2/docs/evidence/benchmark_pr
   eficiencia con 10 escrituras a la vez aunque sobraba CPU) y tiene el límite de 16 MB por
   documento. Su propia propuesta para el Stage 3: un documento por pareja (palabra, libro) y, si se
   trocea, clave de sharding hash sobre la palabra. Es obligatorio si el Diseño B es MongoDB.
+  **Hecho en #12** (con clave por rangos, no hash, si se trocea).
 - **H7 — Sustituir `renameCollection` por un puntero de versión.** La reconstrucción del Stage 2
   renombra colecciones, lo cual no funciona en colecciones troceadas y deja una ventana mixta. Se
   sustituye por un documento que apunta a la versión vigente, resuelto una vez por petición. Encaja
-  también con la publicación por versiones del Diseño A.
+  también con la publicación por versiones del Diseño A. **Hecho en #12.**
 
 ### Coordinación
 - **H8 — Lo que solo funcionaba en una máquina se sustituye:** el single-flight en memoria, los

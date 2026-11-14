@@ -7,14 +7,8 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
-
-const (
-	InvertedIndexCollection = "inverted_index"
-	BooksCollection         = "books"
-)
-
-const rebuildSuffix = "_rebuild"
 
 const (
 	StatusPending   = "pending"
@@ -32,26 +26,30 @@ var bookFilterIndexes = []mongo.IndexModel{
 }
 
 var postingIndexes = []mongo.IndexModel{
-	{Keys: bson.D{{Key: "postings.book_id", Value: 1}}},
+	{Keys: bson.D{{Key: "term", Value: 1}, {Key: "book_id", Value: 1}}, Options: options.Index().SetUnique(true)},
+	{Keys: bson.D{{Key: "book_id", Value: 1}}},
 }
 
 func (client Client) EnsureIndexes(ctx context.Context) error {
-	created, err := createBookIndexes(ctx, client.database.Collection(BooksCollection))
+	pointer, err := client.ensureVersionPointer(ctx)
 	if err != nil {
-		return fmt.Errorf("ensure book indexes: %w", err)
+		return err
 	}
-	postingIndexesCreated, err := createPostingIndexes(ctx, client.database.Collection(InvertedIndexCollection))
-	if err != nil {
-		return fmt.Errorf("ensure posting indexes: %w", err)
+	for _, version := range pointer.writableVersions() {
+		if err := ensureVersionIndexes(ctx, client.collectionsAt(version)); err != nil {
+			return err
+		}
 	}
-	slog.Info("mongodb indexes ready", "created", created, "posting_indexes_created", postingIndexesCreated)
+	slog.Info("mongodb indexes ready", "index_version", pointer.Current, "building", pointer.Building)
 	return nil
 }
 
-func createBookIndexes(ctx context.Context, books *mongo.Collection) ([]string, error) {
-	return books.Indexes().CreateMany(ctx, bookFilterIndexes)
-}
-
-func createPostingIndexes(ctx context.Context, postings *mongo.Collection) ([]string, error) {
-	return postings.Indexes().CreateMany(ctx, postingIndexes)
+func ensureVersionIndexes(ctx context.Context, collections versionCollections) error {
+	if _, err := collections.books.Indexes().CreateMany(ctx, bookFilterIndexes); err != nil {
+		return fmt.Errorf("ensure indexes of %s: %w", collections.books.Name(), err)
+	}
+	if _, err := collections.postings.Indexes().CreateMany(ctx, postingIndexes); err != nil {
+		return fmt.Errorf("ensure indexes of %s: %w", collections.postings.Name(), err)
+	}
+	return nil
 }

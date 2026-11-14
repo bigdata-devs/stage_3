@@ -124,8 +124,9 @@ $ curl -X POST http://localhost:7002/index/update/1342
   `409 rebuild_in_progress` (another replica holds the lease) ·
   `503 rebuild_interrupted` (budget or disconnect; previous index still published) ·
   `500 internal_error`.
-- Builds fresh collections and swaps them in atomically (`renameCollection`); safe to
-  repeat, bounded by `-rebuild-timeout` (10 min default).
+- Builds the next index version aside and publishes it with one write to the version
+  pointer; updates during the rebuild reach both versions. Safe to repeat, bounded by
+  `-rebuild-timeout` (10 min default).
 
 ### `GET /index/status` — audience: internal, operational
 

@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
-
 	"boogle-engine/internal/models"
 )
 
@@ -298,21 +296,12 @@ func seedPendingBook(t *testing.T, client Client, input models.IndexBookInput) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if err := writeMetadata(ctx, client.Database().Collection(BooksCollection), input.Metadata, StatusPending); err != nil {
+	collections := publishedOf(t, client)
+	if err := writeMetadata(ctx, collections.books, input.Metadata, StatusPending); err != nil {
 		t.Fatalf("write pending metadata: %v", err)
 	}
-	index := client.Database().Collection(InvertedIndexCollection)
-	for term, frequency := range termFrequencies(input.Tokens) {
-		document := bson.D{
-			{Key: "_id", Value: term},
-			{Key: "postings", Value: bson.A{bson.D{
-				{Key: "book_id", Value: input.Metadata.BookID},
-				{Key: "tf", Value: frequency},
-			}}},
-		}
-		if _, err := index.InsertOne(ctx, document); err != nil {
-			t.Fatalf("insert postings for %q: %v", term, err)
-		}
+	if err := writePostings(ctx, collections.postings, input.Metadata.BookID, termFrequencies(input.Tokens)); err != nil {
+		t.Fatalf("write postings of pending book %d: %v", input.Metadata.BookID, err)
 	}
 }
 

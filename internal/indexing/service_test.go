@@ -384,7 +384,7 @@ func TestRebuildFailsWhenTheSourceCannotBeListed(t *testing.T) {
 	if _, err := f.service.Rebuild(context.Background()); !errors.Is(err, errListFailed) {
 		t.Fatalf("Rebuild with a failing listing = %v, want the source error", err)
 	}
-	assertEvents(t, f.writer)
+	assertEvents(t, f.writer, "rebuild start")
 	assertLeasesBalanced(t, f.locker, 1)
 }
 
