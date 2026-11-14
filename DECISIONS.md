@@ -454,6 +454,26 @@ que una entrada nueva de este fichero diga lo contrario.
 
 ---
 
+## #17 — Sin rama `develop`; una etiqueta por despliegue en el laboratorio
+
+- **Fecha:** 2026-11-14. **Aprobada por:** Tomás. Completa #15.
+- **Decisión:**
+  1. No hay rama `develop`: las ramas de subtarea salen de `main` y vuelven a `main` (#15).
+  2. Antes de cada despliegue en el laboratorio, el Integrador crea en el commit de `main` que se
+     va a desplegar una etiqueta anotada `lab-AAAA-MM-DD` (con `-2`, `-3`… si hay más de un
+     despliegue ese día) y la sube: `git tag -a lab-2026-11-19 -m "lab deployment"` y
+     `git push origin lab-2026-11-19`. Una etiqueta subida nunca se mueve ni se borra.
+  3. Cada ejecución guardada en `results/<run_id>/` anota la etiqueta y el hash del commit
+     desplegado (lo hará el arnés de benchmarks de la Fase 4), de modo que cada cifra del informe
+     se puede llevar a la versión exacta del código que la produjo.
+- **Por qué:** con un solo Integrador y una subtarea cada vez, `develop` añadiría un paso más sin
+  evitar ningún conflicto, y obligaría al protocolo de relevo a mirar dos ramas. Lo que sí hace
+  falta es saber qué versión se midió cada miércoles, y para eso basta una etiqueta.
+- **Alternativa considerada:** *git-flow* con `develop` y `main` solo para versiones publicadas.
+  Descartada por lo anterior.
+
+---
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

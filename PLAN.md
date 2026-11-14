@@ -24,7 +24,7 @@ despliegue en el laboratorio. La lista de tareas compartida está hecha (`DECISI
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: coordinate ingestion and indexing through a shared task list`
+**Último commit (asunto):** `docs: tag every lab deployment instead of keeping a develop branch`
 
 ---
 
@@ -163,7 +163,8 @@ Estado: 🔲 en curso (10 de 15 subtareas hechas; la 8 espera al laboratorio).
       terceros, servido por HTTP desde el portátil generador de carga. Descartado GHCR porque el
       repo es privado y habría que hacer `docker login` en cada nodo cada miércoles.
 - [ ] Script del paquete de imágenes (construir, servir desde el portátil, `docker load` en cada
-      nodo), escrito al preparar el primer despliegue en el laboratorio (`DECISIONS.md` #11).
+      nodo), escrito al preparar el primer despliegue en el laboratorio (`DECISIONS.md` #11). Ese
+      día se crea también la primera etiqueta `lab-AAAA-MM-DD` (`DECISIONS.md` #17).
 - [x] Formato del índice cambiado (2026-11-14, `DECISIONS.md` #12, herencia H6 y H7): un documento
       por pareja (palabra, libro) en `postings_v<n>`, versiones en colecciones propias y un
       puntero en `index_versions`; durante una reconstrucción se escribe en las dos versiones.
@@ -330,6 +331,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     a la rama.
 16. Lista de tareas compartida en MongoDB (lease, fencing token, hora del servidor); los
     trabajadores tiran de ella y el Control Module solo apunta y vigila.
+17. Sin rama `develop`; antes de cada despliegue en el laboratorio, etiqueta anotada
+    `lab-AAAA-MM-DD` en el commit de `main` desplegado, que cada `results/<run_id>/` anota.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
