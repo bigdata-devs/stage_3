@@ -343,7 +343,7 @@ stage_3/
 ├── cmd/
 │   ├── worker/                  # NEW: one binary, role(s) chosen by config/flags
 │   ├── corpus/                  # corpus tool: select / fetch / verify / serve the mirror
-│   └── control/                 # orchestrator/admin entry point, if still needed
+│   └── control/                 # submits ingest tasks to the shared task list and watches them (DECISIONS #16)
 ├── internal/
 │   ├── ingestion/ ├── indexing/ ├── search/ ├── control/      # cores, as in Stage 2
 │   ├── tasks/                   # NEW: shared task queue, lease + fencing token

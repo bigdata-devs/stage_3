@@ -1,0 +1,144 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"boogle-engine/internal/models"
+)
+
+const (
+	defaultIngestionURL = "http://localhost:7001"
+	defaultSearchURL    = "http://localhost:7003"
+	defaultTimeout      = 30 * time.Second
+	defaultWaitTimeout  = 30 * time.Minute
+)
+
+type controlConfig struct {
+	ingestionURL   string
+	searchURL      string
+	requestTimeout time.Duration
+	waitTimeout    time.Duration
+	discover       bool
+	retryFailed    bool
+	verify         bool
+	bookIDs        []models.BookID
+}
+
+func parseConfig(arguments []string) (controlConfig, error) {
+	flags := flag.NewFlagSet("control", flag.ContinueOnError)
+	config := registerControlFlags(flags)
+	selection := registerSelectionFlags(flags)
+	if err := flags.Parse(arguments); err != nil {
+		return controlConfig{}, err
+	}
+	if config.requestTimeout <= 0 || config.waitTimeout <= 0 {
+		return controlConfig{}, fmt.Errorf("timeouts must be positive, got -timeout %s and -wait-timeout %s", config.requestTimeout, config.waitTimeout)
+	}
+	if config.verify {
+		return verifyConfig(*config)
+	}
+	bookIDs, err := selection.bookIDs(config.retryFailed)
+	if err != nil {
+		return controlConfig{}, err
+	}
+	config.bookIDs = bookIDs
+	config.discover = selection.discover
+	return *config, nil
+}
+
+func verifyConfig(config controlConfig) (controlConfig, error) {
+	if config.searchURL == "" {
+		return controlConfig{}, errors.New("verify mode requires -search-url or SEARCH_URL")
+	}
+	config.bookIDs = []models.BookID{}
+	return config, nil
+}
+
+func registerControlFlags(flags *flag.FlagSet) *controlConfig {
+	config := &controlConfig{}
+	flags.StringVar(&config.ingestionURL, "ingestion-url", envOr("INGESTION_URL", defaultIngestionURL),
+		"base URL of an ingestion worker (env INGESTION_URL, only used by -discover)")
+	flags.StringVar(&config.searchURL, "search-url", envOr("SEARCH_URL", defaultSearchURL),
+		"base URL of a search worker (env SEARCH_URL, only used by -verify)")
+	flags.DurationVar(&config.requestTimeout, "timeout", defaultTimeout, "time limit of one HTTP call to a worker")
+	flags.DurationVar(&config.waitTimeout, "wait-timeout", defaultWaitTimeout,
+		"how long to wait for every book to be indexed or failed; the tasks go on without the control module")
+	flags.BoolVar(&config.retryFailed, "retry-failed", false, "offer every failed task again and wait for those books too")
+	flags.BoolVar(&config.verify, "verify", false,
+		"check that every book whose index task is done is published by search (requires -search-url)")
+	return config
+}
+
+type bookSelection struct {
+	rawIDs   string
+	firstID  int
+	lastID   int
+	discover bool
+}
+
+func registerSelectionFlags(flags *flag.FlagSet) *bookSelection {
+	selection := &bookSelection{}
+	flags.StringVar(&selection.rawIDs, "ids", "", "comma-separated book IDs, e.g. 1342,84,11")
+	flags.IntVar(&selection.firstID, "from", 0, "first book ID of an inclusive range (use with -to)")
+	flags.IntVar(&selection.lastID, "to", 0, "last book ID of an inclusive range (use with -from)")
+	flags.BoolVar(&selection.discover, "discover", false,
+		"add every complete book of the datalake reported by GET /ingest/list")
+	return selection
+}
+
+func (selection bookSelection) bookIDs(retryFailed bool) ([]models.BookID, error) {
+	listedIDs, err := parseBookIDList(selection.rawIDs)
+	if err != nil {
+		return []models.BookID{}, err
+	}
+	rangeIDs, err := bookIDRange(selection.firstID, selection.lastID)
+	if err != nil {
+		return []models.BookID{}, err
+	}
+	bookIDs := append(listedIDs, rangeIDs...)
+	if len(bookIDs) == 0 && !selection.discover && !retryFailed {
+		return []models.BookID{}, errors.New("no book IDs given: use -ids and/or -from/-to, -discover or -retry-failed")
+	}
+	return bookIDs, nil
+}
+
+func parseBookIDList(rawIDs string) ([]models.BookID, error) {
+	bookIDs := []models.BookID{}
+	for _, rawID := range strings.Split(rawIDs, ",") {
+		if strings.TrimSpace(rawID) == "" {
+			continue
+		}
+		bookID, err := models.ParseBookID(rawID)
+		if err != nil {
+			return []models.BookID{}, err
+		}
+		bookIDs = append(bookIDs, bookID)
+	}
+	return bookIDs, nil
+}
+
+func bookIDRange(firstID int, lastID int) ([]models.BookID, error) {
+	if firstID == 0 && lastID == 0 {
+		return []models.BookID{}, nil
+	}
+	if firstID < 1 || lastID < firstID {
+		return []models.BookID{}, fmt.Errorf("invalid range -from %d -to %d: need 1 <= from <= to", firstID, lastID)
+	}
+	bookIDs := make([]models.BookID, 0, lastID-firstID+1)
+	for bookID := firstID; bookID <= lastID; bookID++ {
+		bookIDs = append(bookIDs, models.BookID(bookID))
+	}
+	return bookIDs, nil
+}
+
+func envOr(key string, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}

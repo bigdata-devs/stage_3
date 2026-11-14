@@ -50,7 +50,7 @@ func decodeMarker(bookID models.BookID, encoded []byte) (completionMarker, error
 
 func (marker completionMarker) verify(book models.Book) error {
 	if digestOf(book.Header) != marker.Header || digestOf(book.Body) != marker.Body {
-		return fmt.Errorf("%w: book %d", ErrChecksumMismatch, book.ID)
+		return fmt.Errorf("%w: %w: book %d", models.ErrPermanent, ErrChecksumMismatch, book.ID)
 	}
 	return nil
 }

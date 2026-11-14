@@ -327,7 +327,7 @@ func TestRebuildRejectsAnotherRebuildOfTheSameProcess(t *testing.T) {
 	assertLeasesBalanced(t, f.locker, 2)
 }
 
-func TestUpdatesDuringARebuildAreReplayedAfterTheSwap(t *testing.T) {
+func TestUpdatesDuringARebuildAreWrittenOnceAndLeftToTheWriter(t *testing.T) {
 	f := newFixture(t, sampleBook(1, "First"), sampleBook(2, "Second"))
 	var updateErr error
 	f.writer.duringRebuild = func() { updateErr = f.service.IndexBook(context.Background(), 2) }
@@ -338,16 +338,10 @@ func TestUpdatesDuringARebuildAreReplayedAfterTheSwap(t *testing.T) {
 	if updateErr != nil {
 		t.Fatalf("update during rebuild: %v", updateErr)
 	}
-	assertEvents(t, f.writer, "rebuild start", "index 2", "swap", "index 2")
-
-	f.writer.duringRebuild = nil
-	if _, err := f.service.Rebuild(context.Background()); err != nil {
-		t.Fatalf("second rebuild: %v", err)
-	}
-	assertEvents(t, f.writer, "rebuild start", "index 2", "swap", "index 2", "rebuild start", "swap")
+	assertEvents(t, f.writer, "rebuild start", "index 2", "swap")
 }
 
-func TestFailedRebuildDropsRecordedUpdatesAndReleasesTheLease(t *testing.T) {
+func TestFailedRebuildReleasesTheLeaseAndCanBeRunAgain(t *testing.T) {
 	f := newFixture(t, sampleBook(2, "Sample"))
 	f.writer.rebuildErr = errSwapFailed
 	f.writer.duringRebuild = func() { _ = f.service.IndexBook(context.Background(), 2) }
@@ -364,17 +358,6 @@ func TestFailedRebuildDropsRecordedUpdatesAndReleasesTheLease(t *testing.T) {
 		t.Fatalf("rebuild after the failure: %v", err)
 	}
 	assertEvents(t, f.writer, "rebuild start", "index 2", "rebuild start", "swap")
-}
-
-func TestRebuildFailsWhenTheReplayFails(t *testing.T) {
-	f := newFixture(t, sampleBook(2, "Sample"))
-	f.writer.failingIndexCall = 2
-	f.writer.duringRebuild = func() { _ = f.service.IndexBook(context.Background(), 2) }
-
-	if _, err := f.service.Rebuild(context.Background()); !errors.Is(err, errWriteFailed) {
-		t.Fatalf("Rebuild with a failing replay = %v, want the writer error", err)
-	}
-	assertLeasesBalanced(t, f.locker, 1)
 }
 
 func TestRebuildFailsWhenTheSourceCannotBeListed(t *testing.T) {

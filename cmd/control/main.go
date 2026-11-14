@@ -8,44 +8,16 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
 	"boogle-engine/internal/control"
 	"boogle-engine/internal/control/httpclient"
-	"boogle-engine/internal/localstate"
 	"boogle-engine/internal/models"
+	"boogle-engine/internal/mongodb"
 )
 
-const (
-	defaultIngestionURL  = "http://localhost:7001"
-	defaultIndexingURL   = "http://localhost:7002"
-	defaultSearchURL     = "http://localhost:7003"
-	defaultStateDir      = "control"
-	defaultWorkers       = 4
-	defaultIngestTimeout = 150 * time.Second
-	defaultTimeout       = 30 * time.Second
-	defaultAttempts      = 3
-	defaultBackoff       = time.Second
-	readinessTimeout     = 10 * time.Second
-)
-
-type serviceConfig struct {
-	ingestionURL   string
-	indexingURL    string
-	searchURL      string
-	stateDir       string
-	ingestTimeout  time.Duration
-	requestTimeout time.Duration
-	workers        int
-	maxAttempts    int
-	initialBackoff time.Duration
-	discover       bool
-	retryFailed    bool
-	verify         bool
-	bookIDs        []models.BookID
-}
+const pollInterval = time.Second
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
@@ -66,45 +38,39 @@ func run(arguments []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	state, err := localstate.Load(config.stateDir)
+	client, err := connectDatamart(ctx)
 	if err != nil {
-		return fmt.Errorf("load control state: %w", err)
+		return err
 	}
+	defer closeDatamart(client)
+	board := mongodb.NewTaskQueue(client)
 	if config.verify {
-		return verifyIndexed(ctx, config, state)
+		return verifyIndexed(ctx, config, board)
 	}
-	if config.retryFailed {
-		if config.bookIDs, err = requeueFailures(config.bookIDs, state); err != nil {
-			return err
-		}
-	}
-	ingestion := httpclient.NewIngestionClient(config.ingestionURL, config.ingestTimeout)
-	indexing := httpclient.NewIndexingClient(config.indexingURL, config.requestTimeout)
-	if err := checkReadiness(ctx, ingestion, indexing); err != nil {
-		return err
-	}
-	if config.discover {
-		if config.bookIDs, err = discoverBooks(ctx, config.bookIDs, ingestion); err != nil {
-			return err
-		}
-	}
-	orchestrator, err := buildOrchestrator(config, ingestion, indexing, state)
+	candidates, err := gatherCandidates(ctx, config, board)
 	if err != nil {
 		return err
 	}
-	slog.Info("[CONTROL] starting run",
-		"books", len(config.bookIDs), "workers", config.workers, "state_dir", config.stateDir)
-	startedAt := time.Now()
-	summary := orchestrator.Run(ctx)
-	logSummary(summary, time.Since(startedAt))
-	if ctx.Err() != nil {
-		return fmt.Errorf("run interrupted: %w", ctx.Err())
-	}
-	return nil
+	return coordinate(ctx, config, board, candidates)
 }
 
-func verifyIndexed(ctx context.Context, config serviceConfig, state *localstate.Store) error {
-	verifier, err := control.NewVerifier(state, httpclient.NewSearchClient(config.searchURL, config.requestTimeout))
+func connectDatamart(ctx context.Context) (mongodb.Client, error) {
+	client, err := mongodb.Connect(ctx, mongodb.ConfigFromEnvironment(), mongodb.DefaultConnectTimeout)
+	if err != nil {
+		return mongodb.Client{}, fmt.Errorf("connect to the task list: %w", err)
+	}
+	slog.Info("[CONTROL] task list connected", "datamart", client.Describe())
+	return client, nil
+}
+
+func closeDatamart(client mongodb.Client) {
+	if err := client.Close(context.Background()); err != nil {
+		slog.Error("[CONTROL] close datamart", "error", err)
+	}
+}
+
+func verifyIndexed(ctx context.Context, config controlConfig, board mongodb.TaskQueue) error {
+	verifier, err := control.NewVerifier(board, httpclient.NewSearchClient(config.searchURL, config.requestTimeout))
 	if err != nil {
 		return err
 	}
@@ -112,161 +78,45 @@ func verifyIndexed(ctx context.Context, config serviceConfig, state *localstate.
 	return err
 }
 
-func requeueFailures(candidates []models.BookID, state *localstate.Store) ([]models.BookID, error) {
-	requeuer, err := control.NewFailureRequeuer(state)
-	if err != nil {
-		return nil, err
-	}
-	return requeuer.Requeue(candidates)
-}
-
-func parseConfig(arguments []string) (serviceConfig, error) {
-	flags := flag.NewFlagSet("control", flag.ContinueOnError)
-	config := registerServiceFlags(flags)
-	selection := registerSelectionFlags(flags)
-	if err := flags.Parse(arguments); err != nil {
-		return serviceConfig{}, err
-	}
-	if config.requestTimeout <= 0 {
-		return serviceConfig{}, fmt.Errorf("timeout must be positive, got %s", config.requestTimeout)
-	}
-	if config.ingestTimeout <= 0 {
-		return serviceConfig{}, fmt.Errorf("ingest timeout must be positive, got %s", config.ingestTimeout)
-	}
-	if config.verify {
-		if config.searchURL == "" {
-			return serviceConfig{}, errors.New("verify mode requires -search-url or SEARCH_URL")
-		}
-		config.bookIDs = []models.BookID{}
-		return *config, nil
-	}
-	bookIDs, err := selection.bookIDs()
-	if err != nil {
-		return serviceConfig{}, err
-	}
-	config.bookIDs = bookIDs
-	config.discover = selection.discover
-	return *config, nil
-}
-
-func registerServiceFlags(flags *flag.FlagSet) *serviceConfig {
-	config := &serviceConfig{}
-	flags.StringVar(&config.ingestionURL, "ingestion-url", envOr("INGESTION_URL", defaultIngestionURL),
-		"base URL of the Ingestion Service (env INGESTION_URL)")
-	flags.StringVar(&config.indexingURL, "indexing-url", envOr("INDEXING_URL", defaultIndexingURL),
-		"base URL of the Indexing Service (env INDEXING_URL)")
-	flags.StringVar(&config.searchURL, "search-url", envOr("SEARCH_URL", defaultSearchURL),
-		"base URL of the Search Service (env SEARCH_URL, only used by -verify)")
-	flags.StringVar(&config.stateDir, "state-dir", envOr("CONTROL_STATE_DIR", defaultStateDir),
-		"folder of the control state files (env CONTROL_STATE_DIR)")
-	flags.DurationVar(&config.ingestTimeout, "ingest-timeout", defaultIngestTimeout,
-		"time limit of one POST /ingest call, above the service download budget")
-	flags.DurationVar(&config.requestTimeout, "timeout", defaultTimeout,
-		"time limit of one indexing, status or readiness call")
-	flags.IntVar(&config.workers, "workers", defaultWorkers, "number of concurrent pipeline workers")
-	flags.IntVar(&config.maxAttempts, "attempts", defaultAttempts, "attempts per step on transient errors")
-	flags.DurationVar(&config.initialBackoff, "backoff", defaultBackoff, "wait before the first retry (doubles each time)")
-	flags.BoolVar(&config.retryFailed, "retry-failed", false,
-		"re-enqueue every book recorded in failed_books.txt so the run tries them again")
-	flags.BoolVar(&config.verify, "verify", false,
-		"reconcile indexed_books.txt with the datamart (requires -search-url)")
-	return config
-}
-
-type bookSelection struct {
-	rawIDs   string
-	firstID  int
-	lastID   int
-	discover bool
-}
-
-func registerSelectionFlags(flags *flag.FlagSet) *bookSelection {
-	selection := &bookSelection{}
-	flags.StringVar(&selection.rawIDs, "ids", "", "comma-separated book IDs, e.g. 1342,84,11")
-	flags.IntVar(&selection.firstID, "from", 0, "first book ID of an inclusive range (use with -to)")
-	flags.IntVar(&selection.lastID, "to", 0, "last book ID of an inclusive range (use with -from)")
-	flags.BoolVar(&selection.discover, "discover", false,
-		"add every complete book of the datalake reported by GET /ingest/list")
-	return selection
-}
-
-func (selection bookSelection) bookIDs() ([]models.BookID, error) {
-	listedIDs, err := parseBookIDList(selection.rawIDs)
-	if err != nil {
-		return []models.BookID{}, err
-	}
-	rangeIDs, err := bookIDRange(selection.firstID, selection.lastID)
-	if err != nil {
-		return []models.BookID{}, err
-	}
-	bookIDs := append(listedIDs, rangeIDs...)
-	if len(bookIDs) == 0 && !selection.discover {
-		return []models.BookID{}, errors.New("no book IDs given: use -ids and/or -from/-to, or -discover")
-	}
-	return bookIDs, nil
-}
-
-func parseBookIDList(rawIDs string) ([]models.BookID, error) {
-	bookIDs := []models.BookID{}
-	for _, rawID := range strings.Split(rawIDs, ",") {
-		if strings.TrimSpace(rawID) == "" {
-			continue
-		}
-		bookID, err := models.ParseBookID(rawID)
+func gatherCandidates(ctx context.Context, config controlConfig, board mongodb.TaskQueue) ([]models.BookID, error) {
+	candidates := config.bookIDs
+	if config.retryFailed {
+		reset, err := board.ResetFailed(ctx)
 		if err != nil {
 			return []models.BookID{}, err
 		}
-		bookIDs = append(bookIDs, bookID)
+		slog.Info("[CONTROL] failed tasks offered again", "books", len(reset))
+		candidates = append(candidates, reset...)
 	}
-	return bookIDs, nil
-}
-
-func bookIDRange(firstID int, lastID int) ([]models.BookID, error) {
-	if firstID == 0 && lastID == 0 {
-		return []models.BookID{}, nil
+	if !config.discover {
+		return candidates, nil
 	}
-	if firstID < 1 || lastID < firstID {
-		return []models.BookID{}, fmt.Errorf("invalid range -from %d -to %d: need 1 <= from <= to", firstID, lastID)
-	}
-	bookIDs := make([]models.BookID, 0, lastID-firstID+1)
-	for bookID := firstID; bookID <= lastID; bookID++ {
-		bookIDs = append(bookIDs, models.BookID(bookID))
-	}
-	return bookIDs, nil
-}
-
-func checkReadiness(ctx context.Context, ingestion httpclient.IngestionClient, indexing httpclient.IndexingClient) error {
-	readiness, err := control.NewReadinessCheck(ingestion, indexing, readinessTimeout)
+	discoverer, err := control.NewDiscoverer(httpclient.NewIngestionClient(config.ingestionURL, config.requestTimeout))
 	if err != nil {
-		return err
-	}
-	return readiness.Check(ctx)
-}
-
-func discoverBooks(ctx context.Context, candidates []models.BookID, ingestion httpclient.IngestionClient) ([]models.BookID, error) {
-	discoverer, err := control.NewDiscoverer(ingestion)
-	if err != nil {
-		return nil, err
+		return []models.BookID{}, err
 	}
 	return discoverer.Discover(ctx, candidates)
 }
 
-func buildOrchestrator(config serviceConfig, ingestion httpclient.IngestionClient, indexing httpclient.IndexingClient, state *localstate.Store) (control.Orchestrator, error) {
-	return control.NewOrchestrator(control.OrchestratorConfig{
-		Ingestion:  ingestion,
-		Indexing:   indexing,
-		Progress:   state,
-		Candidates: config.bookIDs,
-		Workers:    config.workers,
-		Retry: control.RetryPolicy{
-			MaxAttempts:    config.maxAttempts,
-			InitialBackoff: config.initialBackoff,
-		},
-	})
+func coordinate(ctx context.Context, config controlConfig, board mongodb.TaskQueue, candidates []models.BookID) error {
+	coordinator, err := control.NewCoordinator(board, pollInterval)
+	if err != nil {
+		return err
+	}
+	slog.Info("[CONTROL] starting run", "books", len(candidates), "wait_timeout", config.waitTimeout)
+	waitCtx, cancel := context.WithTimeout(ctx, config.waitTimeout)
+	defer cancel()
+	startedAt := time.Now()
+	summary, err := coordinator.Run(waitCtx, candidates)
+	logSummary(summary, time.Since(startedAt))
+	if err != nil {
+		return fmt.Errorf("run stopped before every book was indexed or failed: %w", err)
+	}
+	return nil
 }
 
 func logSummary(summary control.Summary, elapsed time.Duration) {
-	pipelineBooks := summary.Indexed + summary.Failed
+	settled := summary.Indexed + summary.Failed
 	slog.Info("[CONTROL] run finished",
 		"indexed", summary.Indexed,
 		"skipped", summary.Skipped,
@@ -275,10 +125,10 @@ func logSummary(summary control.Summary, elapsed time.Duration) {
 		"elapsed", elapsed.Round(time.Millisecond),
 		"books_per_second", fmt.Sprintf("%.2f", float64(summary.Indexed)/elapsed.Seconds()),
 		"ingest_step_total", summary.IngestElapsed.Round(time.Millisecond),
-		"ingest_step_avg", averageStepDuration(summary.IngestElapsed, pipelineBooks),
+		"ingest_step_avg", averageStepDuration(summary.IngestElapsed, settled),
 		"index_step_total", summary.IndexElapsed.Round(time.Millisecond),
-		"index_step_avg", averageStepDuration(summary.IndexElapsed, pipelineBooks),
-		"claimed", summary.Total(),
+		"index_step_avg", averageStepDuration(summary.IndexElapsed, settled),
+		"books", summary.Total(),
 	)
 }
 
@@ -287,11 +137,4 @@ func averageStepDuration(total time.Duration, books int) time.Duration {
 		return 0
 	}
 	return (total / time.Duration(books)).Round(time.Millisecond)
-}
-
-func envOr(key string, fallback string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-	return fallback
 }

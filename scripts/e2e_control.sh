@@ -1,17 +1,28 @@
 #!/usr/bin/env bash
-# End-to-end evidence of the Control Module: it builds the real Ingestion and
-# Indexing Services plus the control binary, runs the three processes over a
-# temporary datalake on high ports, and asserts the pipeline outcome, the
-# restart semantics, the permanent-failure recording and the discovery mode.
+# End-to-end evidence of the shared task list (DECISIONS.md #16): it builds the worker and control
+# binaries, starts one ingestion worker and one indexing worker on high ports over a temporary local
+# datalake and a fresh MongoDB database, and asserts that books submitted by the Control Module are
+# pulled, chained and finished by the workers; that a replayed run skips them; that an unknown book
+# fails once and can be offered again; and that every task log line names its task and node.
+#
+# Needs a MongoDB reachable at MONGO_URI (default mongodb://localhost:27017), e.g.
+#   docker run -d --name boogle-mongo -p 27017:27017 mongo:7
+# and the Gutenberg mirror the ingestion worker downloads from: the official one by default, or the
+# team's local copy with BASE_URL=http://localhost:8080 (go run ./cmd/corpus serve).
 set -euo pipefail
 
+MIRROR_ARGS=()
+if [ -n "${BASE_URL:-}" ]; then
+  MIRROR_ARGS=(-base-url "$BASE_URL")
+fi
 INGESTION_PORT="${INGESTION_PORT:-17001}"
 INDEXING_PORT="${INDEXING_PORT:-17002}"
+export MONGO_URI="${MONGO_URI:-mongodb://localhost:27017}"
+export MONGO_DATABASE="boogle_e2e_control_$(date +%s)"
 WORK_DIR="$(mktemp -d)"
 BIN_DIR="$WORK_DIR/bin"
 LOG_DIR="$WORK_DIR/logs"
 DATALAKE_DIR="$WORK_DIR/datalake"
-STATE_DIR="$WORK_DIR/control"
 mkdir -p "$BIN_DIR" "$LOG_DIR"
 
 fail() {
@@ -41,13 +52,7 @@ wait_ready() {
 }
 
 run_control() {
-  "$BIN_DIR/control" \
-    -ingestion-url "http://localhost:$INGESTION_PORT" \
-    -indexing-url "http://localhost:$INDEXING_PORT" \
-    -state-dir "$STATE_DIR" \
-    -workers 2 \
-    -ingest-timeout 120s \
-    "$@"
+  "$BIN_DIR/control" -ingestion-url "http://localhost:$INGESTION_PORT" -wait-timeout 5m "$@"
 }
 
 summary_field() {
@@ -59,52 +64,55 @@ summary_field() {
 echo "== building the worker and control binaries =="
 go build -o "$BIN_DIR/worker" ./cmd/worker
 go build -o "$BIN_DIR/control" ./cmd/control
-pass "worker and control binaries built"
+pass "worker and control binaries built (task list in database $MONGO_DATABASE)"
 
-echo "== starting both services on high ports =="
-"$BIN_DIR/worker" -roles ingestion -addr ":$INGESTION_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/ingestion.log" 2>&1 &
+echo "== starting one ingestion and one indexing worker on high ports =="
+"$BIN_DIR/worker" -roles ingestion -node e2e-ingest -addr ":$INGESTION_PORT" -datalake "$DATALAKE_DIR" "${MIRROR_ARGS[@]}" >"$LOG_DIR/ingestion.log" 2>&1 &
 INGESTION_PID=$!
-"$BIN_DIR/worker" -roles indexing -addr ":$INDEXING_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/indexing.log" 2>&1 &
+"$BIN_DIR/worker" -roles indexing -node e2e-index -addr ":$INDEXING_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/indexing.log" 2>&1 &
 INDEXING_PID=$!
 wait_ready "http://localhost:$INGESTION_PORT/ingest/list" "ingestion"
 wait_ready "http://localhost:$INDEXING_PORT/index/status" "indexing"
-pass "both services answer their documented status routes"
+pass "both workers answer their documented status routes"
 
-echo "== orchestration of two real books =="
-run_control -ids 1342,84 >"$LOG_DIR/control_run1.log" 2>&1
-for book in 1342 84; do
-  grep -qx "$book" "$STATE_DIR/downloaded_books.txt" || fail "book $book missing from downloaded_books.txt"
-  grep -qx "$book" "$STATE_DIR/indexed_books.txt" || fail "book $book missing from indexed_books.txt"
-done
-pass "books 1342 and 84 are downloaded and indexed in the control state"
-
+echo "== two real books go through the task list =="
+run_control -ids 1342,84 >"$LOG_DIR/control_run1.log" 2>&1 || { cat "$LOG_DIR/control_run1.log"; fail "first run failed"; }
 [ "$(summary_field "$LOG_DIR/control_run1.log" indexed)" = "2" ] || fail "first run did not report 2 indexed books"
 datalake_count="$(curl -fsS "http://localhost:$INGESTION_PORT/ingest/list" | grep -o '"count":[0-9]*' | cut -d: -f2)"
 indexed_count="$(curl -fsS "http://localhost:$INDEXING_PORT/index/status" | grep -o '"books_indexed":[0-9]*' | cut -d: -f2)"
 [ "$datalake_count" -ge 2 ] || fail "datalake reports $datalake_count books, expected at least 2"
 [ "$indexed_count" -ge 2 ] || fail "index reports $indexed_count books, expected at least 2"
-pass "services agree: datalake has $datalake_count books, index has $indexed_count"
+pass "workers agree: datalake has $datalake_count books, index has $indexed_count"
 
-echo "== restart semantics: a replayed run skips finished books =="
-run_control -ids 1342,84 >"$LOG_DIR/control_run2.log" 2>&1
+for book in 1342 84; do
+  grep -q "task done.*task_id=ingest:$book " "$LOG_DIR/ingestion.log" || fail "no finished ingest task of book $book in the ingestion log"
+  grep -q "task done.*task_id=index:$book " "$LOG_DIR/indexing.log" || fail "no finished index task of book $book in the indexing log"
+done
+grep "task done" "$LOG_DIR/ingestion.log" | grep -qv "node=e2e-ingest" && fail "an ingest task log line does not name node e2e-ingest"
+grep "task done" "$LOG_DIR/indexing.log" | grep -qv "node=e2e-index" && fail "an index task log line does not name node e2e-index"
+pass "each book was ingested by e2e-ingest and indexed by e2e-index, with task IDs in the logs"
+
+echo "== a replayed run skips finished books =="
+run_control -ids 1342,84 >"$LOG_DIR/control_run2.log" 2>&1 || { cat "$LOG_DIR/control_run2.log"; fail "replayed run failed"; }
 [ "$(summary_field "$LOG_DIR/control_run2.log" skipped)" = "2" ] || fail "replayed run did not skip both books"
 [ "$(summary_field "$LOG_DIR/control_run2.log" indexed)" = "0" ] || fail "replayed run indexed a book again"
-[ "$(wc -l < "$STATE_DIR/indexed_books.txt")" -eq 2 ] || fail "replayed run duplicated index records"
-pass "replayed run skips both books and keeps the state files intact"
+pass "replayed run skips both books"
 
-echo "== permanent failure: an unknown book is recorded once =="
-run_control -ids 999999999 >"$LOG_DIR/control_run3.log" 2>&1
+echo "== permanent failure: an unknown book fails once and can be offered again =="
+run_control -ids 999999999 >"$LOG_DIR/control_run3.log" 2>&1 || { cat "$LOG_DIR/control_run3.log"; fail "unknown-book run failed"; }
 [ "$(summary_field "$LOG_DIR/control_run3.log" failed)" = "1" ] || fail "unknown book was not reported as failed"
-grep -q "^999999999" "$STATE_DIR/failed_books.txt" || fail "unknown book missing from failed_books.txt"
-[ "$(grep -c "^999999999" "$STATE_DIR/failed_books.txt")" -eq 1 ] || fail "unknown book recorded more than once"
-pass "unknown book recorded once in failed_books.txt with its reason"
+[ "$(grep -c "task_id=ingest:999999999.*attempt=1" "$LOG_DIR/ingestion.log")" -ge 1 ] || fail "unknown book was never claimed"
+grep -q "task_id=ingest:999999999.*attempt=2" "$LOG_DIR/ingestion.log" && fail "a permanent failure was retried"
+run_control -retry-failed >"$LOG_DIR/control_run4.log" 2>&1 || { cat "$LOG_DIR/control_run4.log"; fail "retry-failed run failed"; }
+grep -q "failed tasks offered again.*books=1" "$LOG_DIR/control_run4.log" || fail "retry-failed did not offer the unknown book again"
+[ "$(summary_field "$LOG_DIR/control_run4.log" failed)" = "1" ] || fail "the unknown book did not fail again"
+pass "unknown book failed without retries, and -retry-failed offered it once more"
 
 echo "== discovery mode: candidates come from GET /ingest/list =="
-run_control -discover >"$LOG_DIR/control_run4.log" 2>&1
-grep -q "discovered complete books" "$LOG_DIR/control_run4.log" || fail "discover run listed no books"
-[ "$(summary_field "$LOG_DIR/control_run4.log" skipped)" = "2" ] || fail "discover run did not skip the two already indexed books"
-[ "$(wc -l < "$STATE_DIR/indexed_books.txt")" -eq 2 ] || fail "discover run changed the indexed set"
-pass "discover run processes the datalake listing and skips finished books"
+run_control -discover >"$LOG_DIR/control_run5.log" 2>&1 || { cat "$LOG_DIR/control_run5.log"; fail "discover run failed"; }
+grep -q "discovered complete books" "$LOG_DIR/control_run5.log" || fail "discover run listed no books"
+[ "$(summary_field "$LOG_DIR/control_run5.log" skipped)" = "2" ] || fail "discover run did not skip the two indexed books"
+pass "discover run reads the datalake listing and skips finished books"
 
 echo "ALL E2E CHECKS PASSED"
-echo "evidence under $WORK_DIR"
+echo "evidence under $WORK_DIR (task list in database $MONGO_DATABASE)"

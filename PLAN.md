@@ -12,18 +12,19 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 11:** lista de tareas compartida (`internal/tasks`), con lease y fencing token
-(herencia H8 y H9), que sustituye a la libreta del Control Module y al claim en memoria. Un
-indexador solo recibe un libro cuando su etiqueta `complete/<id>` existe en el almacén. Antes de
-escribir código, proponer el diseño a Tomás: dónde vive la lista (probablemente MongoDB, que ya
-tiene la hora del servidor para los leases), qué tareas hay (ingerir, indexar), quién las crea,
-cómo las reclama un trabajador, qué pasa con el Control Module y con el "replay" de
-reconstrucción de #12. La subtarea 8 (script del paquete de imágenes) sigue esperando al primer
-despliegue en el laboratorio. El almacén compartido está hecho (`DECISIONS.md` #14).
+**Fase 1, subtarea 12:** descubrimiento y readiness (`internal/discovery`). Antes de escribir
+código, proponer el diseño a Tomás: con qué tecnología se registran los trabajadores (Consul es la
+candidata del enunciado; comparar con alternativas más simples), qué dirección anuncian (la IP de
+la máquina y el puerto publicado, nunca la del contenedor: `CLAUDE.md` §1), qué significa "listo"
+para cada oficio (para search, poder servir el estado de índice requerido, no solo "proceso
+vivo"), cómo se entera nginx (o el balanceador elegido) de que una instancia entra, sale o
+vuelve, y cómo se dejan los endpoints internos y de salud fuera de la API pública. Rama:
+`feat/service-discovery`. La subtarea 8 (script del paquete de imágenes) sigue esperando al primer
+despliegue en el laboratorio. La lista de tareas compartida está hecha (`DECISIONS.md` #16).
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `docs: work on one branch and pull request per subtask`
+**Último commit (asunto):** `feat: coordinate ingestion and indexing through a shared task list`
 
 ---
 
@@ -31,8 +32,8 @@ despliegue en el laboratorio. El almacén compartido está hecho (`DECISIONS.md`
 
 Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
 adaptada a las rutas del Stage 3, y el corpus está cerrado (herramienta, selección, archivo y
-tamaños). Hechos el índice nuevo, el worker único con oficios por configuración y el almacén
-compartido de libros (Garage).
+tamaños). Hechos el índice nuevo, el worker único con oficios por configuración, el almacén
+compartido de libros (Garage) y la lista de tareas compartida en MongoDB.
 
 ---
 
@@ -131,7 +132,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (9 de 15 subtareas hechas; la 8 espera al laboratorio).
+Estado: 🔲 en curso (10 de 15 subtareas hechas; la 8 espera al laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -186,9 +187,19 @@ Estado: 🔲 en curso (9 de 15 subtareas hechas; la 8 espera al laboratorio).
       él, sigue la carpeta local. docker-compose: servicio `garage` de un nodo, sin volumen
       `datalake`. Tests contra Garage real y montón humo cargado de punta a punta. Falta, al
       montar cada diseño, Garage en varios nodos con 3 copias y su límite de fallos.
-- [ ] Lista de tareas compartida: `internal/tasks`, con lease y fencing token (herencia H8 y H9),
-      sustituyendo la libreta del Control Module y el claim en memoria. Un indexer solo recibe un
-      libro cuando su marcador de "completo" existe.
+- [x] Lista de tareas compartida (2026-11-14, `DECISIONS.md` #16, herencia H8, H9 y H10):
+      colección `tasks` en MongoDB con lease de 30 s, fencing token y hora del servidor. Núcleo
+      `internal/tasks` (bucles que reclaman, renuevan, encadenan `index` tras `ingest` y reintentan
+      con espera creciente) y adaptador `mongodb.TaskQueue`. Los oficios de ingesta e indexación
+      tiran de la lista (flags `-task-attempts` y `-task-backoff`) y todos los oficios se conectan
+      a MongoDB. El Control Module solo apunta y vigila (`-wait-timeout`); se borraron su
+      orquestador, `internal/localstate` y el cliente de la API de indexación, y el "replay" del
+      núcleo de indexación. Un libro que no coincide con su etiqueta es fallo permanente. Tests con
+      MongoDB y Garage reales (0 saltados); `scripts/e2e_control.sh` (con `BASE_URL` para la copia
+      local) y `scripts/e2e_compose.sh` pasan, este último apuntando un libro con la ingesta
+      parada; montón humo cargado por docker-compose en 2 s. Docs y Swagger actualizados. En
+      docker-compose el dueño de cada tarea es el nombre del contenedor: en el laboratorio, pasar
+      `-node` con el nombre de la máquina.
 - [ ] Descubrimiento: `internal/discovery`, registro con la IP de la máquina y el puerto publicado
       (no la IP del contenedor; ver `CLAUDE.md` §1, Windows + Docker Desktop) + readiness real
       (puede servir el estado de índice requerido, no solo "proceso vivo") + integración con el
@@ -317,6 +328,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     última; MinIO descartado por abandonado, GridFS y SeaweedFS descartados.
 15. Una rama y un PR por subtarea, fusionado con "Rebase and merge" (nunca squash); los `wip:` van
     a la rama.
+16. Lista de tareas compartida en MongoDB (lease, fencing token, hora del servidor); los
+    trabajadores tiran de ella y el Control Module solo apunta y vigila.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

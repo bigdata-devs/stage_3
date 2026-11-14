@@ -54,7 +54,7 @@ info:
   contact: {}
   description: |-
     Internal API of the indexing role of a Boogle Engine worker. Provider: any worker started with the indexing role.
-    Intended consumer: the Control Module, which orchestrates ingestion, indexing and publication.
+    Intended consumers: operators and scripts for one-off requests; the indexing workers take their regular work from the shared task list.
     It is not part of the front-end contract.
   title: Boogle Engine Indexing API
   version: 1.0.0
@@ -63,7 +63,7 @@ paths:
     post:
       description: |-
         - **Provider:** Indexing Service
-        - **Intended consumer:** Control Module (internal, administrative): after the service restarts, or to re-index
+        - **Intended consumer:** operators (internal, administrative): after the service restarts, or to re-index
         every book after the tokenizer or the metadata parser changes
 
         Builds a brand-new metadata catalog and inverted index from every complete book in the datalake, written to
@@ -76,8 +76,8 @@ paths:
 
         **Idempotency and consistency.** Repeating it over the same datalake produces the same index. Only one rebuild runs
         at a time across the service replicas (a lease in the datamart serializes them): another request meanwhile gets
-        `409 rebuild_in_progress`. POST /index/update calls during a rebuild are not blocked: they are recorded and replayed
-        on the rebuilt index after the swap, so the published result never loses them.
+        `409 rebuild_in_progress`. Book updates during a rebuild are not blocked: they are written to both the
+        published index and the one being built, so the published result never loses them.
 
         **Timeouts and retries expected of the caller.** The duration grows with the datalake (the assignment's reference
         is about 35 s per 1000 books) and is capped by the service's rebuild budget (`-rebuild-timeout`, 10 minutes by
@@ -111,14 +111,14 @@ paths:
       x-audience: internal
       x-completion: synchronous
       x-consumers:
-      - Control Module
+      - Operators and scripts
       x-idempotent: true
       x-provider: Indexing Service
   /index/status:
     get:
       description: |-
         - **Provider:** Indexing Service
-        - **Intended consumer:** Control Module (internal, operational): to follow indexing progress, detect the end of a
+        - **Intended consumer:** operators and scripts (internal, operational): to follow indexing progress, detect the end of a
         rebuild and record memory use during benchmarks
 
         **Fields.** `books_indexed` counts the published books of the metadata datamart. `last_update` is the UTC time of the
@@ -142,14 +142,15 @@ paths:
       x-audience: internal
       x-completion: synchronous
       x-consumers:
-      - Control Module
+      - Operators and scripts
       x-idempotent: true
       x-provider: Indexing Service
   /index/update/{book_id}:
     post:
       description: |-
         - **Provider:** Indexing Service
-        - **Intended consumer:** Control Module (internal API, not exposed to the front-end)
+        - **Intended consumer:** operators and scripts (internal API, not exposed to the front-end), for one-off
+        updates; the indexing workers do the same work through the shared task list
         - **Position in the workflow:** second step of a book's lifecycle. Call it once POST /ingest/{book_id} has returned
         200 (or GET /ingest/status/{book_id} answers `available`); the datalake only exposes completely written books.
 
@@ -158,8 +159,7 @@ paths:
 
         **Completion and publication.** Synchronous: a 200 response means the work has fully completed and the book's
         metadata record and postings are in the published index, visible to every request that starts afterwards. If a
-        rebuild is running, the book is recorded and replayed on the rebuilt index right after it is published, so the
-        rebuild cannot lose it.
+        rebuild is running, the book is also written to the index being built, so the rebuild cannot lose it.
 
         **Idempotency and consistency.** Safe to repeat: re-indexing a book that is already indexed replaces its metadata
         record and its postings (terms the book no longer contains stop returning it), so the index ends up exactly as
@@ -207,12 +207,12 @@ paths:
       x-audience: internal
       x-completion: synchronous
       x-consumers:
-      - Control Module
+      - Operators and scripts
       x-idempotent: true
       x-provider: Indexing Service
 schemes:
 - http
 swagger: "2.0"
 tags:
-- description: 'Internal API. Provider: indexing role. Consumer: Control Module.'
+- description: 'Internal API. Provider: indexing role. Consumers: operators and scripts.'
   name: indexing

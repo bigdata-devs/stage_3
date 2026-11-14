@@ -2,25 +2,19 @@ package control
 
 import (
 	"context"
+	"errors"
 
 	"boogle-engine/internal/models"
+	"boogle-engine/internal/tasks"
 )
 
-type IngestionService interface {
-	Ingest(ctx context.Context, bookID models.BookID) (models.IngestionResult, error)
-}
+var ErrMissingDependency = errors.New("control use case is missing one of its dependencies")
 
-type IndexingService interface {
-	Update(ctx context.Context, bookID models.BookID) error
-}
-
-type ProgressStore interface {
-	IsDownloaded(bookID models.BookID) bool
-	IsIndexed(bookID models.BookID) bool
-	FailureReason(bookID models.BookID) (string, bool)
-	RecordDownloaded(bookID models.BookID) error
-	RecordIndexed(bookID models.BookID) error
-	RecordFailed(bookID models.BookID, reason string) error
+// TaskBoard is the shared task list as the Control Module sees it: it can only add ingest work
+// and read how far each book has got.
+type TaskBoard interface {
+	Submit(ctx context.Context, kind tasks.Kind, bookIDs []models.BookID) (int, error)
+	Pipelines(ctx context.Context, bookIDs []models.BookID) (map[models.BookID]tasks.Pipeline, error)
 }
 
 type SearchService interface {
@@ -28,15 +22,7 @@ type SearchService interface {
 }
 
 type IndexedBookLister interface {
-	IndexedIDs() []models.BookID
-}
-
-type FailureResetter interface {
-	WipeFailures() ([]models.BookID, error)
-}
-
-type ReadinessProbe interface {
-	Ready(ctx context.Context) error
+	IndexedIDs(ctx context.Context) ([]models.BookID, error)
 }
 
 type DatalakeBookLister interface {

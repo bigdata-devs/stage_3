@@ -1,81 +1,82 @@
 # Control Module Runbook
 
-The Control Module is the classical orchestrator of Boogle Engine. It drives the
-pipeline book by book over HTTP — ingestion first, indexing second — and records
-every completed step on disk so a restarted run resumes instead of duplicating work.
+The Control Module puts books on the shared task list and watches them. It does not
+download or index anything and calls no worker to do so: it writes one ingest task
+per book into the `tasks` collection of the datamart, and the workers with the
+ingestion and indexing roles pull the work from there (`DECISIONS.md` #16). The
+module then waits until every book is indexed or failed and prints one summary line.
 
-Its rules live in the control core (`internal/control`); HTTP and the state files
-are adapters behind ports the core declares (see [Code layout](#code-layout)).
+If the Control Module stops, nothing is lost: the tasks stay on the list, the workers
+keep doing them, and another `control` run with the same books picks up the watching.
+
+Its rules live in the control core (`internal/control`); MongoDB and HTTP are
+adapters behind ports the core declares (see [Code layout](#code-layout)).
 
 ## Build and run
 
 ```bash
 go build -o bin/control ./cmd/control
-./bin/control -ids 1342,84,11 -workers 4
-./bin/control -from 1 -to 500
+./bin/control -ids 1342,84,11
+./bin/control -from 1 -to 500 -wait-timeout 2h
 ./bin/control -discover
-./bin/control -ids 1342,84 -retry-failed
+./bin/control -retry-failed
 ./bin/control -verify -search-url http://localhost:7003
 ```
 
-The module refuses to start when a required service is unreachable: it reads
-`GET /ingest/list` on the Ingestion Service and `GET /index/status` on the
-Indexing Service before the first book is claimed. Both checks share one
-10 second readiness deadline (`control.ReadinessCheck`).
+The task list is the MongoDB database named by `MONGO_URI` and `MONGO_DATABASE`
+(defaults `mongodb://localhost:27017` and `boogle`), the same one the workers use.
 
 ## Configuration
 
 | Flag | Environment variable | Default | Meaning |
 |---|---|---|---|
-| `-ingestion-url` | `INGESTION_URL` | `http://localhost:7001` | Base URL of the Ingestion Service |
-| `-indexing-url` | `INDEXING_URL` | `http://localhost:7002` | Base URL of the Indexing Service |
-| `-search-url` | `SEARCH_URL` | `http://localhost:7003` | Base URL of the Search Service (only used by `-verify`) |
-| `-state-dir` | `CONTROL_STATE_DIR` | `control` | Folder of the control state files |
-| `-ingest-timeout` | — | `150s` | Time limit of one `POST /ingest` call, above the service download budget (2 minutes by default) |
-| `-timeout` | — | `30s` | Time limit of one indexing, status or readiness call |
-| `-workers` | — | `4` | Concurrent pipeline workers |
-| `-attempts` | — | `3` | Attempts per step on transient errors |
-| `-backoff` | — | `1s` | Wait before the first retry (doubles each time) |
-| `-retry-failed` | — | `false` | Re-enqueue every book recorded in `failed_books.txt` so the run tries them again |
-| `-verify` | — | `false` | Reconcile `indexed_books.txt` with the datamart the Search Service exposes |
+| — | `MONGO_URI`, `MONGO_DATABASE` | `mongodb://localhost:27017`, `boogle` | Datamart that holds the task list |
 | `-ids` | — | — | Comma-separated book IDs |
 | `-from`, `-to` | — | — | Inclusive range of book IDs |
 | `-discover` | — | `false` | Add every complete book of the datalake reported by `GET /ingest/list` |
+| `-retry-failed` | — | `false` | Offer every failed task again (back to `pending`, attempts reset) and wait for those books too |
+| `-verify` | — | `false` | Check that every book whose index task is done is published by search |
+| `-wait-timeout` | — | `30m` | How long to wait for every book to settle; the tasks go on after it |
+| `-ingestion-url` | `INGESTION_URL` | `http://localhost:7001` | An ingestion worker, only used by `-discover` |
+| `-search-url` | `SEARCH_URL` | `http://localhost:7003` | The search API, only used by `-verify` |
+| `-timeout` | — | `30s` | Time limit of one HTTP call to a worker |
 
-Book selection requires `-ids` and/or `-from`/`-to`, or the `-discover` flag (except in `-verify` mode, which skips orchestration entirely).
-Flags override environment variables; all three endpoints are configurable so no
+A run needs `-ids` and/or `-from`/`-to`, `-discover` or `-retry-failed` (except in
+`-verify` mode, which submits nothing). Flags override environment variables, so no
 `localhost` address is hard-coded.
+
+How many books are worked on at once is not a Control Module setting: it is the sum
+of the workers' `-workers` (ingestion role) and `-max-concurrent-updates` (indexing
+role), the number of claim loops each worker runs.
 
 ## Run the whole stack with Docker Compose
 
-`docker-compose.yml` deploys MongoDB, the three services and (on demand) the
-Control Module on any machine with Docker:
+`docker-compose.yml` deploys MongoDB, Garage, the three worker roles, nginx and
+(on demand) the Control Module on any machine with Docker:
 
 ```bash
-docker compose up -d --build                                     # mongo + ingestion + indexing + search + nginx
+docker compose up -d --build                                     # mongo + garage + ingestion + indexing + search + nginx
 docker compose ps                                                # health of every container
-docker compose --profile tools run --rm control -discover        # orchestrate the whole datalake
-docker compose --profile tools run --rm control -ids 1342,84     # or an explicit selection
-docker compose logs -f ingestion indexing search nginx           # follow the service logs
+docker compose --profile tools run --rm --build control -discover        # submit the whole datalake
+docker compose --profile tools run --rm --build control -ids 1342,84     # or an explicit selection
+docker compose logs -f ingestion indexing search nginx           # follow the worker logs
 docker compose down                                              # stop; the named volumes are kept
 ```
 
-The services reach each other by container name (`http://ingestion:7001`,
-`http://indexing:7002`) through the environment variables of the compose file —
-the same configurability that keeps `localhost` out of the code. Host ports come
-from `.env` (copy `.env.example`); the Swagger UIs and the internal status routes
-stay reachable on `localhost:7001..7003`, where `7003` is published by nginx in
-front of the Search Service replicas (next section).
+The containers reach each other by service name (`mongodb://mongo:27017`,
+`http://ingestion:7001`, `http://nginx:7003`) through the environment variables of
+the compose file. Host ports come from `.env` (copy `.env.example`); the Swagger UIs
+and the internal status routes stay reachable on `localhost:7001..7003`, where `7003`
+is published by nginx in front of the search replicas (next section).
 
-Containers carry code only: the datalake, the control state files and the
-MongoDB datamart live in the named volumes `datalake`, `control-state` and
-`mongo-data`. Recreating or killing a container therefore never loses pipeline
-state, and a restarted Control Module resumes from `/data/control` exactly as
-described in the failure-semantics section below.
+Containers carry code only: the datalake lives in the Garage volume `garage-data`,
+and the datamart, task list included, in `mongo-data`. Recreating or killing a
+container therefore never loses work: a task that was being worked on when its
+worker died is claimed again by any worker once its 30-second lease runs out.
 
 ### Search replicas behind nginx (audit RF 8)
 
-The Search Service is stateless, so it runs as N replicas without a host port and
+The search role is stateless, so it runs as N replicas without a host port and
 `nginx` (`deploy/nginx/nginx.conf`) balances `localhost:7003` across them with
 `least_conn`. nginx re-resolves the `search` service name every 5 s, so scaling
 needs no proxy restart; a replica that stops is taken out of rotation after a
@@ -110,7 +111,7 @@ services:
         limits:
           cpus: '1.0'
           memory: 512M
-  
+
   indexing:
     # ... other config ...
     deploy:
@@ -118,7 +119,7 @@ services:
         limits:
           cpus: '2.0'
           memory: 1G
-  
+
   search:
     # ... other config ...
     deploy:
@@ -127,7 +128,7 @@ services:
         limits:
           cpus: '1.0'
           memory: 512M
-  
+
   mongo:
     # ... other config ...
     deploy:
@@ -137,177 +138,135 @@ services:
           memory: 2G
 ```
 
-These limits help simulate production constraints and measure performance under
-resource constraints. Adjust the values based on your benchmarking needs.
+## Run flow
 
-## Orchestration flow
+1. Read the steps of every candidate from the task list. A book whose index task is
+   already done is counted as **skipped** and not submitted.
+2. Submit an ingest task for every other book. Submitting a task that already exists
+   changes nothing, so a replayed run never duplicates work.
+3. Every second, read the steps of the books it submitted, log `[CONTROL] progress`
+   whenever the indexed or failed count changes, and stop when every book is
+   **indexed** (both tasks done) or **failed** (one task failed).
+4. Log the summary. If `-wait-timeout` or Ctrl+C ends the wait first, the books not
+   yet settled are counted as **pending** and the run exits with an error; their
+   tasks keep going.
 
-For every candidate book, one worker:
-
-1. Skips the book when it is already indexed, or already recorded as failed.
-2. `POST /ingest/{book_id}` and waits for the final answer. A `2xx` status means
-   ingestion **has completed**; only then is the book recorded as downloaded.
-3. `POST /index/update/{book_id}` and waits for the answer. A `2xx` status means the
-   index update **has been published**; only then is the book recorded as indexed.
-
-The Control Module is the only writer of the state files. Services must stay
-idempotent: replayed `POST /ingest` calls answer `available`, replayed
-`POST /index/update` calls never create duplicate postings.
-
-## Control state files
-
-| File | Format | Meaning |
-|---|---|---|
-| `control/downloaded_books.txt` | one book ID per line | Stored in the datalake |
-| `control/indexed_books.txt` | one book ID per line | Fully indexed and published |
-| `control/failed_books.txt` | `<book_id>\t<reason>` | Left the pipeline; not retried |
-
-The files belong to the `internal/localstate` adapter (`localstate.Store`), which
-implements the progress ports of the control core. Every append happens under an
-exclusive `flock` (`LockFileEx` on Windows), so a crash or a second process can
-never interleave partial lines. On load, malformed lines are skipped: replaying an
-idempotent service call is safe, losing a book ID would not be. `localstate.Load`
-logs `[CONTROL] control state loaded` with the downloaded, indexed and failed
-counts, in every mode including `-verify` and `-retry-failed`. The on-disk format
-is the same as before the hexagonal refactor, so existing state folders keep
-working.
+What the workers do with a task is described in
+[architecture.md](architecture.md#coordination-the-shared-task-list): claim it with a
+30-second lease, renew it while working, chain the index task after a done ingest
+task, and settle it.
 
 ## Failure semantics
 
-* **Transient failures** (network error, timeout, HTTP `408`/`429`/`5xx`, `failed`
-  status answers) are retried with a doubling backoff up to `-attempts` times; a
-  book that still fails after the last attempt is recorded in `failed_books.txt`.
-* **Permanent failures** (any other HTTP `4xx`, `unavailable` status answers) abort
-  retries immediately and are recorded in `failed_books.txt`. To retry such a book
-  later, run with `-retry-failed` or delete its line from the file.
-
-The `httpclient` adapters perform this classification: they map every HTTP answer
-and transport error onto the core errors `models.ErrTransient` and
-`models.ErrPermanent` (or `models.ErrBookUnavailable`), and the orchestrator
-decides from those errors alone, without seeing a status code.
-* **Interrupted books** (Ctrl+C, SIGTERM) are left *pending*: nothing is recorded,
-  so the next run claims them again.
-* **Crash between a completed call and its record**: the book is not in the state
-  files, so the next run replays the call; the idempotent services answer without
-  duplicating anything.
+* **Transient failures** (network error, timeout, HTTP `408`/`429`/`5xx` from the
+  mirror, an unreachable store) put the task back to `pending` with a growing wait:
+  `-task-backoff` (2 s by default) doubled on every attempt. After `-task-attempts`
+  claims (5 by default) the task is marked `failed`. Both are worker flags.
+* **Permanent failures** (the mirror has no such book, a stored book that does not
+  match its completion marker) mark the task `failed` at once, with the reason in
+  `last_error`. Run with `-retry-failed` to offer every failed task again.
+* **A worker that dies or loses the network** stops renewing its lease; after at most
+  30 seconds any worker claims the task again, with a higher fencing token, and the
+  old worker can no longer record a result for it.
+* **A worker that is stopped** (SIGTERM, Ctrl+C) hands its running tasks back at once,
+  without waiting.
+* **The Control Module itself stopping** loses nothing: rerun it with the same books
+  to keep watching.
 
 ## Retry-failed mode
 
-The `-retry-failed` flag re-enqueues every book recorded in `failed_books.txt` so
-the run tries them again. Before orchestrating, `control.FailureRequeuer`
-atomically empties the failed file (through the `FailureResetter` port of
-`localstate.Store`) and adds the cleared IDs to the candidate list. A crash during
-the wipe leaves either the old content or an empty file, never a half-written one.
+`-retry-failed` puts every failed task back to `pending` with its attempts reset,
+logs `[CONTROL] failed tasks offered again books=N`, and adds those books to the
+candidates, so the run waits for them like for any other book.
 
 ```bash
+./bin/control -retry-failed
 ./bin/control -ids 1342,84,11 -retry-failed
 ```
 
-Combine with any book selection flag; the re-enqueued IDs are added to the
-explicit candidates.
-
 ## Verify mode
 
-The `-verify` flag skips orchestration entirely and reconciles `indexed_books.txt`
-with the datamart the Search Service exposes. `control.Verifier` asks the
-`SearchService` port, implemented by `httpclient.SearchClient`, whether each book
-recorded as indexed is published, which the client answers with
-`GET /books/{id}`: `200` means published and `404` means the datamart does not
-return that book. Each missing book is logged
+The `-verify` flag submits nothing. `control.Verifier` lists the books whose index
+task is done (`IndexedBookLister`, implemented by `mongodb.TaskQueue`) and asks the
+`SearchService` port, implemented by `httpclient.SearchClient`, whether each one is
+published, which the client answers with `GET /books/{id}`: `200` means published
+and `404` means search does not return that book. Each missing book is logged
 (`[CONTROL] verify: book missing from datamart`), and when any is missing the run
 exits with a non-zero status and the error `verify: N of M indexed books are
 missing from the datamart`. Any other answer or a transport error aborts the run
-with `check book N in the search service: ...`, because the Search Service itself
-is not answering.
+with `check book N in the search service: ...`, because search itself is not
+answering.
 
 ```bash
 ./bin/control -verify -search-url http://localhost:7003
 ```
 
-The verify mode needs no book IDs and does not wait for the Ingestion or Indexing
-Services; it only contacts the Search Service, with the `-timeout` limit per call.
-Use it after a run to confirm every indexed book is searchable.
-
 ## Coordination metrics
 
-Every finished step is logged with its wall-clock duration
-(`[CONTROL] ingest step finished` / `[CONTROL] index step finished`), and the run
-summary adds the coordination cost of the whole run:
+The run summary adds the cost of every finished step, read from the claim and
+completion times of the tasks:
 
 ```
 [CONTROL] run finished indexed=2 skipped=0 failed=0 pending=0 elapsed=... books_per_second=...
-         ingest_step_total=... ingest_step_avg=... index_step_total=... index_step_avg=...
+         ingest_step_total=... ingest_step_avg=... index_step_total=... index_step_avg=... books=2
 ```
 
-`*_step_avg` spreads each total over the books that entered the pipeline (indexed
-plus failed), so the report can compare ingestion cost against indexing cost per
-book and justify the worker count with `-workers`.
+`*_step_avg` spreads each total over the books that settled (indexed plus failed),
+so the report can compare ingestion cost against indexing cost per book. A step's
+time is that of its last attempt. Each worker also logs every task it settles
+(`[TASKS] task done`, `task will be retried`, `task failed`) with its `node`,
+`task_id`, `book_id`, `token`, `attempt` and `duration`.
 
 ## Code layout
 
 The Control Module follows the hexagonal layout of the whole module
-([architecture.md](architecture.md#code-structure-hexagonal-layout)). The core
-holds the rules and declares every interface it needs; HTTP and the state files
-are adapters; `cmd/control` only parses flags and wires.
+([architecture.md](architecture.md#code-structure-hexagonal-layout)). The core holds
+the rules and declares every interface it needs; MongoDB and HTTP are adapters;
+`cmd/control` only parses flags and wires.
 
 | Package | Role | Contents |
 |---|---|---|
-| `internal/control` | Core | `Orchestrator` (worker pool, retries with doubling backoff, transient versus permanent decisions, step metrics), `BookSelector` (hands each candidate to exactly one worker), `Verifier` (`-verify`), `FailureRequeuer` (`-retry-failed`), `ReadinessCheck`, `Discoverer` (`-discover`), and the ports in `ports.go` |
-| `internal/control/httpclient` | Driven adapter | `IngestionClient`, `IndexingClient`, `SearchClient`: the HTTP calls, the wire types of the answers (`IndexStatus`, `BookList`) and the mapping of status codes onto the core errors |
-| `internal/localstate` | Driven adapter | `Store` and `Load`: the three state files, `flock` / `LockFileEx`, the in-memory sets behind a `sync.RWMutex`, atomic wipe of the failed file |
-| `cmd/control` | Composition root and command line | Flags and environment variables, construction of the clients and the store, calls to the use cases, the run summary log line |
+| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), and the ports in `ports.go` |
+| `internal/mongodb` | Driven adapter | `TaskQueue`: submit, read the steps of each book, reset failed tasks, list indexed books |
+| `internal/control/httpclient` | Driven adapter | `IngestionClient` (datalake listing) and `SearchClient` (one published book), with the mapping of status codes onto the core errors |
+| `cmd/control` | Composition root and command line | Flags and environment variables, the datamart connection, calls to the use cases, the run summary log line |
 
 Ports of the control core and their adapters:
 
 | Port | Used by | Implemented by |
 |---|---|---|
-| `IngestionService` (`Ingest`) | `Orchestrator` | `httpclient.IngestionClient` (`POST /ingest/{book_id}`) |
-| `IndexingService` (`Update`) | `Orchestrator` | `httpclient.IndexingClient` (`POST /index/update/{book_id}`) |
-| `ProgressStore` | `Orchestrator` | `localstate.Store` |
-| `ReadinessProbe` (`Ready`) | `ReadinessCheck` | `httpclient.IngestionClient` (`GET /ingest/list`), `httpclient.IndexingClient` (`GET /index/status`) |
+| `TaskBoard` (`Submit`, `Pipelines`) | `Coordinator` | `mongodb.TaskQueue` |
+| `IndexedBookLister` (`IndexedIDs`) | `Verifier` | `mongodb.TaskQueue` |
 | `DatalakeBookLister` (`ListDatalakeBooks`) | `Discoverer` | `httpclient.IngestionClient` (`GET /ingest/list`) |
 | `SearchService` (`IsPublished`) | `Verifier` | `httpclient.SearchClient` (`GET /books/{book_id}`) |
-| `IndexedBookLister` (`IndexedIDs`) | `Verifier` | `localstate.Store` |
-| `FailureResetter` (`WipeFailures`) | `FailureRequeuer` | `localstate.Store` |
 
 The constructors of the control core return `control.ErrMissingDependency` when a
-port is missing, and `httpclient/ports.go` and `localstate/ports.go` assert at
-compile time that the adapters satisfy their ports. Replacing the state files by a
-database in Stage 3 therefore means writing one new adapter for `ProgressStore`,
-`IndexedBookLister` and `FailureResetter`; the orchestrator does not change.
+port is missing, and `httpclient/ports.go` and `mongodb/task_ports.go` assert at
+compile time that the adapters satisfy their ports. `-retry-failed` calls
+`TaskQueue.ResetFailed` directly from `cmd/control`.
 
 ## Tests
 
 ```bash
-go test ./internal/control/... ./internal/localstate/ ./cmd/control/
-go test -race ./internal/control/... ./internal/localstate/
-go test -bench . -benchmem ./internal/localstate/
+go test ./internal/control/... ./internal/tasks/ ./cmd/control/
+go test -race ./internal/control/... ./internal/tasks/
+go test -run 'Task|Submit|Claim|Expired|Retried|ResetFailed|Pipelines' ./internal/mongodb/   # needs MongoDB
+scripts/e2e_control.sh                                                                    # needs MongoDB and the mirror
 ```
 
-The core tests (`internal/control`) exercise the use cases against in-memory
-fakes of their ports: the orchestration loop (happy path, resume from downloaded
-state, retries, permanent failures, shutdown, concurrent workers, step-duration
-metrics), the book selector, verify, retry-failed, readiness and discovery. The
-HTTP clients are tested separately against `httptest` servers
-(`internal/control/httpclient`). The state files are tested against temporary
-directories in `internal/localstate`, including
-`TestStoreKeepsTheProgressOfAnOrchestratorRunAcrossRestarts`, which runs a real
-orchestrator across a reload of the store. `cmd/control/main_test.go` pins the
-flag handling, such as `-verify` working without book IDs. The microbenchmarks
-measure the control-state append and load costs (the Go substitute for JMH) and
-live in `internal/localstate` (`BenchmarkRecordDownloaded`,
-`BenchmarkRecordDownloadedConcurrent`, `BenchmarkLoadState`).
+The core tests (`internal/control`) run the coordinator against an in-memory task
+board: submit only what is not indexed, wait until everything settles, keep waiting
+through a failed read, and stop at the deadline with the pending books counted. The
+runner tests (`internal/tasks`) cover chaining, backoff, permanent failures, lease
+loss and shutdown. The live tests of `mongodb.TaskQueue` pin the claim order, the
+lease takeover with fencing, the retry delay and `ResetFailed`. `scripts/e2e_control.sh`
+runs one ingestion and one indexing worker and asserts the whole flow on real books.
+`cmd/control/main_test.go` pins the flag handling, such as `-verify` working without
+book IDs and the removed orchestrator flags being rejected.
 
-## Service contracts used by the Control Module
+## Worker routes used by the Control Module
 
-* `POST /ingest/{book_id}` → `200 {"book_id":1342,"status":"downloaded","path":"..."}`
-  (also answers `available` / `unavailable` / `failed`); `404 book_unavailable`
-  is permanent, `503 download_failed` is transient.
-* `GET /ingest/list` → `{"count":3,"books":[5,17,1342]}`; readiness check of the
-  Ingestion Service and source of the `-discover` candidates.
-* `POST /index/update/{book_id}` → `200 {"book_id":1342,"index":"updated"}`;
-  `404 book_not_found` is permanent (the book must be ingested first).
-* `GET /index/status` → index statistics; readiness check of the Indexing Service.
-* `GET /books/{book_id}` → book metadata from the datamart; used by `-verify` mode
-  to reconcile indexed books; `200` means the book is searchable, `404` means it
-  is missing from the datamart.
+* `GET /ingest/list` → `{"count":3,"books":[5,17,1342]}`; source of the `-discover`
+  candidates.
+* `GET /books/{book_id}` → book metadata from the datamart; used by `-verify`: `200`
+  means the book is searchable, `404` means it is missing.

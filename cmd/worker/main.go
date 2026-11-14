@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"boogle-engine/internal/tasks"
 )
 
 func main() {
@@ -30,13 +32,13 @@ func run(arguments []string) error {
 		return err
 	}
 	slog.SetDefault(slog.Default().With("node", config.node, "roles", config.roles.String()))
-	datamart, err := openDatamartFor(config.roles)
+	datamart, err := openDatamart()
 	if err != nil {
 		return err
 	}
 	defer datamart.close()
-	router := http.NewServeMux()
-	if err := mountRoles(router, config, datamart); err != nil {
+	parts, err := mountRoles(config, datamart)
+	if err != nil {
 		return err
 	}
 	stopProfiler, err := startProfiler(config.pprofAddress)
@@ -46,19 +48,22 @@ func run(arguments []string) error {
 	defer stopProfiler()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return serve(ctx, newServer(config, router))
+	stopRunners := startRunners(ctx, parts.runners)
+	defer stopRunners()
+	return serve(ctx, newServer(config, parts.router))
 }
 
-func mountRoles(router *http.ServeMux, config workerConfig, datamart datamartConnection) error {
-	mounts := map[role]func(*http.ServeMux, workerConfig, datamartConnection) error{
+func mountRoles(config workerConfig, datamart datamartConnection) (*workerParts, error) {
+	mounts := map[role]func(*workerParts, workerConfig, datamartConnection) error{
 		ingestionRole: mountIngestion,
 		indexingRole:  mountIndexing,
 		searchRole:    mountSearch,
 	}
+	parts := &workerParts{router: http.NewServeMux(), runners: []tasks.Runner{}}
 	for _, assigned := range config.roles {
-		if err := mounts[assigned](router, config, datamart); err != nil {
-			return fmt.Errorf("start the %s role: %w", assigned, err)
+		if err := mounts[assigned](parts, config, datamart); err != nil {
+			return nil, fmt.Errorf("start the %s role: %w", assigned, err)
 		}
 	}
-	return nil
+	return parts, nil
 }

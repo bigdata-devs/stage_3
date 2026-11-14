@@ -60,7 +60,7 @@ info:
   contact: {}
   description: |-
     Internal API of the ingestion role of a Boogle Engine worker. Provider: any worker started with the ingestion role.
-    Intended consumer: the Control Module, which orchestrates ingestion, indexing and publication.
+    Intended consumers: operators and scripts for one-off requests, and the Control Module for its -discover listing; the ingestion workers take their regular work from the shared task list.
     It is not part of the front-end contract.
   title: Boogle Engine Ingestion API
   version: 1.0.0
@@ -69,7 +69,8 @@ paths:
     post:
       description: |-
         - **Provider:** Ingestion Service
-        - **Intended consumer:** Control Module (internal API, not exposed to the front-end)
+        - **Intended consumer:** operators and scripts (internal API, not exposed to the front-end), for one-off
+        ingestions; the ingestion workers do the same work for the Control Module through the shared task list
         - **Position in the workflow:** first step of a book's lifecycle; index a book only after this call returns 200
 
         Downloads book `book_id` from Project Gutenberg, splits it into header and body and stores both in the
@@ -132,15 +133,15 @@ paths:
       x-audience: internal
       x-completion: synchronous
       x-consumers:
-      - Control Module
+      - Operators and scripts
       x-idempotent: true
       x-provider: Ingestion Service
   /ingest/list:
     get:
       description: |-
         - **Provider:** Ingestion Service
-        - **Intended consumer:** Control Module (internal API), to pick books not processed yet and to rebuild its work
-        queue after a restart
+        - **Intended consumer:** Control Module (internal API): its `-discover` mode submits every listed book to the
+        shared task list
 
         Returns the IDs of the books whose header and body are both complete, in ascending order, and their count. Books
         still being ingested are not listed until their POST /ingest/{book_id} has completed. The list is a snapshot taken
@@ -172,7 +173,7 @@ paths:
     get:
       description: |-
         - **Provider:** Ingestion Service
-        - **Intended consumer:** Control Module (internal API), as the readiness check before a book is indexed
+        - **Intended consumer:** operators and scripts (internal API), to check that a book is complete before indexing it
 
         Answers 200 `available` only when both the header and the body of the book are completely written. Because files
         are written atomically, a book whose ingestion is still running answers 404 until its POST /ingest/{book_id}
@@ -215,12 +216,13 @@ paths:
       x-audience: internal
       x-completion: synchronous
       x-consumers:
-      - Control Module
+      - Operators and scripts
       x-idempotent: true
       x-provider: Ingestion Service
 schemes:
 - http
 swagger: "2.0"
 tags:
-- description: 'Internal API. Provider: ingestion role. Consumer: Control Module.'
+- description: 'Internal API. Provider: ingestion role. Consumers: operators, scripts,
+    Control Module.'
   name: ingestion

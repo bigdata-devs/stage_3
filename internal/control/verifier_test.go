@@ -11,8 +11,8 @@ import (
 
 type fakeIndexedBooks []models.BookID
 
-func (books fakeIndexedBooks) IndexedIDs() []models.BookID {
-	return slices.Clone(books)
+func (books fakeIndexedBooks) IndexedIDs(context.Context) ([]models.BookID, error) {
+	return slices.Clone(books), nil
 }
 
 type fakeSearch struct {

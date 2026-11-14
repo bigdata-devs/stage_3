@@ -301,3 +301,17 @@ func TestLocateAndListBookIDsReadTheStore(t *testing.T) {
 		t.Errorf("ListBookIDs = %v, %v; want [11 84]", bookIDs, err)
 	}
 }
+
+func TestIngestBookReturnsOnlyTheReasonOfAFailure(t *testing.T) {
+	fetcher := &fakeFetcher{unavailable: map[models.BookID]bool{404: true}}
+	service := newTestService(t, fetcher, newMemoryStore(84), testRetry, testLimits)
+
+	for _, bookID := range []models.BookID{84, 7} {
+		if err := service.IngestBook(context.Background(), bookID); err != nil {
+			t.Errorf("IngestBook(%d) = %v, want nil", bookID, err)
+		}
+	}
+	if err := service.IngestBook(context.Background(), 404); !errors.Is(err, models.ErrBookUnavailable) {
+		t.Errorf("IngestBook(404) = %v, want ErrBookUnavailable", err)
+	}
+}

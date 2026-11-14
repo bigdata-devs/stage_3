@@ -60,7 +60,8 @@ func (handler IngestionHandler) RegisterRoutes(router *http.ServeMux) {
 
 // @Summary		Ingest a book into the datalake
 // @Description	- **Provider:** Ingestion Service
-// @Description	- **Intended consumer:** Control Module (internal API, not exposed to the front-end)
+// @Description	- **Intended consumer:** operators and scripts (internal API, not exposed to the front-end), for one-off
+// @Description	ingestions; the ingestion workers do the same work for the Control Module through the shared task list
 // @Description	- **Position in the workflow:** first step of a book's lifecycle; index a book only after this call returns 200
 // @Description
 // @Description	Downloads book `book_id` from Project Gutenberg, splits it into header and body and stores both in the
@@ -93,7 +94,7 @@ func (handler IngestionHandler) RegisterRoutes(router *http.ServeMux) {
 // @Failure		500		{object}	api.ErrorResponse	"internal_error: the datalake could not be written"
 // @Failure		503		{object}	api.ErrorResponse	"download_failed: Gutenberg failed transiently or the ingestion budget ran out"
 // @x-provider		"Ingestion Service"
-// @x-consumers	["Control Module"]
+// @x-consumers	["Operators and scripts"]
 // @x-audience		"internal"
 // @x-idempotent	true
 // @x-completion	"synchronous"
@@ -114,7 +115,7 @@ func (handler IngestionHandler) Ingest(writer http.ResponseWriter, request *http
 
 // @Summary		Check whether a book is in the datalake
 // @Description	- **Provider:** Ingestion Service
-// @Description	- **Intended consumer:** Control Module (internal API), as the readiness check before a book is indexed
+// @Description	- **Intended consumer:** operators and scripts (internal API), to check that a book is complete before indexing it
 // @Description
 // @Description	Answers 200 `available` only when both the header and the body of the book are completely written. Because files
 // @Description	are written atomically, a book whose ingestion is still running answers 404 until its POST /ingest/{book_id}
@@ -131,7 +132,7 @@ func (handler IngestionHandler) Ingest(writer http.ResponseWriter, request *http
 // @Failure		404		{object}	api.ErrorResponse	"book_not_found: the datalake holds no complete copy of the book"
 // @Failure		500		{object}	api.ErrorResponse	"internal_error: the datalake could not be reached"
 // @x-provider		"Ingestion Service"
-// @x-consumers	["Control Module"]
+// @x-consumers	["Operators and scripts"]
 // @x-audience		"internal"
 // @x-idempotent	true
 // @x-completion	"synchronous"
@@ -158,8 +159,8 @@ func (handler IngestionHandler) Status(writer http.ResponseWriter, request *http
 
 // @Summary		List the books in the datalake
 // @Description	- **Provider:** Ingestion Service
-// @Description	- **Intended consumer:** Control Module (internal API), to pick books not processed yet and to rebuild its work
-// @Description	queue after a restart
+// @Description	- **Intended consumer:** Control Module (internal API): its `-discover` mode submits every listed book to the
+// @Description	shared task list
 // @Description
 // @Description	Returns the IDs of the books whose header and body are both complete, in ascending order, and their count. Books
 // @Description	still being ingested are not listed until their POST /ingest/{book_id} has completed. The list is a snapshot taken

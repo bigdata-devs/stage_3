@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # End-to-end evidence of the Docker Compose deployment: it builds the four images,
-# starts MongoDB plus the three services, orchestrates real books from inside the
-# compose network, and proves the two properties of the stack — a killed service
-# container does not break the pipeline, and named volumes survive recreation.
+# starts MongoDB, Garage and the three services, submits real books to the shared
+# task list from inside the compose network, and proves the two properties of the
+# stack — work submitted while a worker is down waits and is done when it returns,
+# and named volumes survive recreation.
 set -euo pipefail
 
 fail() {
@@ -28,7 +29,7 @@ wait_ready() {
 }
 
 run_control() {
-  docker compose --profile tools run --rm control "$@"
+  docker compose --profile tools run --rm --build control "$@"
 }
 
 summary_field() {
@@ -46,7 +47,7 @@ wait_ready "http://localhost:7003/search/filters" "search"
 docker compose ps
 pass "mongo, ingestion, indexing and search are up and healthy"
 
-echo "== orchestration of two real books from inside the compose network =="
+echo "== two real books through the task list, submitted from inside the compose network =="
 run1="$(run_control -ids 1342,84 2>&1)" || { echo "$run1"; fail "control run failed"; }
 [ "$(summary_field "$run1" indexed)" = "2" ] || { echo "$run1"; fail "expected 2 indexed books"; }
 datalake_count="$(curl -fsS http://localhost:7001/ingest/list | grep -o '"count":[0-9]*' | cut -d: -f2)"
@@ -67,20 +68,16 @@ curl -fsS "http://localhost:7003/books/1342" >/dev/null || fail "GET /books/1342
 curl -fsS -o /dev/null http://localhost:7003/swagger/search/index.html || fail "swagger ui does not answer"
 pass "search API answers /search, /search/filters, /books/1342 and swagger"
 
-echo "== failure recovery: the ingestion container dies =="
+echo "== failure recovery: a book submitted while no ingestion worker is running =="
 docker compose stop ingestion >/dev/null
-down_run="$(docker compose --profile tools run --rm --no-deps control -ids 5 2>&1 || true)"
-if grep -q "ingestion service is not ready" <<<"$down_run"; then
-  pass "control refuses to claim books while ingestion is down (fail fast)"
-else
-  echo "$down_run"
-  fail "control did not detect the stopped ingestion service"
-fi
+down_log="$(mktemp)"
+docker compose --profile tools run --rm --build --no-deps control -ids 5 -wait-timeout 10m >"$down_log" 2>&1 &
+control_pid=$!
+sleep 5
 docker compose start ingestion >/dev/null
-wait_ready "http://localhost:7001/ingest/list" "ingestion (restarted)"
-run3="$(run_control -ids 5 2>&1)" || { echo "$run3"; fail "run after recovery failed"; }
-[ "$(summary_field "$run3" indexed)" = "1" ] || { echo "$run3"; fail "book 5 not indexed after recovery"; }
-pass "ingestion relaunched, book 5 indexed: the pipeline survived the outage"
+wait "$control_pid" || { cat "$down_log"; fail "control run across the outage failed"; }
+[ "$(summary_field "$(cat "$down_log")" indexed)" = "1" ] || { cat "$down_log"; fail "book 5 not indexed after recovery"; }
+pass "book 5 waited on the task list while ingestion was down and was indexed once it came back"
 
 echo "== named volumes survive container recreation =="
 docker compose down >/dev/null
@@ -94,7 +91,7 @@ indexed_count="$(curl -fsS http://localhost:7002/index/status | grep -o '"books_
 [ "$indexed_count" -ge 3 ] || fail "datamart lost books after recreation (count=$indexed_count)"
 run4="$(run_control -discover 2>&1)" || { echo "$run4"; fail "discover after recreation failed"; }
 [ "$(summary_field "$run4" skipped)" = "3" ] || { echo "$run4"; fail "expected 3 skipped books after recreation"; }
-pass "containers recreated, datalake and datamart intact, control state resumed"
+pass "containers recreated, datalake, datamart and task list intact"
 
 echo "== teardown =="
 docker compose --profile tools down -v >/dev/null

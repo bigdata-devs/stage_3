@@ -39,14 +39,6 @@ func parseRoles(setting string) (roleSet, error) {
 	return roles, nil
 }
 
-func (roles roleSet) has(candidate role) bool {
-	return slices.Contains(roles, candidate)
-}
-
-func (roles roleSet) needsDatamart() bool {
-	return roles.has(indexingRole) || roles.has(searchRole)
-}
-
 func (roles roleSet) String() string {
 	names := make([]string, 0, len(roles))
 	for _, assigned := range roles {

@@ -4,34 +4,40 @@ package main
 
 import (
 	"log/slog"
-	"net/http"
 
 	_ "boogle-engine/api/ingestion"
 	"boogle-engine/internal/api/ingestionapi"
 	"boogle-engine/internal/crawler"
 	"boogle-engine/internal/ingestion"
+	"boogle-engine/internal/mongodb"
+	"boogle-engine/internal/tasks"
 )
 
 // @title				Boogle Engine Ingestion API
 // @version			1.0.0
 // @description		Internal API of the ingestion role of a Boogle Engine worker. Provider: any worker started with the ingestion role.
-// @description		Intended consumer: the Control Module, which orchestrates ingestion, indexing and publication.
+// @description		Intended consumers: operators and scripts for one-off requests, and the Control Module for its -discover listing; the ingestion workers take their regular work from the shared task list.
 // @description		It is not part of the front-end contract.
 // @BasePath			/
 // @schemes			http
 // @tag.name			ingestion
-// @tag.description	Internal API. Provider: ingestion role. Consumer: Control Module.
-func mountIngestion(router *http.ServeMux, config workerConfig, _ datamartConnection) error {
+// @tag.description	Internal API. Provider: ingestion role. Consumers: operators, scripts, Control Module.
+func mountIngestion(parts *workerParts, config workerConfig, datamart datamartConnection) error {
 	opened, err := openBookLake(config)
 	if err != nil {
 		return err
 	}
-	handler, err := buildIngestionHandler(config, opened.lake)
+	client, err := datamart.mongo()
 	if err != nil {
 		return err
 	}
-	handler.RegisterRoutes(router)
-	mountSwagger(router, ingestionRole)
+	handler, runner, err := buildIngestion(config, opened.lake, client)
+	if err != nil {
+		return err
+	}
+	handler.RegisterRoutes(parts.router)
+	parts.runners = append(parts.runners, runner)
+	mountSwagger(parts.router, ingestionRole)
 	slog.Info("[INGESTION] role ready",
 		"datalake", opened.description,
 		"download_workers", config.ingestion.limits.MaxConcurrentDownloads,
@@ -41,12 +47,17 @@ func mountIngestion(router *http.ServeMux, config workerConfig, _ datamartConnec
 	return nil
 }
 
-func buildIngestionHandler(config workerConfig, lake ingestion.BookStore) (ingestionapi.IngestionHandler, error) {
-	client := crawler.NewGutenbergClient(config.ingestion.baseURL, config.ingestion.requestTimeout)
-	ports := ingestion.Ports{Fetcher: client, Store: lake}
-	service, err := ingestion.NewService(ports, config.ingestion.retry, config.ingestion.limits)
+func buildIngestion(config workerConfig, lake ingestion.BookStore, client mongodb.Client) (ingestionapi.IngestionHandler, tasks.Runner, error) {
+	fetcher := crawler.NewGutenbergClient(config.ingestion.baseURL, config.ingestion.requestTimeout)
+	service, err := ingestion.NewService(ingestion.Ports{Fetcher: fetcher, Store: lake}, config.ingestion.retry, config.ingestion.limits)
 	if err != nil {
-		return ingestionapi.IngestionHandler{}, err
+		return ingestionapi.IngestionHandler{}, tasks.Runner{}, err
 	}
-	return ingestionapi.NewIngestionHandler(service, service)
+	handler, err := ingestionapi.NewIngestionHandler(service, service)
+	if err != nil {
+		return ingestionapi.IngestionHandler{}, tasks.Runner{}, err
+	}
+	work := taskWork{kind: tasks.KindIngest, slots: config.ingestion.limits.MaxConcurrentDownloads, handle: service.IngestBook}
+	runner, err := newTaskRunner(config, client, work)
+	return handler, runner, err
 }
