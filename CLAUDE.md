@@ -443,15 +443,29 @@ is still open. Rules:
   git add internal/discovery internal/tasks
   git commit -m "feat: add lease-based task queue for ingestion claims"
   ```
-- Feature branches, PR into `main`. Per §7, **only the Integrador account merges to `main`.**
-  Exception: the Phase 0 bootstrap commits (coordination files, assignment copy, Stage 2 baseline
-  import) went straight to `main`, because there was nothing to branch from.
-- **Push at the end of every subtask.** The Integrador role passes between two people on two
-  different computers; work that is committed but not pushed does not exist for the next account.
+- **One branch per subtask, merged into `main` through a pull request** (`DECISIONS.md` #15):
+  - Start from an up-to-date `main` (`git switch main && git pull`) and create
+    `<type>/<short-topic>`, the type being the Conventional Commits one (`feat/shared-task-queue`,
+    `docs/branch-workflow`).
+  - Commit and push on that branch only. The subtask's closing commit includes `PLAN.md`, as §5.6
+    requires, and is the last commit of the branch.
+  - Open a PR into `main` whose description summarises the subtask and how it was verified. Per
+    §7, **only the Integrador account merges to `main`**, once the subtask is verified.
+  - Merge with **"Rebase and merge"** (or `git merge --ff-only` locally), **never squash**: the
+    branch's commits must reach `main` with their subjects unchanged, so the last commit of `main`
+    is still the subtask's closing commit and `PLAN.md`'s "Último commit" check keeps working.
+    Delete the branch after the merge.
+  - Never commit Integrador work directly to `main`. Exceptions, already in history: the Phase 0
+    bootstrap commits and every subtask up to `f4e2d57` (2026-11-14) went straight to `main`.
+- **Push the branch as you go and at the end of every subtask.** The Integrador role passes between
+  two people on two different computers; work that is committed but not pushed does not exist for
+  the next account. A `wip:` commit goes to the subtask's branch, never to `main`.
 - Non-Integrador commits may touch **only** these paths, never service code, deploy config or
   scripts: `results/<run_id>/` (new folders only) and `docs/cluster/inventory.md` (Laboratorio);
   `docs/requirements_matrix.md` (Auditoría); the "Inbox" section of `PLAN.md` (both). Always
-  `git pull` before editing `PLAN.md`, and touch nothing in it outside the Inbox.
+  `git pull` before editing `PLAN.md`, and touch nothing in it outside the Inbox. These additive
+  commits may go straight to `main`; the Integrador rebases the open subtask branch onto `main`
+  before merging it.
 
 ---
 
