@@ -374,6 +374,31 @@ que una entrada nueva de este fichero diga lo contrario.
   carpeta compartida: 20 de 20, reconstrucción leyendo del almacén, y los libros siguen tras
   recrear los contenedores.
 
+## #15 — Una rama y un PR por subtarea
+
+- **Fecha:** 2026-11-14. **Propuesta por:** Tomás, al darse cuenta de que todo iba a `main`.
+- **Hecho de partida:** `CLAUDE.md` §6 ya pedía ramas y PR, pero desde la Fase 0 las subtareas se
+  subieron directamente a `main` (hasta `f4e2d57`). No se reescribe esa historia: reescribir `main`
+  rompería las copias que el equipo ya tenga y no aporta nada.
+- **Decisión:**
+  1. Cada subtarea se hace en una rama `<tipo>/<tema>` creada desde `main` actualizado, y entra en
+     `main` por un PR con el resumen de la subtarea y cómo se comprobó.
+  2. Se fusiona con **"Rebase and merge"** (o `git merge --ff-only` en local), **nunca con
+     squash**, para que los commits lleguen a `main` con el mismo asunto. Así el protocolo de
+     relevo de `PLAN.md` sigue funcionando: el último commit de `main` es el cierre de la última
+     subtarea y lleva `PLAN.md`.
+  3. Los `wip:` del relevo van a la rama, nunca a `main`. Quien retoma busca ramas sin fusionar
+     (`git branch -r --no-merged origin/main`).
+  4. Solo fusiona el Integrador, una vez verificada la subtarea. Laboratorio y Auditoría siguen
+     pudiendo subir directamente a `main` sus commits que solo añaden (resultados, inventario,
+     matriz, Inbox).
+- **Por qué:** `main` queda siempre en un estado que funciona, que es lo que despliega
+  Laboratorio; cada subtarea queda en un PR que Auditoría puede revisar al final de cada fase; y
+  el historial de PRs sirve de evidencia para el informe y la defensa.
+- **Alternativa considerada:** fusionar con squash, que deja un commit por subtarea en `main`.
+  Descartada porque el asunto del commit fusionado sería el título del PR y no el que dice
+  `PLAN.md`, y el protocolo de relevo dejaría de detectar desajustes.
+
 ---
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)

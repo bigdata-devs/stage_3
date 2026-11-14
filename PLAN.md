@@ -23,7 +23,7 @@ despliegue en el laboratorio. El almacén compartido está hecho (`DECISIONS.md`
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: keep the datalake in a shared garage bucket with completion markers`
+**Último commit (asunto):** `docs: work on one branch and pull request per subtask`
 
 ---
 
@@ -42,28 +42,44 @@ El Integrador se turna entre Tomás y Javier, cada uno en su ordenador y con su 
 a la vez**. La cuenta que retoma no ha visto nada de las conversaciones anteriores: este fichero,
 `DECISIONS.md` y `git log` son lo único que tiene. Por eso:
 
+Cada subtarea se hace en su propia rama y entra en `main` por un PR fusionado con "Rebase and
+merge", nunca con squash (`CLAUDE.md` §6, `DECISIONS.md` #15). Así, este fichero en `main` describe
+siempre la última subtarea terminada, y una subtarea a medias vive solo en su rama.
+
 1. **Antes de escribir nada**, la cuenta que retoma ejecuta, en `stage_3/`:
    ```bash
+   git switch main
    git pull
    git status
    git log -3 --format="%h %ad %an %s" --date=short
    git log -1 --name-only --format=""
+   git branch -r --no-merged origin/main
    ```
-2. **Comprobación:** el asunto del último commit debe ser exactamente el de "Último commit
-   (asunto)" de arriba, **y** la lista de ficheros de ese último commit debe incluir `PLAN.md`, y
-   `git status` debe estar limpio.
-3. **Si todo cuadra:** actualizar "Integrador en este momento", leer `CLAUDE.md` y `CONTEXT.md`, y
+2. **Comprobación en `main`:** el asunto del último commit debe ser exactamente el de "Último
+   commit (asunto)" de arriba, **y** la lista de ficheros de ese último commit debe incluir
+   `PLAN.md`, y `git status` debe estar limpio. (Si después del commit de la subtarea hay commits
+   de Laboratorio o Auditoría que solo añaden `results/`, el inventario, la matriz o el Inbox,
+   comprobar el último commit que no sea de ellos.)
+3. **Ramas sin fusionar:** si el último comando lista una rama de subtarea, ahí hay trabajo a
+   medias o pendiente de fusionar. Cambiar a ella (`git switch <rama>`), leer su `PLAN.md` (su
+   "Tarea inmediata" dice hasta dónde llegó) y repetir la comprobación 2 en esa rama. Si su
+   último commit es `wip: ...`, se continúa desde ahí; si es el cierre de la subtarea, falta abrir
+   o fusionar su PR.
+4. **Si todo cuadra:** actualizar "Integrador en este momento", leer `CLAUDE.md` y `CONTEXT.md`, y
    continuar exactamente desde "Tarea inmediata".
-4. **Si algo no cuadra** (el último commit no incluye `PLAN.md`, el asunto no coincide, o hay cambios
-   sin commitear o sin subir en el otro ordenador): **parar, no asumir nada**, anotarlo en el Inbox
-   con la salida de los comandos, y preguntar a la persona saliente qué quedó a medias. Resolver la
-   discrepancia es la nueva "Tarea inmediata" hasta que este fichero vuelva a reflejar el repo.
-5. **Cada subtarea se cierra en un solo commit que incluye la actualización de este fichero**, con
-   "Último commit (asunto)" igual al asunto de ese commit, y se sube con `git push` en el momento.
-   Lo commiteado pero no subido no existe para el otro ordenador.
-6. Si se ve venir el fin del cupo, la cuenta saliente cierra la subtarea en curso (commit + push);
-   si no le da tiempo, commitea lo que tenga con asunto `wip: ...` y escribe en "Tarea inmediata"
-   exactamente hasta dónde llegó y qué ficheros quedaron a medias.
+5. **Si algo no cuadra** (el último commit no incluye `PLAN.md`, el asunto no coincide, hay cambios
+   sin commitear o sin subir en el otro ordenador, o hay más de una rama de subtarea abierta):
+   **parar, no asumir nada**, anotarlo en el Inbox con la salida de los comandos, y preguntar a la
+   persona saliente qué quedó a medias. Resolver la discrepancia es la nueva "Tarea inmediata"
+   hasta que este fichero vuelva a reflejar el repo.
+6. **Cada subtarea se cierra con un commit en su rama que incluye la actualización de este
+   fichero**, con "Último commit (asunto)" igual al asunto de ese commit. Se sube la rama, se abre
+   el PR y, verificada la subtarea, se fusiona con "Rebase and merge" y se borra la rama. Lo
+   commiteado pero no subido no existe para el otro ordenador.
+7. Si se ve venir el fin del cupo, la cuenta saliente cierra la subtarea en curso (commit, push y
+   PR); si no le da tiempo, commitea lo que tenga en la rama con asunto `wip: ...`, la sube, y
+   escribe en "Tarea inmediata" **de la rama** exactamente hasta dónde llegó y qué ficheros
+   quedaron a medias. Nunca un `wip:` en `main`.
 
 ---
 
@@ -299,6 +315,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     las rutas de búsqueda; `-node` en cada log.
 14. Almacén compartido de libros: Garage (S3), etiqueta `complete/<id>` con SHA-256 escrita la
     última; MinIO descartado por abandonado, GridFS y SeaweedFS descartados.
+15. Una rama y un PR por subtarea, fusionado con "Rebase and merge" (nunca squash); los `wip:` van
+    a la rama.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
