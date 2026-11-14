@@ -80,7 +80,7 @@ Every process is built from the same three kinds of package:
 | Driven adapter | `internal/mongodb` | Datamart: connection, schema and indexes, write path, rebuild and rebuild lease, readers and the search aggregation (implements the driven ports of `indexing` and `search`). |
 | Driven adapter | `internal/control/httpclient` | HTTP clients of the three service APIs (implement the service ports of `control`) and their wire types. |
 | Driven adapter | `internal/localstate` | The `flock`-protected control-state files (implements the progress ports of `control`). |
-| Composition root | `cmd/ingestion`, `cmd/indexing`, `cmd/search`, `cmd/control` | Configuration, wiring, HTTP server, graceful shutdown. |
+| Composition root | `cmd/worker`, `cmd/control` | Configuration, wiring, HTTP server, graceful shutdown. `cmd/worker` mounts the routes of the roles named by `-roles` (`ingestion`, `indexing`, `search`) on one server; routes of other roles answer `404`. |
 
 ### Ports and the adapters that implement them
 
@@ -151,11 +151,11 @@ Arrows show the direction of calls, labelled with the port used; every core also
 - **Core constructors reject missing ports.** `indexing.NewService` and `ingestion.NewService` return `ErrMissingPort`, `search.NewService` and `search.NewCatalogService` return `ErrMissingIndex` and `ErrMissingCatalogStore`, and the control constructors return `ErrMissingDependency`, so a wiring mistake fails at start-up.
 - **Wire and storage shapes live in adapters.** `internal/models` has no struct tags. The JSON response types are declared in the handler packages (`searchapi.SearchResponse`, `indexingapi.RebuildResponse`, ...), the stored BSON shape in `mongodb` (`bookDocument`), and the decoded answers of the internal APIs in `control/httpclient` (`IndexStatus`, `BookList`).
 - **Errors cross boundaries as core errors.** Adapters translate technology errors into the errors of `internal/models` or of the core they serve. For example, `mongodb.RebuildLocker` wraps the adapter-level `ErrRebuildLocked` into `indexing.ErrRebuildInProgress`, which `indexingapi` maps to `409`; the Gutenberg client classifies HTTP failures as `ErrTransient` or `ErrBookUnavailable`, which drive the retries in `ingestion.Service`.
-- **Each binary links only what it serves.** A service binary links `internal/api` and its own handler package; `cmd/control` links none, and no binary links `apitest` or `testing`.
+- **The worker serves only what its roles name.** `cmd/worker` links the three handler packages, so any worker can take any role by configuration, but it mounts only the routes of its assigned roles; `cmd/control` links no handler package, and no binary links `apitest` or `testing`.
 
 ### Wiring: the composition roots
 
-The roots are the only place where concrete adapters meet the core. The Search Service, from `cmd/search/main.go` and `cmd/search/catalog.go`:
+The roots are the only place where concrete adapters meet the core. `cmd/worker/main.go` reads the roles, opens the datamart only when the indexing or search role is assigned, and calls one mount function per role. The search role, from `cmd/worker/search.go`:
 
 ```go
 reader := mongodb.NewDatamartReader(client)
@@ -163,7 +163,7 @@ searchHandler, err := buildSearchHandler(mongodb.NewSearchIndex(reader)) // sear
 catalogHandler, err := buildCatalogHandler(reader)                       // search.NewCatalogService(store) → searchapi.NewCatalogHandler
 ```
 
-The Indexing Service, from `cmd/indexing/main.go`:
+The indexing role, from `cmd/worker/indexing.go`:
 
 ```go
 indexing.NewService(indexing.Ports{
@@ -174,7 +174,7 @@ indexing.NewService(indexing.Ports{
 })
 ```
 
-The Ingestion Service builds `ingestion.NewService(ingestion.Ports{Fetcher: client, Store: lake}, retry, limits)` with a `crawler.GutenbergClient` and a `datalake.Datalake`, and hands the service to `ingestionapi.NewIngestionHandler` as both its ingester and its datalake reader. `cmd/control` loads `localstate.Store`, builds the three `httpclient` clients, and passes them to the control use cases.
+The ingestion role (`cmd/worker/ingestion.go`) builds `ingestion.NewService(ingestion.Ports{Fetcher: client, Store: lake}, retry, limits)` with a `crawler.GutenbergClient` and a `datalake.Datalake`, and hands the service to `ingestionapi.NewIngestionHandler` as both its ingester and its datalake reader. `cmd/control` loads `localstate.Store`, builds the three `httpclient` clients, and passes them to the control use cases.
 
 ### Testing by layer
 

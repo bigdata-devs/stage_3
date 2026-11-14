@@ -6,6 +6,8 @@
 services:
   ingestion:
     command:
+      - "-roles"
+      - "ingestion"
       - "-addr"
       - ":7001"
       - "-datalake"

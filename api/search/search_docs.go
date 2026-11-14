@@ -3,7 +3,7 @@ package search
 
 import "github.com/swaggo/swag"
 
-const docTemplate = `{
+const docTemplatesearch = `{
     "schemes": {{ marshal .Schemes }},
     "swagger": "2.0",
     "info": {
@@ -329,20 +329,20 @@ const docTemplate = `{
     ]
 }`
 
-// SwaggerInfo holds exported Swagger Info so clients can modify it
-var SwaggerInfo = &swag.Spec{
+// SwaggerInfosearch holds exported Swagger Info so clients can modify it
+var SwaggerInfosearch = &swag.Spec{
 	Version:          "1.0.0",
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "Boogle Engine Search API",
-	Description:      "Front-end-facing API of the Boogle Engine Search Service: keyword search over\nProject Gutenberg books with optional author, language and publication-year filters.\nBrowsers may call every endpoint cross-origin (CORS) from the origins in the service's\nCORS_ALLOWED_ORIGIN setting: any origin (`*`) by default, or an explicit comma-separated list.\nCross-origin pages may use GET, HEAD and OPTIONS and send the Content-Type header; credentials\n(cookies, Authorization) are never allowed. Preflight OPTIONS requests are answered with 204,\nor 403 `origin_not_allowed` for an origin outside the list.",
-	InfoInstanceName: "swagger",
-	SwaggerTemplate:  docTemplate,
+	Description:      "Front-end-facing API of the search role of a Boogle Engine worker: keyword search over\nProject Gutenberg books with optional author, language and publication-year filters.\nBrowsers may call every endpoint cross-origin (CORS) from the origins in the worker's\nCORS_ALLOWED_ORIGIN setting: any origin (`*`) by default, or an explicit comma-separated list.\nCross-origin pages may use GET, HEAD and OPTIONS and send the Content-Type header; credentials\n(cookies, Authorization) are never allowed. Preflight OPTIONS requests are answered with 204,\nor 403 `origin_not_allowed` for an origin outside the list.",
+	InfoInstanceName: "search",
+	SwaggerTemplate:  docTemplatesearch,
 	LeftDelim:        "{{",
 	RightDelim:       "}}",
 }
 
 func init() {
-	swag.Register(SwaggerInfo.InstanceName(), SwaggerInfo)
+	swag.Register(SwaggerInfosearch.InstanceName(), SwaggerInfosearch)
 }

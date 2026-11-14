@@ -27,7 +27,7 @@ the full map with driving and driven ports is in
 
 | Path | Contents |
 |---|---|
-| `cmd/ingestion`, `cmd/indexing`, `cmd/search`, `cmd/control` | Composition roots: the four processes, which wire cores and adapters together |
+| `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
 | `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `control` (use cases and ports) and adapters `mongodb`, `localstate`, `crawler`, `datalake`, `api/*` |
 | `cmd/corpus`, `corpus/` | Corpus tool and the fixed list of books with their checksums ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
@@ -46,20 +46,24 @@ the full map with driving and driven ports is in
 
 ## Build
 
-A single multi-stage Dockerfile builds any of the four images:
+A single multi-stage Dockerfile builds both images: `boogle-engine/worker` (the ingestion,
+indexing and search services are this one image started with different roles) and
+`boogle-engine/control`.
 
 ```bash
-docker compose up -d --build     # builds ingestion, indexing, search and control images
+docker compose up -d --build     # builds the worker and control images
 ```
 
 Native binaries, to run the services outside Docker:
 
 ```bash
-go build -o bin/ingestion ./cmd/ingestion
-go build -o bin/indexing   ./cmd/indexing
-go build -o bin/search     ./cmd/search
-go build -o bin/control    ./cmd/control
+go build -o bin/worker  ./cmd/worker
+go build -o bin/control ./cmd/control
 ```
+
+`bin/worker -roles ingestion -addr :7001` runs the Ingestion Service; `-roles indexing` and
+`-roles search` run the other two, and `-roles ingestion,indexing,search` (the default) runs
+all three in one process.
 
 ## Running everything on one machine
 
@@ -79,7 +83,8 @@ docker compose --profile tools down -v              # stop and delete every data
 
 nginx is the front door of the Search API and publishes it on `SEARCH_PORT` (7003 by default),
 whatever the number of search replicas. The Ingestion and Indexing APIs publish on 7001 and
-7002. Each service also serves its Swagger UI at `/swagger/index.html`.
+7002. Each role also serves its Swagger UI at `/swagger/<role>/index.html` (for example
+`http://localhost:7003/swagger/search/index.html`).
 
 ## Configuration
 
@@ -99,14 +104,16 @@ Copy `.env.example` to `.env` to change any of these; the defaults are shown her
 
 ### Service flags
 
-Every service reads its listen address and paths from flags; run any binary with `-h` for the
-full list.
+Every process reads its listen address and paths from flags; run any binary with `-h` for the
+full list. A worker accepts every flag whatever its roles; a flag of a role it does not run has
+no effect.
 
-| Service | Main flags |
+| Applies to | Main flags |
 |---|---|
-| Ingestion | `-addr` (`:7001`), `-datalake`, `-workers` (concurrent downloads, default 8), `-ingest-timeout` |
-| Indexing | `-addr` (`:7002`), `-datalake`, `-rebuild-timeout` (default 10m), `-max-concurrent-updates` |
-| Search | `-addr` (`:7003`); database and CORS come from the environment |
+| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line, default the host name), `-addr` (default `:7000`), `-datalake`, `-batch-size`, `-pprof` |
+| Ingestion role | `-workers` (concurrent downloads, default 8), `-ingest-timeout`, `-base-url`, `-attempts`, `-backoff` |
+| Indexing role | `-rebuild-timeout` (default 10m), `-max-concurrent-updates` |
+| Search role | none; database and CORS come from the environment |
 | Control | `-ingestion-url`, `-indexing-url`, `-search-url`, `-state-dir`, `-workers` (default 4), `-ids`/`-from`/`-to`/`-discover`, `-retry-failed`, `-verify` |
 
 ### Replicas and threads

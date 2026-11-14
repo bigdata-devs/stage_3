@@ -12,10 +12,10 @@
   The CSV keeps the real elapsed time of every sample, so gaps introduced by slow docker calls do
   not distort the CPU calculation. Run it in a second terminal while k6 runs the benchmark; the
   process is found by name (the newest matching process), which works for a binary built with
-  `go build -o bin/indexing.exe ./cmd/indexing`.
+  `go build -o bin/worker.exe ./cmd/worker`.
 
 .PARAMETER ProcessName
-  Base name of the process to sample, without .exe. Default: indexing.
+  Base name of the process to sample, without .exe. Default: worker.
 
 .PARAMETER ProcessId
   Sample this exact process ID instead of searching by name.
@@ -39,7 +39,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ProcessName = 'indexing',
+    [string]$ProcessName = 'worker',
     [int]$ProcessId = 0,
     [int]$IntervalMs = 1000,
     [int]$DurationS = 0,

@@ -33,8 +33,8 @@ $benchBin = Join-Path $env:TEMP "ingestion_benchmark_$stamp.exe"
 $ingBin   = Join-Path $env:TEMP "ingestion_svc_$stamp.exe"
 go build -o $benchBin ./test/load/ingestion_benchmark.go
 if ($LASTEXITCODE -ne 0) { throw 'failed to build ingestion_benchmark.go' }
-go build -o $ingBin ./cmd/ingestion
-if ($LASTEXITCODE -ne 0) { throw 'failed to build cmd/ingestion' }
+go build -o $ingBin ./cmd/worker
+if ($LASTEXITCODE -ne 0) { throw 'failed to build cmd/worker' }
 Write-Host 'PASS: binaries built'
 
 $booksArg = $bookIds -join ','
@@ -49,7 +49,7 @@ foreach ($w in $workersValues) {
 
     $svcLog  = Join-Path $OutDir "ingestion_w${w}_$stamp.log"
     $svc = Start-Process -FilePath $ingBin `
-        -ArgumentList '-addr', ":$Port", '-datalake', $datalake, '-workers', "$w" `
+        -ArgumentList '-roles', 'ingestion', '-addr', ":$Port", '-datalake', $datalake, '-workers', "$w" `
         -PassThru -RedirectStandardOutput $svcLog -RedirectStandardError "$svcLog.err"
     Write-Host "service PID $($svc.Id), log $svcLog"
 

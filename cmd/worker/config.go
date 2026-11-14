@@ -1,0 +1,95 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"time"
+
+	"boogle-engine/internal/crawler"
+	"boogle-engine/internal/datalake"
+	"boogle-engine/internal/ingestion"
+)
+
+const (
+	defaultAddress              = ":7000"
+	defaultRoles                = "ingestion,indexing,search"
+	defaultDownloadWorkers      = 8
+	defaultIngestTimeout        = 2 * time.Minute
+	defaultRebuildTimeout       = 10 * time.Minute
+	defaultMaxConcurrentUpdates = 8
+)
+
+type workerConfig struct {
+	address      string
+	node         string
+	rawRoles     string
+	roles        roleSet
+	datalakeDir  string
+	batchSize    int
+	pprofAddress string
+	ingestion    ingestionConfig
+	indexing     indexingConfig
+}
+
+type ingestionConfig struct {
+	baseURL        string
+	requestTimeout time.Duration
+	retry          ingestion.RetryPolicy
+	limits         ingestion.Limits
+}
+
+type indexingConfig struct {
+	rebuildTimeout       time.Duration
+	maxConcurrentUpdates int
+}
+
+func parseConfig(arguments []string) (workerConfig, error) {
+	flags := flag.NewFlagSet("worker", flag.ContinueOnError)
+	config := &workerConfig{}
+	registerWorkerFlags(flags, config)
+	registerIngestionFlags(flags, &config.ingestion)
+	registerIndexingFlags(flags, &config.indexing)
+	if err := flags.Parse(arguments); err != nil {
+		return workerConfig{}, err
+	}
+	roles, err := parseRoles(config.rawRoles)
+	if err != nil {
+		return workerConfig{}, fmt.Errorf("-roles: %w", err)
+	}
+	config.roles = roles
+	return *config, nil
+}
+
+func registerWorkerFlags(flags *flag.FlagSet, config *workerConfig) {
+	flags.StringVar(&config.rawRoles, "roles", defaultRoles, "comma-separated roles this worker serves: ingestion, indexing, search")
+	flags.StringVar(&config.node, "node", hostname(), "node identity written on every log line")
+	flags.StringVar(&config.address, "addr", defaultAddress, "host:port the HTTP server listens on")
+	flags.StringVar(&config.datalakeDir, "datalake", "datalake", "root folder of the datalake")
+	flags.IntVar(&config.batchSize, "batch-size", datalake.DefaultBatchSize, "book IDs per batch folder")
+	flags.StringVar(&config.pprofAddress, "pprof", "", "host:port the net/http/pprof profiles are served on (empty disables profiling)")
+}
+
+func registerIngestionFlags(flags *flag.FlagSet, config *ingestionConfig) {
+	flags.StringVar(&config.baseURL, "base-url", crawler.DefaultBaseURL, "ingestion: base URL of the Gutenberg mirror")
+	flags.DurationVar(&config.requestTimeout, "timeout", crawler.DefaultRequestTimeout, "ingestion: time limit of one download attempt")
+	flags.IntVar(&config.retry.MaxAttempts, "attempts", 3, "ingestion: download attempts per book on transient errors")
+	flags.DurationVar(&config.retry.InitialBackoff, "backoff", time.Second, "ingestion: wait before the first retry (doubles each time)")
+	flags.IntVar(&config.limits.MaxConcurrentDownloads, "workers", defaultDownloadWorkers, "ingestion: books downloaded at the same time")
+	flags.DurationVar(&config.limits.Timeout, "ingest-timeout", defaultIngestTimeout,
+		"ingestion: budget of one ingestion, queueing and retries included; keep it above attempts x timeout plus backoffs")
+}
+
+func registerIndexingFlags(flags *flag.FlagSet, config *indexingConfig) {
+	flags.DurationVar(&config.rebuildTimeout, "rebuild-timeout", defaultRebuildTimeout, "indexing: maximum duration of one full rebuild")
+	flags.IntVar(&config.maxConcurrentUpdates, "max-concurrent-updates", defaultMaxConcurrentUpdates,
+		"indexing: maximum number of POST /index/update requests indexed at the same time")
+}
+
+func hostname() string {
+	name, err := os.Hostname()
+	if err != nil || name == "" {
+		return "unknown"
+	}
+	return name
+}

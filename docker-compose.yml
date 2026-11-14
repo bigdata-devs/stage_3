@@ -1,5 +1,7 @@
 # Local deployment of the whole Boogle Engine: MongoDB plus the three services
 # (long-running) and the Control Module (on demand, behind the "tools" profile).
+# The three services are one image, boogle-engine/worker, each container started
+# with a different -roles value (DECISIONS.md #13).
 # Containers carry code only; every dataset lives in a named volume, so a
 # recreated container never loses the datalake, the control state or the datamart.
 # The Search Service runs as one or more stateless replicas behind nginx, which
@@ -32,12 +34,12 @@ services:
     build:
       context: .
       args:
-        SERVICE: ingestion
-    image: boogle-engine/ingestion:latest
+        SERVICE: worker
+    image: boogle-engine/worker:latest
     restart: unless-stopped
     ports:
       - "${INGESTION_PORT:-7001}:7001"
-    command: ["-addr", ":7001", "-datalake", "/data/datalake"]
+    command: ["-roles", "ingestion", "-addr", ":7001", "-datalake", "/data/datalake"]
     volumes:
       - datalake:/data/datalake
     healthcheck:
@@ -57,12 +59,12 @@ services:
     build:
       context: .
       args:
-        SERVICE: indexing
-    image: boogle-engine/indexing:latest
+        SERVICE: worker
+    image: boogle-engine/worker:latest
     restart: unless-stopped
     ports:
       - "${INDEXING_PORT:-7002}:7002"
-    command: ["-addr", ":7002", "-datalake", "/data/datalake"]
+    command: ["-roles", "indexing", "-addr", ":7002", "-datalake", "/data/datalake"]
     environment:
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
@@ -88,8 +90,8 @@ services:
     build:
       context: .
       args:
-        SERVICE: search
-    image: boogle-engine/search:latest
+        SERVICE: worker
+    image: boogle-engine/worker:latest
     restart: unless-stopped
     # No host port: every replica listens on 7003 inside the compose network and nginx balances
     # across them. SEARCH_REPLICAS (default 1) sets the count; --scale search=N overrides it.
@@ -97,7 +99,7 @@ services:
       - "7003"
     deploy:
       replicas: ${SEARCH_REPLICAS:-1}
-    command: ["-addr", ":7003"]
+    command: ["-roles", "search", "-addr", ":7003"]
     environment:
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"

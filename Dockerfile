@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 # One Dockerfile builds every deployable process: the SERVICE build argument names a
-# directory under cmd/ (ingestion, indexing, search, control).
+# directory under cmd/ (worker, the default, or control). Every application role
+# (ingestion, indexing, search) runs from the worker image, chosen with -roles.
 
 FROM golang:1.25-alpine AS builder
-ARG SERVICE
+ARG SERVICE=worker
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

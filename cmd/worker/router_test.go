@@ -112,15 +112,11 @@ func TestSearchRouteReportsAnIndexFailureAsInternalError(t *testing.T) {
 
 func newTestRouter(t *testing.T, index search.Index) http.Handler {
 	t.Helper()
-	searchHandler, err := buildSearchHandler(index)
+	router, err := newSearchRouter(index, emptyCatalog{})
 	if err != nil {
-		t.Fatalf("buildSearchHandler: %v", err)
+		t.Fatalf("newSearchRouter: %v", err)
 	}
-	catalogHandler, err := buildCatalogHandler(emptyCatalog{})
-	if err != nil {
-		t.Fatalf("buildCatalogHandler: %v", err)
-	}
-	return newRouter(searchHandler, catalogHandler)
+	return router
 }
 
 func trimNewline(body string) string {

@@ -1,0 +1,141 @@
+package main
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"testing"
+	"time"
+)
+
+func TestParseRoles(t *testing.T) {
+	cases := []struct {
+		setting string
+		want    roleSet
+		wantErr bool
+	}{
+		{setting: "ingestion,indexing,search", want: roleSet{ingestionRole, indexingRole, searchRole}},
+		{setting: " Search , INGESTION ", want: roleSet{searchRole, ingestionRole}},
+		{setting: "indexing,indexing", want: roleSet{indexingRole}},
+		{setting: "", wantErr: true},
+		{setting: " , ", wantErr: true},
+		{setting: "crawler", wantErr: true},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.setting, func(t *testing.T) {
+			got, err := parseRoles(testCase.setting)
+			if testCase.wantErr {
+				if err == nil {
+					t.Fatalf("parseRoles(%q) = %v, want an error", testCase.setting, got)
+				}
+				return
+			}
+			if err != nil || !slices.Equal(got, testCase.want) {
+				t.Fatalf("parseRoles(%q) = %v, %v; want %v", testCase.setting, got, err, testCase.want)
+			}
+		})
+	}
+}
+
+func TestWorkerServesOnlyTheRoutesOfItsRoles(t *testing.T) {
+	router := mountedWorker(t, "-roles", "ingestion")
+
+	assertStatus(t, router, "/ingest/list", "", http.StatusOK)
+	assertStatus(t, router, "/swagger/ingestion/doc.json", "", http.StatusOK)
+	assertStatus(t, router, "/index/status", "", http.StatusNotFound)
+	assertStatus(t, router, "/search?q=whale", "", http.StatusNotFound)
+	assertStatus(t, router, "/swagger/search/doc.json", "", http.StatusNotFound)
+}
+
+func TestWorkerWithEveryRoleServesEveryRoute(t *testing.T) {
+	datamartTestStart(t)
+	router := mountedWorker(t)
+
+	for _, target := range []string{
+		"/ingest/list", "/index/status", "/search/filters", "/search?q=whale",
+		"/swagger/ingestion/doc.json", "/swagger/indexing/doc.json", "/swagger/search/doc.json",
+	} {
+		assertStatus(t, router, target, "", http.StatusOK)
+	}
+}
+
+func TestOnlyTheSearchRoutesAnswerCrossOriginBrowsers(t *testing.T) {
+	datamartTestStart(t)
+	t.Setenv(corsEnvironmentVariable, "https://boogle.example.com")
+	router := mountedWorker(t)
+
+	if origin := assertStatus(t, router, "/search/filters", "https://boogle.example.com", http.StatusOK); origin == "" {
+		t.Error("GET /search/filters carries no Access-Control-Allow-Origin for an allowed origin")
+	}
+	if origin := assertStatus(t, router, "/index/status", "https://boogle.example.com", http.StatusOK); origin != "" {
+		t.Errorf("internal GET /index/status answers cross-origin browsers with %q", origin)
+	}
+}
+
+func TestRolesThatNeedTheDatamartFailWithoutIt(t *testing.T) {
+	for _, assigned := range []string{"indexing", "search"} {
+		t.Run(assigned, func(t *testing.T) {
+			config, err := parseConfig([]string{"-roles", assigned, "-datalake", t.TempDir()})
+			if err != nil {
+				t.Fatalf("parseConfig: %v", err)
+			}
+			err = mountRoles(http.NewServeMux(), config, datamartConnection{})
+			if !errors.Is(err, errNoDatamart) {
+				t.Fatalf("mountRoles without a datamart = %v, want errNoDatamart", err)
+			}
+		})
+	}
+}
+
+func TestWriteTimeoutCoversTheLongestRole(t *testing.T) {
+	cases := []struct {
+		roles string
+		want  time.Duration
+	}{
+		{roles: "search", want: searchWriteTimeout},
+		{roles: "ingestion,search", want: defaultIngestTimeout + responseMargin},
+		{roles: "search,indexing", want: defaultRebuildTimeout + responseMargin},
+	}
+	for _, testCase := range cases {
+		config, err := parseConfig([]string{"-roles", testCase.roles})
+		if err != nil {
+			t.Fatalf("parseConfig: %v", err)
+		}
+		if got := writeTimeout(config); got != testCase.want {
+			t.Errorf("writeTimeout(%s) = %s, want %s", testCase.roles, got, testCase.want)
+		}
+	}
+}
+
+func mountedWorker(t *testing.T, arguments ...string) *http.ServeMux {
+	t.Helper()
+	config, err := parseConfig(append(arguments, "-datalake", t.TempDir()))
+	if err != nil {
+		t.Fatalf("parseConfig: %v", err)
+	}
+	datamart, err := openDatamartFor(config.roles)
+	if err != nil {
+		t.Fatalf("open datamart: %v", err)
+	}
+	t.Cleanup(datamart.close)
+	router := http.NewServeMux()
+	if err := mountRoles(router, config, datamart); err != nil {
+		t.Fatalf("mountRoles: %v", err)
+	}
+	return router
+}
+
+func assertStatus(t *testing.T, router http.Handler, target string, origin string, want int) string {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, target, nil)
+	if origin != "" {
+		request.Header.Set("Origin", origin)
+	}
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != want {
+		t.Errorf("GET %s = %d, want %d; body: %s", target, recorder.Code, want, recorder.Body.String())
+	}
+	return recorder.Header().Get("Access-Control-Allow-Origin")
+}

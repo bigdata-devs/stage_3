@@ -103,12 +103,12 @@ type SearchRequest struct {
 
 The indexing use case is `indexing.Service` (`internal/indexing/service.go`). It owns everything that is not MongoDB-specific: reading a book through the `BookSource` port, extracting metadata and terms with `internal/indexer`, claiming the rebuild lease, recording the updates that arrive during a rebuild and replaying them after the swap, and reporting statistics. The datamart only stores what the service hands it.
 
-### Wiring — `cmd/indexing/main.go`
+### Wiring — `cmd/worker/indexing.go`
 
-The composition root is the source of truth. The datamart touches three places:
+The composition root is the source of truth. One worker binary serves the ingestion, indexing and search roles (`-roles`, `DECISIONS.md` #13), and the datamart touches three places:
 
-- **`run`** calls `connectDatamart()` before building any handler, so a datamart that cannot be reached fails the start-up instead of accepting updates it cannot store.
-- **`connectDatamart`** opens the pool from `MONGO_URI` / `MONGO_DATABASE` and calls `Client.EnsureIndexes` once at start-up (idempotent); `closeDatamart` releases the pool on shutdown.
+- **`run`** (`cmd/worker/main.go`) calls `openDatamartFor(roles)` before mounting any role. A worker with the indexing or search role connects, so a datamart that cannot be reached fails the start-up instead of accepting updates it cannot store; a worker with only the ingestion role opens no connection at all.
+- **`connectDatamart`** (`cmd/worker/datamart.go`) opens the pool from `MONGO_URI` / `MONGO_DATABASE` and calls `Client.EnsureIndexes` once at start-up (idempotent); the connection is closed on shutdown. Both roles share this one pool when they run in the same worker.
 - **`buildIndexingHandler`** opens the datalake, builds the core with its four ports and hands it to `indexingapi.NewIndexingHandler(service, config.rebuildTimeout, config.maxConcurrentUpdates)`, whose constructor validates the cap and owns the slot queue that bounds `POST /index/update`:
 
 ```go
@@ -122,13 +122,13 @@ func newIndexingService(lake datalake.Datalake, client mongodb.Client) (*indexin
 }
 ```
 
-Flags: `-max-concurrent-updates` (default `8`) caps simultaneous `POST /index/update` requests; `-pprof` exposes `/debug/pprof/` on a separate port (empty disables it); `-rebuild-timeout` bounds both `POST /index/rebuild` and the HTTP write deadline. `-datalake` and `-batch-size` keep their Stage 1 meaning. The rebuild reads the datalake sequentially through `NextBook`, so there is no `-workers` flag.
+Flags: `-max-concurrent-updates` (default `8`) caps simultaneous `POST /index/update` requests; `-pprof` exposes `/debug/pprof/` on a separate port (empty disables it); `-rebuild-timeout` bounds `POST /index/rebuild` and, with a margin, the HTTP write deadline (the worker takes the longest deadline among its roles). `-datalake` and `-batch-size` keep their Stage 1 meaning. The rebuild reads the datalake sequentially through `NextBook`, so there is no `-workers` flag.
 
 Notes:
 
 - **Updates during a rebuild:** since Stage 3 the datamart itself keeps them: `IndexBook` writes into the `building` version as well, and the rebuild lists the datalake only after `building` is set (the core's `NextBook` lists on its first call), so a book is either in the listing or written by its own update. This holds across replicas. The core still records updates that arrive during a rebuild in the rebuilding process and replays them after the swap (record-before-write, Stage 2); the replay is now redundant but harmless, because `IndexBook` is idempotent, and goes away with the shared task list (`DECISIONS.md` H8).
 - **Restart semantics:** the datamart persists, so after a service restart the books are still searchable. `POST /index/rebuild` remains necessary after tokenizer or metadata-parser changes (and the Control Module may still call it after start-up; it is idempotent).
-- **Tests:** `internal/indexing/service_test.go` exercises the rebuild lease, replay and statistics with in-memory fakes of the four ports; `cmd/indexing/indexing_service_test.go` runs the wired service against a live datamart and skips when none is reachable.
+- **Tests:** `internal/indexing/service_test.go` exercises the rebuild lease, replay and statistics with in-memory fakes of the four ports; `cmd/worker/indexing_service_test.go` runs the wired service against a live datamart and skips when none is reachable.
 
 ## Search Service — use case in `internal/search`, query in `internal/mongodb`
 
@@ -144,25 +144,22 @@ The search use case is `search.Service` (`internal/search`). It trims and valida
 | `Filters.Year` (1…9999 or 0) | `Year` | Exact match; 0 means no filter. |
 | `Offset`, `Limit` (1…100) | `Offset`, `Limit` | Passed through; the reader re-validates defensively. |
 
-### Wiring — `cmd/search/main.go`
+### Wiring — `cmd/worker/search.go`
 
-`run` connects to the datamart with its own `connectDatamart` / `closeDatamart` pair, equivalent to the Indexing Service's (its log lines carry no bracketed prefix), then shares one `DatamartReader` between the search and catalog use cases:
+`mountSearch` takes the worker's datamart connection (the same one the indexing role uses, `cmd/worker/datamart.go`) and shares one `DatamartReader` between the search and catalog use cases:
 
 ```go
 reader := mongodb.NewDatamartReader(client)
-searchHandler, err := buildSearchHandler(mongodb.NewSearchIndex(reader))
+searchRoutes, err := newSearchRouter(mongodb.NewSearchIndex(reader), reader)
 if err != nil {
 	return err
 }
-catalogHandler, err := buildCatalogHandler(reader)
-if err != nil {
-	return err
-}
+mountPublicSearch(router, cors.Wrap(searchRoutes))
 ```
 
-`buildSearchHandler` wraps the index in `search.NewService` and hands it to `searchapi.NewSearchHandler`; `buildCatalogHandler` (`cmd/search/catalog.go`) does the same with `search.NewCatalogService` and `searchapi.NewCatalogHandler`. The CORS policy of `searchapi` wraps the router.
+`newSearchRouter` calls `buildSearchHandler`, which wraps the index in `search.NewService` and hands it to `searchapi.NewSearchHandler`, and `buildCatalogHandler`, which does the same with `search.NewCatalogService` and `searchapi.NewCatalogHandler`. The CORS policy of `searchapi` wraps only these public routes (`/search`, `/search/…`, `/books/…`), never the internal ingestion and indexing routes of the same worker.
 
-Tests: `SearchIndex` depends on the unexported one-method `booksSearcher` interface (satisfied by `DatamartReader`), so `search_index_test.go` unit-tests the mapping without a server; `cmd/search/search_integration_test.go` exercises the wired service against a live datamart and skips when none is reachable. The handler tests use `StubIndex` from `internal/api/searchapi/stub_index_test.go`, an in-memory `search.Index` that exists only in test builds and cannot be compiled into a service binary.
+Tests: `SearchIndex` depends on the unexported one-method `booksSearcher` interface (satisfied by `DatamartReader`), so `search_index_test.go` unit-tests the mapping without a server; `cmd/worker/search_integration_test.go` exercises the wired service against a live datamart and skips when none is reachable. The handler tests use `StubIndex` from `internal/api/searchapi/stub_index_test.go`, an in-memory `search.Index` that exists only in test builds and cannot be compiled into a service binary.
 
 ## History
 

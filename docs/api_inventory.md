@@ -7,11 +7,16 @@ endpoints (health/status, Swagger UI, pprof) and the CORS policy of the front-fa
 API. The Control Module is a CLI, not an HTTP service: it appears below only as a
 consumer.
 
+The three services are three roles of one binary, `cmd/worker` (`DECISIONS.md` #13): a
+worker serves the routes of the roles named by its `-roles` flag and answers `404` to the
+routes of any other role. The default deployment starts one worker per role on the ports
+above; a worker with several roles serves all their routes on its single `-addr` port.
+
 The machine-readable contracts live next to the code:
 `api/ingestion/`, `api/indexing/` and `api/search/` each hold a generated
-`swagger.json` / `swagger.yaml` / `docs.go` (regenerate with
-`go generate ./cmd/<service>`), and every service serves its Swagger UI at
-`GET /swagger/`. Error bodies always share the same envelope:
+`<role>_swagger.json` / `<role>_swagger.yaml` / `<role>_docs.go` (regenerate all three with
+`go generate ./cmd/worker`), and a worker serves the Swagger UI of each of its roles at
+`GET /swagger/<role>/`. Error bodies always share the same envelope:
 `{"error": "<code>", "message": "<human text>"}`.
 
 ## Audience taxonomy
@@ -35,8 +40,8 @@ The machine-readable contracts live next to the code:
 | `GET` | `/search` | Search `:7003` | Front-end (via nginx), API validation, k6 benchmark, e2e scripts | front-end | Keyword search with AND semantics, author/language/year filters and pagination, ranked by term frequency. |
 | `GET` | `/books/{book_id}` | Search `:7003` | Front-end (book detail view), Control Module (`-verify`) | front-end | Metadata of one published book (`404` if unknown or not yet published). |
 | `GET` | `/search/filters` | Search `:7003` | Front-end (search form), Docker healthchecks (search + nginx) | front-end, operational | Distinct language codes and publication years of the published books; readiness probe of the service. |
-| `GET` | `/swagger/` | All three services | Developers | operational | Swagger UI; spec served from `/swagger/doc.json`. |
-| `GET` | `/debug/pprof/*` | Indexing (separate `-pprof` port, disabled by default) | Developers | operational | Go runtime profiling endpoints (`net/http/pprof`). |
+| `GET` | `/swagger/<role>/` | Every worker, once per assigned role | Developers | operational | Swagger UI of that role; spec served from `/swagger/<role>/doc.json`. |
+| `GET` | `/debug/pprof/*` | Any worker (separate `-pprof` port, disabled by default) | Developers | operational | Go runtime profiling endpoints (`net/http/pprof`). |
 
 All routes are registered with Go 1.22 method patterns (`"GET /path"`), so a request
 with the wrong method on a known path answers `405 Method Not Allowed` instead of
@@ -185,15 +190,17 @@ $ curl "http://localhost:7003/search?q=adventure&limit=1"
 | `GET /ingest/list` | Ingestion `:7001` | Service readiness (Compose healthcheck: `wget http://127.0.0.1:7001/ingest/list`). |
 | `GET /index/status` | Indexing `:7002` | Service readiness (Compose healthcheck: `wget http://127.0.0.1:7002/index/status`). |
 | `GET /search/filters` | Search `:7003` | Service readiness (Compose healthchecks of `search` and `nginx`). |
-| `GET /swagger/` + `/swagger/doc.json` | All three services | Swagger UI and generated OpenAPI document (source specs in `api/<service>/`). |
-| `GET /debug/pprof/*` | Indexing, separate port (`-pprof`, e.g. `:7012`; empty disables it) | CPU/heap/goroutine profiles; deliberately bound to its own listener so profiling never shares the API's timeouts. |
+| `GET /swagger/<role>/` + `/swagger/<role>/doc.json` | Every worker, per assigned role | Swagger UI and generated OpenAPI document (source specs in `api/<role>/`). |
+| `GET /debug/pprof/*` | Any worker, separate port (`-pprof`, e.g. `:7012`; empty disables it) | CPU/heap/goroutine profiles; deliberately bound to its own listener so profiling never shares the API's timeouts. |
 | `POST /index/rebuild` | Indexing `:7002` | Administrative rebuild of the whole index (see above). |
 | `mongosh ping` | MongoDB `:27017` | Compose healthcheck of the datamart (`db.adminCommand('ping').ok`). |
 
 ## CORS statement (Search Service, spec §3.3)
 
 Only the Search Service answers browser cross-origin requests; the internal Ingestion
-and Indexing APIs are never exposed to pages.
+and Indexing APIs are never exposed to pages. The policy wraps only the search routes
+(`/search`, `/search/…`, `/books/…`), so it holds even on a worker that also runs the
+ingestion or indexing role.
 
 - **Configuration:** environment variable `CORS_ALLOWED_ORIGIN` — `*` (default; unset or
   blank also falls back to `*`) or a comma-separated list of origins such as

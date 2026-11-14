@@ -155,7 +155,7 @@ que una entrada nueva de este fichero diga lo contrario.
      dependencia que el clúster conserva (enunciado §2.3).
   3. **Los crawlers descargan igual que siempre** (HTTP, separar portada y texto, guardar en el
      almacén compartido); solo cambia la dirección, con la opción `-base-url` que ya tiene
-     `cmd/ingestion`. Sin cambios de código.
+     `cmd/ingestion` (hoy el rol de ingesta de `cmd/worker`, #13). Sin cambios de código.
   4. **Comparación A vs B:** siempre desde la copia local.
   5. **Ingesta real:** unas pocas ejecuciones aparte contra gutenberg.org con el montón de
      actualización, etiquetadas "fuente real", para informar del tiempo real de descarga.
@@ -289,6 +289,46 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Pendiente, sin cambiar ahora:** el núcleo sigue guardando en memoria los libros que llegan
   durante una reconstrucción y los reindexa al final (Stage 2). Ya no hace falta, pero es
   inofensivo (reindexar es idempotente); se quita con la lista de tareas compartida (H8).
+
+## #13 — Un solo programa trabajador; el oficio se elige con `-roles`
+
+- **Fecha:** 2026-11-14. **Aprobada por:** Tomás. Cumple el enunciado §2.2 (trabajadores
+  intercambiables, cambio de oficio por configuración y sin tocar código).
+- **Decisión:**
+  1. **Un binario, `cmd/worker`,** sustituye a `cmd/ingestion`, `cmd/indexing` y `cmd/search`, que
+     se borran. Lleva dentro los tres oficios y arranca solo los que dice
+     `-roles ingestion,indexing,search` (por defecto, los tres). Cambiar de oficio es reiniciar el
+     mismo programa, o la misma imagen de Docker (`boogle-engine/worker`), con otro `-roles`.
+  2. **Un servidor por trabajador** en `-addr` (por defecto `:7000`). Las rutas de un oficio que no
+     tiene asignado responden `404`, igual que una ruta inexistente.
+  3. **MongoDB solo si hace falta:** el trabajador se conecta al datamart si tiene el oficio de
+     indexar o de buscar; uno que solo ingesta no abre conexión.
+  4. **CORS solo en las rutas públicas de búsqueda** (`/search`, `/search/…`, `/books/…`): un
+     trabajador con los tres oficios no abre a los navegadores las rutas internas de ingesta e
+     indexación.
+  5. **Swagger por oficio en `/swagger/<oficio>/`.** Los tres documentos viven en el mismo
+     binario, así que se generan con `--instanceName <oficio>` (si no, chocan al registrarse); por
+     eso los ficheros de `api/<oficio>/` pasan a llamarse `<oficio>_docs.go`,
+     `<oficio>_swagger.json` y `<oficio>_swagger.yaml`. Se regeneran con
+     `go generate ./cmd/worker`.
+  6. **Identidad del nodo en cada línea de log:** `-node` (por defecto, el nombre de la máquina) y
+     los oficios se añaden a todos los logs. Es la base de la matriz nodo × tarea (§2.2); el ID de
+     tarea llega con la lista de tareas compartida.
+  7. **El Control Module sigue aparte** (`cmd/control`): no es uno de los tres oficios del
+     enunciado. El docker-compose de una sola máquina conserva los servicios `ingestion`,
+     `indexing` y `search` en los puertos 7001, 7002 y 7003, ahora como la misma imagen con
+     distinto `-roles`. El datalake sigue siendo una carpeta local hasta el almacén compartido.
+- **Alternativas consideradas:**
+  - **Cambiar el oficio en caliente** (una petición HTTP que activa o desactiva oficios sin
+    reiniciar). Descartada: el enunciado pide cambiar de oficio "con la configuración", no en
+    caliente, y añade estados intermedios (un oficio a medio apagar con peticiones en curso) que
+    habría que probar sin que den nota.
+  - **Mantener los tres programas como envoltorios finos** de un paquete común. Descartada: serían
+    tres binarios y tres imágenes, y el informe tendría que defender que "es el mismo software"
+    cuando a la vista no lo es. Un solo binario lo demuestra sin explicaciones.
+- **Comprobado:** pruebas de `cmd/worker` (oficios, 404 de oficios no asignados, CORS solo en
+  búsqueda, fallo al arrancar sin datamart) con MongoDB real, y la pila de docker-compose de punta
+  a punta.
 
 ---
 

@@ -56,16 +56,15 @@ summary_field() {
   grep -o "${field}=[0-9]*" "$log_file" | tail -1 | cut -d= -f2
 }
 
-echo "== building the three binaries =="
-go build -o "$BIN_DIR/ingestion" ./cmd/ingestion
-go build -o "$BIN_DIR/indexing" ./cmd/indexing
+echo "== building the worker and control binaries =="
+go build -o "$BIN_DIR/worker" ./cmd/worker
 go build -o "$BIN_DIR/control" ./cmd/control
-pass "ingestion, indexing and control binaries built"
+pass "worker and control binaries built"
 
 echo "== starting both services on high ports =="
-"$BIN_DIR/ingestion" -addr ":$INGESTION_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/ingestion.log" 2>&1 &
+"$BIN_DIR/worker" -roles ingestion -addr ":$INGESTION_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/ingestion.log" 2>&1 &
 INGESTION_PID=$!
-"$BIN_DIR/indexing" -addr ":$INDEXING_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/indexing.log" 2>&1 &
+"$BIN_DIR/worker" -roles indexing -addr ":$INDEXING_PORT" -datalake "$DATALAKE_DIR" >"$LOG_DIR/indexing.log" 2>&1 &
 INDEXING_PID=$!
 wait_ready "http://localhost:$INGESTION_PORT/ingest/list" "ingestion"
 wait_ready "http://localhost:$INDEXING_PORT/index/status" "indexing"

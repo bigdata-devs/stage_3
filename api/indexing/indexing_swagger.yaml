@@ -53,7 +53,7 @@ definitions:
 info:
   contact: {}
   description: |-
-    Internal API of the Boogle Engine Indexing Service. Provider: Indexing Service.
+    Internal API of the indexing role of a Boogle Engine worker. Provider: any worker started with the indexing role.
     Intended consumer: the Control Module, which orchestrates ingestion, indexing and publication.
     It is not part of the front-end contract.
   title: Boogle Engine Indexing API
@@ -214,5 +214,5 @@ schemes:
 - http
 swagger: "2.0"
 tags:
-- description: 'Internal API. Provider: Indexing Service. Consumer: Control Module.'
+- description: 'Internal API. Provider: indexing role. Consumer: Control Module.'
   name: indexing

@@ -64,7 +64,7 @@ echo "== front-facing search answers from the datamart =="
 curl -fsS "http://localhost:7003/search?q=adventure" >/dev/null || fail "GET /search does not answer"
 filters="$(curl -fsS http://localhost:7003/search/filters)" || fail "GET /search/filters does not answer"
 curl -fsS "http://localhost:7003/books/1342" >/dev/null || fail "GET /books/1342 does not answer"
-curl -fsS -o /dev/null http://localhost:7003/swagger/index.html || fail "swagger ui does not answer"
+curl -fsS -o /dev/null http://localhost:7003/swagger/search/index.html || fail "swagger ui does not answer"
 pass "search API answers /search, /search/filters, /books/1342 and swagger"
 
 echo "== failure recovery: the ingestion container dies =="

@@ -12,15 +12,17 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 9:** un mismo worker capaz de los tres oficios (ingestion, indexing, search),
-elegidos por configuración sin cambiar código. Antes de escribir código, proponer el diseño a
-Tomás (cómo se elige el oficio, qué pasa con los cuatro `cmd/` actuales y con el Control Module).
-La subtarea 8 (script del paquete de imágenes) espera al primer despliegue en el laboratorio. El
-índice nuevo está hecho (`DECISIONS.md` #12): la base carga en 1 min 25 s en el portátil.
+**Fase 1, subtarea 10:** almacén compartido. Un adaptador `internal/objectstore` (MinIO/S3) con
+un objeto marcador de "libro completo" que sustituye al datalake en carpeta local, para que un
+trabajador de otra máquina lea los libros sin copiarlos a mano (enunciado §2.3). Antes de escribir
+código, proponer el diseño a Tomás: tecnología (MinIO u otra), nombres de objetos, cómo se escribe
+el marcador, qué puertos (`BookStore`, `BookSource`) cambian, y si se añade al docker-compose. La
+subtarea 8 (script del paquete de imágenes) sigue esperando al primer despliegue en el laboratorio.
+El worker único está hecho (`DECISIONS.md` #13).
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: store one posting per term and book behind a version pointer`
+**Último commit (asunto):** `feat: replace the three service binaries with one worker that takes roles by configuration`
 
 ---
 
@@ -28,7 +30,7 @@ La subtarea 8 (script del paquete de imágenes) espera al primer despliegue en e
 
 Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
 adaptada a las rutas del Stage 3, y el corpus está cerrado (herramienta, selección, archivo y
-tamaños). El primer cambio de código del Stage 3, el índice nuevo, está hecho.
+tamaños). Hechos el índice nuevo y el worker único con oficios por configuración.
 
 ---
 
@@ -111,7 +113,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (7 de 15 subtareas hechas; la 8 espera al laboratorio).
+Estado: 🔲 en curso (8 de 15 subtareas hechas; la 8 espera al laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -152,8 +154,13 @@ Estado: 🔲 en curso (7 de 15 subtareas hechas; la 8 espera al laboratorio).
       publica la versión 2 y conserva la 1. Carga de la base: de 5 min 52 s a 1 min 25 s (índice
       de 200 a 351 MB). `docs/mongodb.md`, `docs/architecture.md` y `docs/api_inventory.md`
       actualizados; la API pública no cambia.
-- [ ] Un mismo worker capaz de los tres oficios (ingestion, indexing, search), elegidos por
-      configuración, sin cambiar código fuente.
+- [x] Un mismo worker capaz de los tres oficios (2026-11-14, `DECISIONS.md` #13): `cmd/worker`
+      con `-roles ingestion,indexing,search` y `-node` en cada línea de log; se borraron
+      `cmd/ingestion`, `cmd/indexing` y `cmd/search`. Una sola imagen, `boogle-engine/worker`; el
+      docker-compose mantiene los tres servicios en 7001–7003 con distinto `-roles`. Swagger pasa
+      a `/swagger/<oficio>/`. Tests con MongoDB real y pila de docker-compose probada de punta a
+      punta. README, `docs/` y scripts actualizados. Falta, en las fases siguientes, la evidencia
+      de un mismo trabajador ejecutando los tres oficios en el laboratorio (matriz nodo×tarea).
 - [ ] Almacén compartido: adaptador `internal/objectstore` (MinIO/S3) con objeto marcador de
       "libro completo", sustituyendo el datalake en fichero local.
 - [ ] Lista de tareas compartida: `internal/tasks`, con lease y fencing token (herencia H8 y H9),
@@ -281,6 +288,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     portátil generador de carga.
 12. Índice: una ficha por (palabra, libro), versiones en colecciones propias con puntero, y
     escritura en las dos versiones durante una reconstrucción.
+13. Un solo binario `cmd/worker`; el oficio se elige con `-roles`; Swagger por oficio; CORS solo en
+    las rutas de búsqueda; `-node` en cada log.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

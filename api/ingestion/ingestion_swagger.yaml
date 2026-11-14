@@ -58,7 +58,7 @@ definitions:
 info:
   contact: {}
   description: |-
-    Internal API of the Boogle Engine Ingestion Service. Provider: Ingestion Service.
+    Internal API of the ingestion role of a Boogle Engine worker. Provider: any worker started with the ingestion role.
     Intended consumer: the Control Module, which orchestrates ingestion, indexing and publication.
     It is not part of the front-end contract.
   title: Boogle Engine Ingestion API
@@ -215,5 +215,5 @@ schemes:
 - http
 swagger: "2.0"
 tags:
-- description: 'Internal API. Provider: Ingestion Service. Consumer: Control Module.'
+- description: 'Internal API. Provider: ingestion role. Consumer: Control Module.'
   name: ingestion
