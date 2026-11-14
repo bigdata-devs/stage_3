@@ -1,6 +1,7 @@
 package datalake
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -47,14 +48,18 @@ func TestBookDirectoryUsesBatchThenBookFolder(t *testing.T) {
 
 func TestStoreWritesHeaderAndBodyThatReadBookReturns(t *testing.T) {
 	lake := newTestDatalake(t)
-	stored, err := lake.Store(sampleBook(1342))
+	stored, err := lake.Store(context.Background(), sampleBook(1342))
 	if err != nil {
 		t.Fatalf("store: %v", err)
 	}
-	if filepath.Base(stored.BodyPath) != "1342_body.txt" || filepath.Base(stored.HeaderPath) != "1342_header.txt" {
-		t.Fatalf("unexpected file names: %+v", stored)
+	if want := filepath.ToSlash(lake.BookDirectory(1342)); stored.Location != want {
+		t.Fatalf("location = %q, want %q", stored.Location, want)
 	}
-	book, err := lake.ReadBook(1342)
+	files := lake.filesOf(1342)
+	if filepath.Base(files.bodyPath) != "1342_body.txt" || filepath.Base(files.headerPath) != "1342_header.txt" {
+		t.Fatalf("unexpected file names: %+v", files)
+	}
+	book, err := lake.ReadBook(context.Background(), 1342)
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -65,11 +70,10 @@ func TestStoreWritesHeaderAndBodyThatReadBookReturns(t *testing.T) {
 
 func TestStoreLeavesNoTemporaryFiles(t *testing.T) {
 	lake := newTestDatalake(t)
-	stored, err := lake.Store(sampleBook(84))
-	if err != nil {
+	if _, err := lake.Store(context.Background(), sampleBook(84)); err != nil {
 		t.Fatalf("store: %v", err)
 	}
-	entries, err := os.ReadDir(stored.Directory)
+	entries, err := os.ReadDir(lake.BookDirectory(84))
 	if err != nil {
 		t.Fatalf("list book folder: %v", err)
 	}
@@ -80,14 +84,13 @@ func TestStoreLeavesNoTemporaryFiles(t *testing.T) {
 
 func TestLocateReportsIncompleteBookAsNotFound(t *testing.T) {
 	lake := newTestDatalake(t)
-	stored, err := lake.Store(sampleBook(11))
-	if err != nil {
+	if _, err := lake.Store(context.Background(), sampleBook(11)); err != nil {
 		t.Fatalf("store: %v", err)
 	}
-	if err := os.Remove(stored.HeaderPath); err != nil {
+	if err := os.Remove(lake.filesOf(11).headerPath); err != nil {
 		t.Fatalf("remove header: %v", err)
 	}
-	if _, err := lake.Locate(11); !errors.Is(err, models.ErrBookNotFound) {
+	if _, err := lake.Locate(context.Background(), 11); !errors.Is(err, models.ErrBookNotFound) {
 		t.Fatalf("expected models.ErrBookNotFound, got %v", err)
 	}
 }
@@ -95,14 +98,14 @@ func TestLocateReportsIncompleteBookAsNotFound(t *testing.T) {
 func TestListBookIDsReturnsOnlyCompleteBooksInOrder(t *testing.T) {
 	lake := newTestDatalake(t)
 	for _, bookID := range []models.BookID{2500, 84, 1342, 11} {
-		if _, err := lake.Store(sampleBook(bookID)); err != nil {
+		if _, err := lake.Store(context.Background(), sampleBook(bookID)); err != nil {
 			t.Fatalf("store %d: %v", bookID, err)
 		}
 	}
-	if err := os.Remove(lake.filesOf(11).BodyPath); err != nil {
+	if err := os.Remove(lake.filesOf(11).bodyPath); err != nil {
 		t.Fatalf("remove body: %v", err)
 	}
-	bookIDs, err := lake.ListBookIDs()
+	bookIDs, err := lake.ListBookIDs(context.Background())
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -116,7 +119,7 @@ func TestListBookIDsOfMissingRootIsEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create datalake: %v", err)
 	}
-	bookIDs, err := lake.ListBookIDs()
+	bookIDs, err := lake.ListBookIDs(context.Background())
 	if err != nil || len(bookIDs) != 0 {
 		t.Fatalf("expected an empty list without error, got %v, %v", bookIDs, err)
 	}

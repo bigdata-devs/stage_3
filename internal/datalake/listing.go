@@ -1,6 +1,7 @@
 package datalake
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -14,7 +15,10 @@ import (
 
 var batchFolderPattern = regexp.MustCompile(`^batch_\d+_\d+$`)
 
-func (lake Datalake) ListBookIDs() ([]models.BookID, error) {
+func (lake Datalake) ListBookIDs(ctx context.Context) ([]models.BookID, error) {
+	if err := ctx.Err(); err != nil {
+		return []models.BookID{}, err
+	}
 	batchDirectories, err := lake.batchDirectories()
 	if err != nil {
 		return []models.BookID{}, err
@@ -64,6 +68,6 @@ func (lake Datalake) completeBooksIn(batchDirectory string) ([]models.BookID, er
 }
 
 func (lake Datalake) isComplete(bookID models.BookID) bool {
-	_, err := lake.Locate(bookID)
-	return err == nil
+	files := lake.filesOf(bookID)
+	return isRegularFile(files.headerPath) && isRegularFile(files.bodyPath)
 }

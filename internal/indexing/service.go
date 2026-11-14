@@ -37,7 +37,7 @@ func NewService(ports Ports) (*Service, error) {
 }
 
 func (service *Service) IndexBook(ctx context.Context, bookID models.BookID) error {
-	input, err := service.prepare(bookID)
+	input, err := service.prepare(ctx, bookID)
 	if err != nil {
 		return err
 	}
@@ -87,8 +87,8 @@ func (service *Service) Stats() IndexStats {
 	}
 }
 
-func (service *Service) prepare(bookID models.BookID) (models.IndexBookInput, error) {
-	book, err := service.ports.Source.ReadBook(bookID)
+func (service *Service) prepare(ctx context.Context, bookID models.BookID) (models.IndexBookInput, error) {
+	book, err := service.ports.Source.ReadBook(ctx, bookID)
 	if err != nil {
 		return models.IndexBookInput{}, fmt.Errorf("read book %d: %w", bookID, err)
 	}
@@ -118,7 +118,7 @@ func (stream *bookStream) next(ctx context.Context) (models.IndexBookInput, bool
 	if err := ctx.Err(); err != nil {
 		return models.IndexBookInput{}, false, err
 	}
-	if err := stream.list(); err != nil {
+	if err := stream.list(ctx); err != nil {
 		return models.IndexBookInput{}, false, err
 	}
 	if stream.position >= len(stream.bookIDs) {
@@ -126,18 +126,18 @@ func (stream *bookStream) next(ctx context.Context) (models.IndexBookInput, bool
 	}
 	bookID := stream.bookIDs[stream.position]
 	stream.position++
-	input, err := stream.service.prepare(bookID)
+	input, err := stream.service.prepare(ctx, bookID)
 	if err != nil {
 		return models.IndexBookInput{}, false, err
 	}
 	return input, true, nil
 }
 
-func (stream *bookStream) list() error {
+func (stream *bookStream) list(ctx context.Context) error {
 	if stream.listed {
 		return nil
 	}
-	bookIDs, err := stream.service.ports.Source.ListBookIDs()
+	bookIDs, err := stream.service.ports.Source.ListBookIDs(ctx)
 	if err != nil {
 		return fmt.Errorf("list source books: %w", err)
 	}

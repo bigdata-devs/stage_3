@@ -28,7 +28,7 @@ the full map with driving and driven ports is in
 | Path | Contents |
 |---|---|
 | `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
-| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `control` (use cases and ports) and adapters `mongodb`, `localstate`, `crawler`, `datalake`, `api/*` |
+| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `control` (use cases and ports) and adapters `mongodb`, `objectstore`, `datalake`, `localstate`, `crawler`, `api/*` |
 | `cmd/corpus`, `corpus/` | Corpus tool and the fixed list of books with their checksums ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
@@ -98,6 +98,8 @@ Copy `.env.example` to `.env` to change any of these; the defaults are shown her
 | `INDEXING_PORT` | `7002` | Host port of the Indexing API |
 | `SEARCH_PORT` | `7003` | Host port of nginx (the Search API front door) |
 | `MONGO_PORT` | `27017` | Host port of MongoDB |
+| `GARAGE_PORT` | `3900` | Host port of the S3 API of the shared book store (Garage) |
+| `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY`, `GARAGE_RPC_SECRET` | development values | S3 key of the book store and Garage's internal secret; set your own outside a development machine |
 | `SEARCH_REPLICAS` | `1` | Number of Search Service replicas behind nginx |
 | `CORS_ALLOWED_ORIGIN` | `*` | Browser origins allowed to call the Search API |
 | `MONGO_DATABASE` | `boogle` | Datamart database name (benchmark runs use `boogle_bench`) |
@@ -110,7 +112,7 @@ no effect.
 
 | Applies to | Main flags |
 |---|---|
-| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line, default the host name), `-addr` (default `:7000`), `-datalake`, `-batch-size`, `-pprof` |
+| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line, default the host name), `-addr` (default `:7000`), `-object-store` (S3 URL of the shared book store; credentials from `OBJECT_STORE_ACCESS_KEY` and `OBJECT_STORE_SECRET_KEY`), `-datalake` and `-batch-size` (local folder used without `-object-store`), `-pprof` |
 | Ingestion role | `-workers` (concurrent downloads, default 8), `-ingest-timeout`, `-base-url`, `-attempts`, `-backoff` |
 | Indexing role | `-rebuild-timeout` (default 10m), `-max-concurrent-updates` |
 | Search role | none; database and CORS come from the environment |
@@ -126,10 +128,16 @@ no effect.
 
 ### Data paths
 
-Containers carry code only; every dataset lives in a named volume: `datalake` (book headers and
-bodies), `control-state` (the Control Module's progress files) and `mongo-data` (MongoDB). The
-paths inside the containers (`/data/datalake`, `/data/control`) are set by flags and environment
+Containers carry code only; every dataset lives in a named volume: `garage-data` (the shared book
+store, see below), `control-state` (the Control Module's progress files) and `mongo-data`
+(MongoDB). The paths inside the containers (`/data/control`) are set by flags and environment
 variables, never hard-coded for the host.
+
+The datalake is the S3 bucket `boogle-datalake` served by Garage (`DECISIONS.md` #14). The
+ingestion role writes each book there as `books/<id>/body.txt`, `books/<id>/header.txt` and, last,
+the completion marker `complete/<id>` with the SHA-256 of both parts; the indexing role reads it
+from there, on any machine. A worker started without `-object-store` falls back to a local folder
+(`-datalake`), which is what the tests and `scripts/e2e_control.sh` use.
 
 ## Test queries
 

@@ -73,10 +73,10 @@ func (service *Service) Ingest(ctx context.Context, bookID models.BookID) (model
 	}
 }
 
-func (service *Service) Locate(bookID models.BookID) (models.StoredBook, error) {
-	return service.store.Locate(bookID)
+func (service *Service) Locate(ctx context.Context, bookID models.BookID) (models.StoredBook, error) {
+	return service.store.Locate(ctx, bookID)
 }
 
-func (service *Service) ListBookIDs() ([]models.BookID, error) {
-	return service.store.ListBookIDs()
+func (service *Service) ListBookIDs(ctx context.Context) ([]models.BookID, error) {
+	return service.store.ListBookIDs(ctx)
 }

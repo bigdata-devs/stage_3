@@ -25,7 +25,7 @@ type fakeSource struct {
 	listErr error
 }
 
-func (source *fakeSource) ReadBook(bookID models.BookID) (models.Book, error) {
+func (source *fakeSource) ReadBook(_ context.Context, bookID models.BookID) (models.Book, error) {
 	book, found := source.books[bookID]
 	if !found {
 		return models.Book{}, fmt.Errorf("%w: %d", errBookMissing, bookID)
@@ -33,7 +33,7 @@ func (source *fakeSource) ReadBook(bookID models.BookID) (models.Book, error) {
 	return book, nil
 }
 
-func (source *fakeSource) ListBookIDs() ([]models.BookID, error) {
+func (source *fakeSource) ListBookIDs(_ context.Context) ([]models.BookID, error) {
 	if source.listErr != nil {
 		return nil, source.listErr
 	}

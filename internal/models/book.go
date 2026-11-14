@@ -48,9 +48,9 @@ type Book struct {
 	Body   string
 }
 
+// StoredBook is a complete book in the datalake. Location names where the book lives in the
+// adapter's own terms (a folder, an object prefix) and is only reported, never parsed.
 type StoredBook struct {
-	ID         BookID
-	Directory  string
-	HeaderPath string
-	BodyPath   string
+	ID       BookID
+	Location string
 }

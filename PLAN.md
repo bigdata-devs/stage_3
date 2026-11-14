@@ -12,17 +12,18 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 10:** almacén compartido. Un adaptador `internal/objectstore` (MinIO/S3) con
-un objeto marcador de "libro completo" que sustituye al datalake en carpeta local, para que un
-trabajador de otra máquina lea los libros sin copiarlos a mano (enunciado §2.3). Antes de escribir
-código, proponer el diseño a Tomás: tecnología (MinIO u otra), nombres de objetos, cómo se escribe
-el marcador, qué puertos (`BookStore`, `BookSource`) cambian, y si se añade al docker-compose. La
-subtarea 8 (script del paquete de imágenes) sigue esperando al primer despliegue en el laboratorio.
-El worker único está hecho (`DECISIONS.md` #13).
+**Fase 1, subtarea 11:** lista de tareas compartida (`internal/tasks`), con lease y fencing token
+(herencia H8 y H9), que sustituye a la libreta del Control Module y al claim en memoria. Un
+indexador solo recibe un libro cuando su etiqueta `complete/<id>` existe en el almacén. Antes de
+escribir código, proponer el diseño a Tomás: dónde vive la lista (probablemente MongoDB, que ya
+tiene la hora del servidor para los leases), qué tareas hay (ingerir, indexar), quién las crea,
+cómo las reclama un trabajador, qué pasa con el Control Module y con el "replay" de
+reconstrucción de #12. La subtarea 8 (script del paquete de imágenes) sigue esperando al primer
+despliegue en el laboratorio. El almacén compartido está hecho (`DECISIONS.md` #14).
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: replace the three service binaries with one worker that takes roles by configuration`
+**Último commit (asunto):** `feat: keep the datalake in a shared garage bucket with completion markers`
 
 ---
 
@@ -30,7 +31,8 @@ El worker único está hecho (`DECISIONS.md` #13).
 
 Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
 adaptada a las rutas del Stage 3, y el corpus está cerrado (herramienta, selección, archivo y
-tamaños). Hechos el índice nuevo y el worker único con oficios por configuración.
+tamaños). Hechos el índice nuevo, el worker único con oficios por configuración y el almacén
+compartido de libros (Garage).
 
 ---
 
@@ -113,7 +115,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (8 de 15 subtareas hechas; la 8 espera al laboratorio).
+Estado: 🔲 en curso (9 de 15 subtareas hechas; la 8 espera al laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -161,8 +163,13 @@ Estado: 🔲 en curso (8 de 15 subtareas hechas; la 8 espera al laboratorio).
       a `/swagger/<oficio>/`. Tests con MongoDB real y pila de docker-compose probada de punta a
       punta. README, `docs/` y scripts actualizados. Falta, en las fases siguientes, la evidencia
       de un mismo trabajador ejecutando los tres oficios en el laboratorio (matriz nodo×tarea).
-- [ ] Almacén compartido: adaptador `internal/objectstore` (MinIO/S3) con objeto marcador de
-      "libro completo", sustituyendo el datalake en fichero local.
+- [x] Almacén compartido (2026-11-14, `DECISIONS.md` #14): MinIO ya no se mantiene, así que se
+      usa Garage (`dxflrs/garage:v2.5.0`, S3). Adaptador `internal/objectstore` con etiqueta
+      `complete/<id>` (SHA-256 de cada parte) escrita la última; los puertos del datalake reciben
+      `ctx` y `StoredBook` guarda una ubicación genérica. El worker lo usa con `-object-store`; sin
+      él, sigue la carpeta local. docker-compose: servicio `garage` de un nodo, sin volumen
+      `datalake`. Tests contra Garage real y montón humo cargado de punta a punta. Falta, al
+      montar cada diseño, Garage en varios nodos con 3 copias y su límite de fallos.
 - [ ] Lista de tareas compartida: `internal/tasks`, con lease y fencing token (herencia H8 y H9),
       sustituyendo la libreta del Control Module y el claim en memoria. Un indexer solo recibe un
       libro cuando su marcador de "completo" existe.
@@ -290,6 +297,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     escritura en las dos versiones durante una reconstrucción.
 13. Un solo binario `cmd/worker`; el oficio se elige con `-roles`; Swagger por oficio; CORS solo en
     las rutas de búsqueda; `-node` en cada log.
+14. Almacén compartido de libros: Garage (S3), etiqueta `complete/<id>` con SHA-256 escrita la
+    última; MinIO descartado por abandonado, GridFS y SeaweedFS descartados.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

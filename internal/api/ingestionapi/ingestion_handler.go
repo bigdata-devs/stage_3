@@ -23,7 +23,8 @@ type IngestionResponse struct {
 	BookID models.BookID `json:"book_id" swaggertype:"integer" example:"1342"`
 	// downloaded: this call wrote the files; available: the datalake already held them
 	Status models.IngestionStatus `json:"status" swaggertype:"string" enums:"downloaded,available" example:"downloaded"`
-	// Folder of the book in the datalake, always written with forward slashes
+	// Where the book lives in the datalake, always written with forward slashes: its folder in a local datalake or its
+	// object prefix in the shared store (for example s3://boogle-datalake/books/1342/)
 	Path string `json:"path" example:"datalake/batch_1000_1999/1342"`
 }
 
@@ -62,12 +63,13 @@ func (handler IngestionHandler) RegisterRoutes(router *http.ServeMux) {
 // @Description	- **Intended consumer:** Control Module (internal API, not exposed to the front-end)
 // @Description	- **Position in the workflow:** first step of a book's lifecycle; index a book only after this call returns 200
 // @Description
-// @Description	Downloads book `book_id` from Project Gutenberg, splits it into header and body and stores both files in the
-// @Description	datalake folder returned in `path`. The request has no body.
+// @Description	Downloads book `book_id` from Project Gutenberg, splits it into header and body and stores both in the
+// @Description	datalake location returned in `path`. The request has no body.
 // @Description
-// @Description	**Completion semantics.** Synchronous: a 200 response means the work has fully completed. Each file is written
-// @Description	atomically (temporary file, flush to disk, rename), so the book is complete and immediately eligible for indexing,
-// @Description	and no reader ever sees a partial book. `status` is `downloaded` when this call wrote the files and `available`
+// @Description	**Completion semantics.** Synchronous: a 200 response means the work has fully completed. Each part is written
+// @Description	atomically (a renamed temporary file on disk, or one whole object in the shared store, where a completion marker
+// @Description	is written last), so the book is complete and immediately eligible for indexing on any node, and no reader ever
+// @Description	sees a partial book. `status` is `downloaded` when this call wrote the files and `available`
 // @Description	when the datalake already held them; both mean success.
 // @Description
 // @Description	**Idempotency.** Safe to repeat; it never duplicates work or data. A duplicate call returns `available` with the
@@ -118,14 +120,16 @@ func (handler IngestionHandler) Ingest(writer http.ResponseWriter, request *http
 // @Description	are written atomically, a book whose ingestion is still running answers 404 until its POST /ingest/{book_id}
 // @Description	has completed.
 // @Description
-// @Description	**Idempotency, timeouts and retries.** Read-only and safe to poll or repeat at any time. It only checks two files
-// @Description	on disk, so a short client timeout (about 5 s) is enough; retry on timeouts and connection errors.
+// @Description	**Idempotency, timeouts and retries.** Read-only and safe to poll or repeat at any time. It only checks that the
+// @Description	book is marked complete, so a short client timeout (about 5 s) is enough; retry on timeouts, connection errors and
+// @Description	`500 internal_error`.
 // @Tags			ingestion
 // @Produce		json
 // @Param			book_id	path		int					true	"Project Gutenberg book ID (positive integer)"	minimum(1)	example(1342)
-// @Success		200		{object}	BookStatusResponse	"Both files of the book are in the datalake"
+// @Success		200		{object}	BookStatusResponse	"Both parts of the book are in the datalake"
 // @Failure		400		{object}	api.ErrorResponse	"invalid_book_id: book_id is not a positive integer"
 // @Failure		404		{object}	api.ErrorResponse	"book_not_found: the datalake holds no complete copy of the book"
+// @Failure		500		{object}	api.ErrorResponse	"internal_error: the datalake could not be reached"
 // @x-provider		"Ingestion Service"
 // @x-consumers	["Control Module"]
 // @x-audience		"internal"
@@ -138,12 +142,18 @@ func (handler IngestionHandler) Status(writer http.ResponseWriter, request *http
 		api.WriteInvalidBookID(writer, err)
 		return
 	}
-	if _, err := handler.lake.Locate(bookID); err == nil {
+	_, err = handler.lake.Locate(request.Context(), bookID)
+	if err == nil {
 		api.WriteJSON(writer, http.StatusOK, BookStatusResponse{BookID: bookID, Status: models.StatusAvailable})
 		return
 	}
-	message := fmt.Sprintf("book %d is not in the datalake", bookID)
-	api.WriteJSON(writer, http.StatusNotFound, api.ErrorResponse{Error: api.BookNotFoundCode, Message: message})
+	if errors.Is(err, models.ErrBookNotFound) {
+		message := fmt.Sprintf("book %d is not in the datalake", bookID)
+		api.WriteJSON(writer, http.StatusNotFound, api.ErrorResponse{Error: api.BookNotFoundCode, Message: message})
+		return
+	}
+	slog.Error("[INGESTION] datalake could not be checked", "book_id", bookID, "error", err)
+	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: "the datalake could not be reached"})
 }
 
 // @Summary		List the books in the datalake
@@ -153,22 +163,22 @@ func (handler IngestionHandler) Status(writer http.ResponseWriter, request *http
 // @Description
 // @Description	Returns the IDs of the books whose header and body are both complete, in ascending order, and their count. Books
 // @Description	still being ingested are not listed until their POST /ingest/{book_id} has completed. The list is a snapshot taken
-// @Description	while scanning the datalake folders and is not paginated.
+// @Description	while scanning the datalake and is not paginated.
 // @Description
 // @Description	**Idempotency, timeouts and retries.** Read-only and safe to repeat. The scan grows with the number of stored books,
 // @Description	so allow a generous client timeout (about 30 s) and retry `500 internal_error` with exponential backoff.
 // @Tags			ingestion
 // @Produce		json
 // @Success		200	{object}	BookListResponse	"Complete books in ascending order"
-// @Failure		500	{object}	api.ErrorResponse	"internal_error: the datalake folders could not be read"
+// @Failure		500	{object}	api.ErrorResponse	"internal_error: the datalake could not be read"
 // @x-provider		"Ingestion Service"
 // @x-consumers	["Control Module"]
 // @x-audience		"internal"
 // @x-idempotent	true
 // @x-completion	"synchronous"
 // @Router			/ingest/list [get]
-func (handler IngestionHandler) List(writer http.ResponseWriter, _ *http.Request) {
-	bookIDs, err := handler.lake.ListBookIDs()
+func (handler IngestionHandler) List(writer http.ResponseWriter, request *http.Request) {
+	bookIDs, err := handler.lake.ListBookIDs(request.Context())
 	if err != nil {
 		slog.Error("[INGESTION] datalake could not be listed", "error", err)
 		api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: "the datalake could not be listed"})

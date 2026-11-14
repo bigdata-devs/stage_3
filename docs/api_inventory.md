@@ -32,7 +32,7 @@ The machine-readable contracts live next to the code:
 | Method | Route | Provider | Consumer | Audience | Purpose |
 |---|---|---|---|---|---|
 | `POST` | `/ingest/{book_id}` | Ingestion `:7001` | Control Module (`httpclient.Ingest`), validation/seed scripts | internal | Download one Gutenberg book and store its header + body in the datalake; `200` means fully written, idempotent. |
-| `GET` | `/ingest/status/{book_id}` | Ingestion `:7001` | Control Module HTTP client (`Status`, available for readiness checks) | operational | Report whether a book is complete in the datalake (`available` or `404`). |
+| `GET` | `/ingest/status/{book_id}` | Ingestion `:7001` | Control Module HTTP client (`Status`, available for readiness checks) | operational | Report whether a book is complete in the datalake (`available`, `404`, or `500` when the datalake cannot be reached). |
 | `GET` | `/ingest/list` | Ingestion `:7001` | Control Module (`-discover`, readiness gate), Docker healthcheck, e2e/API scripts | internal, operational | List every complete book in the datalake with its count; readiness probe of the service. |
 | `POST` | `/index/update/{book_id}` | Indexing `:7002` | Control Module (`httpclient`), validation/seed scripts, k6 benchmark | internal | Index one datalake book into the MongoDB datamart (metadata + inverted index); `200` means published. |
 | `POST` | `/index/rebuild` | Indexing `:7002` | Operators (`curl`), benchmark protocol, evidence scripts | operational | Rebuild the whole index atomically from the datalake; cross-replica lease serializes concurrent rebuilds (`409`). |
@@ -59,7 +59,7 @@ Internal API that the Control Module consumes; not reachable from the front-end.
 
 | Status | `error` code | Meaning |
 |---|---|---|
-| `200` | — | Book complete in the datalake. `status` is `downloaded` (this call wrote it) or `available` (already stored); `path` holds the folder. |
+| `200` | — | Book complete in the datalake. `status` is `downloaded` (this call wrote it) or `available` (already stored); `path` holds its location (`s3://boogle-datalake/books/<id>/` in the shared store, the folder in a local datalake). |
 | `400` | `invalid_book_id` | `book_id` is not a positive integer. |
 | `404` | `book_unavailable` | Gutenberg has no such book or its text lacks the START/END markers. Permanent: do not retry. |
 | `500` | `internal_error` | The datalake could not be written. |
@@ -74,13 +74,14 @@ Internal API that the Control Module consumes; not reachable from the front-end.
 
 ```console
 $ curl -X POST http://localhost:7001/ingest/1342
-{"book_id":1342,"status":"available","path":"/data/datalake/batch_1000_1999/1342"}
+{"book_id":1342,"status":"available","path":"s3://boogle-datalake/books/1342/"}
 ```
 
 ### `GET /ingest/status/{book_id}` — audience: operational
 
-- **Responses:** `200` `{book_id, status:"available"}` when both files exist ·
-  `400 invalid_book_id` · `404 book_not_found`.
+- **Responses:** `200` `{book_id, status:"available"}` when the book is complete ·
+  `400 invalid_book_id` · `404 book_not_found` · `500 internal_error` when the datalake
+  cannot be reached (a missing book and an unreachable store are never confused).
 - Read-only; safe to poll. Because writes are atomic, an ingestion still in progress
   answers `404` until its `POST /ingest/{book_id}` completes.
 - The current pipeline does not need to poll it: `POST /ingest/{book_id}` is synchronous,
@@ -90,7 +91,7 @@ $ curl -X POST http://localhost:7001/ingest/1342
 ### `GET /ingest/list` — audience: internal, operational
 
 - **Responses:** `200` `{count, books:[…]}` (ascending IDs, never `null`) ·
-  `500 internal_error` if the datalake folders cannot be read.
+  `500 internal_error` if the datalake cannot be read.
 - Consumed by the Control Module readiness gate and `-discover`, and used as the
   Docker healthcheck of the `ingestion` container.
 
@@ -232,7 +233,8 @@ ingestion or indexing role.
   `GET /index/status` (and `GET /books/{book_id}` in `-verify` mode) and persists its
   own pipeline state in `control/` files.
 - **Ports:** Ingestion `7001`, Indexing `7002`, Search replicas `7003` (container-side),
-  nginx front door `7003` on the host (`SEARCH_PORT`), MongoDB `27017`; all overridable
+  nginx front door `7003` on the host (`SEARCH_PORT`), MongoDB `27017`, Garage S3 API `3900`
+  (`GARAGE_PORT`); all overridable
   through `.env` (see `.env.example`).
 - The **e2e and validation scripts** (`scripts/e2e_control.sh`, `scripts/e2e_compose.sh`,
   `scripts/api_validation.sh`) and the load benchmarks under `test/load/` exercise these

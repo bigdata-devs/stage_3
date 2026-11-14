@@ -4,10 +4,17 @@
 # with a different -roles value (DECISIONS.md #13).
 # Containers carry code only; every dataset lives in a named volume, so a
 # recreated container never loses the datalake, the control state or the datamart.
+# The datalake is the Garage bucket boogle-datalake (DECISIONS.md #14): ingestion writes the books
+# there and indexing reads them from there, so neither needs a shared folder.
 # The Search Service runs as one or more stateless replicas behind nginx, which
 # publishes the Search API on SEARCH_PORT (audit RF 8 replica experiment):
 #   docker compose up -d --build --scale search=2
 name: boogle-engine
+
+# S3 credentials of the shared book store, shared by Garage and the workers that use it.
+x-object-store-credentials: &object-store-credentials
+  OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
+  OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
 
 services:
   mongo:
@@ -30,6 +37,30 @@ services:
     #       cpus: '2.0'
     #       memory: 2G
 
+  # Shared book store (DECISIONS.md #14): one Garage node with one copy of every object. At start-up
+  # --single-node lays out the node and --default-bucket creates the bucket and the S3 key from the
+  # GARAGE_DEFAULT_* variables. The default secrets are development values for a local machine.
+  garage:
+    image: dxflrs/garage:v2.5.0
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    ports:
+      - "${GARAGE_PORT:-3900}:3900"
+    environment:
+      GARAGE_RPC_SECRET: "${GARAGE_RPC_SECRET:-00000000000000000000000000000000000000000000000000000000000b0091}"
+      GARAGE_DEFAULT_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
+      GARAGE_DEFAULT_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+      GARAGE_DEFAULT_BUCKET: "boogle-datalake"
+    volumes:
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - garage-data:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 5s
+
   ingestion:
     build:
       context: .
@@ -39,9 +70,12 @@ services:
     restart: unless-stopped
     ports:
       - "${INGESTION_PORT:-7001}:7001"
-    command: ["-roles", "ingestion", "-addr", ":7001", "-datalake", "/data/datalake"]
-    volumes:
-      - datalake:/data/datalake
+    command: ["-roles", "ingestion", "-addr", ":7001", "-object-store", "http://garage:3900"]
+    environment:
+      <<: *object-store-credentials
+    depends_on:
+      garage:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7001/ingest/list"]
       interval: 5s
@@ -64,14 +98,15 @@ services:
     restart: unless-stopped
     ports:
       - "${INDEXING_PORT:-7002}:7002"
-    command: ["-roles", "indexing", "-addr", ":7002", "-datalake", "/data/datalake"]
+    command: ["-roles", "indexing", "-addr", ":7002", "-object-store", "http://garage:3900"]
     environment:
+      <<: *object-store-credentials
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
-    volumes:
-      - datalake:/data/datalake
     depends_on:
       mongo:
+        condition: service_healthy
+      garage:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7002/index/status"]
@@ -154,6 +189,6 @@ services:
         condition: service_healthy
 
 volumes:
-  datalake:
+  garage-data:
   control-state:
   mongo-data:

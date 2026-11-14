@@ -77,6 +77,7 @@ Every process is built from the same three kinds of package:
 | Driving adapter | `cmd/control` (flags) | Turns command-line flags into calls to the control use cases. |
 | Driven adapter | `internal/crawler` | `GutenbergClient` (implements `ingestion.BookFetcher`) and the header/body splitter. |
 | Driven adapter | `internal/datalake` | Batch folder layout, atomic file writes, listing of complete books (implements `ingestion.BookStore` and `indexing.BookSource`). |
+| Driven adapter | `internal/objectstore` | The shared datalake of the cluster: one S3 bucket (Garage, `DECISIONS.md` #14) holding each book as body, header and a completion marker with their SHA-256, written last; every read is checked against the marker (implements the same two ports). |
 | Driven adapter | `internal/mongodb` | Datamart: connection, schema and indexes, write path, rebuild and rebuild lease, readers and the search aggregation (implements the driven ports of `indexing` and `search`). |
 | Driven adapter | `internal/control/httpclient` | HTTP clients of the three service APIs (implement the service ports of `control`) and their wire types. |
 | Driven adapter | `internal/localstate` | The `flock`-protected control-state files (implements the progress ports of `control`). |
@@ -102,7 +103,7 @@ graph LR
 
     subgraph Driven["Driven adapters"]
         Crawler["crawler.GutenbergClient"]
-        Lake["datalake.Datalake"]
+        Lake["objectstore.Store<br/>datalake.Datalake"]
         Mongo["mongodb: BookIndexer, RebuildLocker,<br/>DatamartReader, SearchIndex"]
         HTTPC["control/httpclient:<br/>IngestionClient, IndexingClient, SearchClient"]
         Local["localstate.Store"]
@@ -132,8 +133,8 @@ Arrows show the direction of calls, labelled with the port used; every core also
 | Core | Driving ports (offered) | Driven ports (required) | Implemented by |
 |---|---|---|---|
 | `ingestion` | `BookIngester` (`Ingest`), `DatalakeReader` (`Locate`, `ListBookIDs`) | `BookFetcher` | `crawler.GutenbergClient` |
-| | | `BookStore` | `datalake.Datalake` |
-| `indexing` | `BookIndex` (`IndexBook`, `Rebuild`, `Stats`) | `BookSource` | `datalake.Datalake` |
+| | | `BookStore` | `objectstore.Store` (shared bucket) or `datalake.Datalake` (local folder) |
+| `indexing` | `BookIndex` (`IndexBook`, `Rebuild`, `Stats`) | `BookSource` | `objectstore.Store` or `datalake.Datalake` |
 | | | `IndexWriter` (with the `NextBook` stream) | `mongodb.BookIndexer` |
 | | | `RebuildLocker` / `RebuildLease` | `mongodb.RebuildLocker` (lease in the `locks` collection) |
 | | | `IndexMetrics` | `mongodb.DatamartReader` |
@@ -167,14 +168,14 @@ The indexing role, from `cmd/worker/indexing.go`:
 
 ```go
 indexing.NewService(indexing.Ports{
-    Source:  lake,                            // datalake.Datalake
+    Source:  lake,                            // objectstore.Store, or datalake.Datalake without -object-store
     Writer:  mongodb.NewBookIndexer(client),
     Locker:  mongodb.NewRebuildLocker(client),
     Metrics: mongodb.NewDatamartReader(client),
 })
 ```
 
-The ingestion role (`cmd/worker/ingestion.go`) builds `ingestion.NewService(ingestion.Ports{Fetcher: client, Store: lake}, retry, limits)` with a `crawler.GutenbergClient` and a `datalake.Datalake`, and hands the service to `ingestionapi.NewIngestionHandler` as both its ingester and its datalake reader. `cmd/control` loads `localstate.Store`, builds the three `httpclient` clients, and passes them to the control use cases.
+The ingestion role (`cmd/worker/ingestion.go`) builds `ingestion.NewService(ingestion.Ports{Fetcher: client, Store: lake}, retry, limits)` with a `crawler.GutenbergClient` and the datalake (`cmd/worker/datalake.go` opens `objectstore.Store` when `-object-store` is set and `datalake.Datalake` otherwise), and hands the service to `ingestionapi.NewIngestionHandler` as both its ingester and its datalake reader. `cmd/control` loads `localstate.Store`, builds the three `httpclient` clients, and passes them to the control use cases.
 
 ### Testing by layer
 
@@ -326,6 +327,8 @@ graph TB
     style Datamart fill:#ffe1f5
 ```
 
+This is the Stage 2 single-host layout. Since `DECISIONS.md` #14 the compose deployment keeps the datalake in the Garage bucket `boogle-datalake` instead of a folder: `books/<id>/body.txt`, `books/<id>/header.txt` and the completion marker `complete/<id>`, written in that order, so ingestion and indexing share no folder.
+
 ## Service Interaction and Thread Boundaries
 
 ```mermaid
@@ -402,7 +405,7 @@ graph LR
         S3_Indexing[Indexing<br/>replicas share the<br/>MongoDB rebuild lease]
         S3_Search[Search<br/>replicas on several nodes]
         S3_Mongo[(MongoDB<br/>Replica Set<br/>3 nodes)]
-        S3_Object[Object Storage<br/>S3 / MinIO]
+        S3_Object[Object Storage<br/>S3 / Garage]
         S3_DB[(Database<br/>Control state)]
     end
 
@@ -454,6 +457,7 @@ The hexagonal layout turns most of these moves into adapter replacements. An obj
 **Trade-off:**
 - Cannot share across multiple hosts in Stage 3
 - Must migrate to object storage (S3) and database
+- Stage 3: the datalake now lives in a shared S3 bucket (`internal/objectstore`, Garage, `DECISIONS.md` #14); the folder adapter remains for tests and runs without Docker
 
 ### 3. Rebuild Serialized by a Lease in MongoDB
 
@@ -523,7 +527,7 @@ The hexagonal layout turns most of these moves into adapter replacements. An obj
 |-----------|-------|-----------|-------|----------------|
 | Control state files | `internal/localstate` | `sync.RWMutex` in memory; `flock` (Unix) / `LockFileEx` (Windows) on the files | Cross-process | Must move to database |
 | Book claims | `internal/control` (book selector) | `sync.Mutex` on the claim cursor | Single process | Tasks collection with leases |
-| Datalake writes | `internal/datalake` | Atomic rename (temp + `fsync` + final name) | Cross-process | Must move to object storage |
+| Datalake writes | `internal/objectstore` (`internal/datalake` without `-object-store`) | One whole object per part and a completion marker written last (folder: atomic rename) | Cross-node | Done in Stage 3 (`DECISIONS.md` #14) |
 | Ingestion downloads | `internal/ingestion` | Single-flight map + `sync.Mutex`; buffered channel of 8 download slots | Single process | Scale with replicas |
 | Index updates | `internal/api/indexingapi` | Buffered channel of 8 update slots | Single process | Scale with replicas |
 | Rebuild replay | `internal/indexing` | `atomic.Bool` flag + `sync.Mutex` replay list | Single process | Move replay into the datamart |

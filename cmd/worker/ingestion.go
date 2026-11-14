@@ -9,7 +9,6 @@ import (
 	_ "boogle-engine/api/ingestion"
 	"boogle-engine/internal/api/ingestionapi"
 	"boogle-engine/internal/crawler"
-	"boogle-engine/internal/datalake"
 	"boogle-engine/internal/ingestion"
 )
 
@@ -23,14 +22,18 @@ import (
 // @tag.name			ingestion
 // @tag.description	Internal API. Provider: ingestion role. Consumer: Control Module.
 func mountIngestion(router *http.ServeMux, config workerConfig, _ datamartConnection) error {
-	handler, err := buildIngestionHandler(config)
+	opened, err := openBookLake(config)
+	if err != nil {
+		return err
+	}
+	handler, err := buildIngestionHandler(config, opened.lake)
 	if err != nil {
 		return err
 	}
 	handler.RegisterRoutes(router)
 	mountSwagger(router, ingestionRole)
 	slog.Info("[INGESTION] role ready",
-		"datalake", config.datalakeDir,
+		"datalake", opened.description,
 		"download_workers", config.ingestion.limits.MaxConcurrentDownloads,
 		"ingest_timeout", config.ingestion.limits.Timeout,
 		"source", config.ingestion.baseURL,
@@ -38,11 +41,7 @@ func mountIngestion(router *http.ServeMux, config workerConfig, _ datamartConnec
 	return nil
 }
 
-func buildIngestionHandler(config workerConfig) (ingestionapi.IngestionHandler, error) {
-	lake, err := datalake.New(config.datalakeDir, config.batchSize)
-	if err != nil {
-		return ingestionapi.IngestionHandler{}, err
-	}
+func buildIngestionHandler(config workerConfig, lake ingestion.BookStore) (ingestionapi.IngestionHandler, error) {
 	client := crawler.NewGutenbergClient(config.ingestion.baseURL, config.ingestion.requestTimeout)
 	ports := ingestion.Ports{Fetcher: client, Store: lake}
 	service, err := ingestion.NewService(ports, config.ingestion.retry, config.ingestion.limits)

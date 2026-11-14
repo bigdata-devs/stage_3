@@ -58,10 +58,10 @@ func newMemoryStore(bookIDs ...models.BookID) *memoryStore {
 }
 
 func storedBook(bookID models.BookID) models.StoredBook {
-	return models.StoredBook{ID: bookID, Directory: "datalake/" + bookID.String()}
+	return models.StoredBook{ID: bookID, Location: "datalake/" + bookID.String()}
 }
 
-func (store *memoryStore) Locate(bookID models.BookID) (models.StoredBook, error) {
+func (store *memoryStore) Locate(_ context.Context, bookID models.BookID) (models.StoredBook, error) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 	stored, found := store.books[bookID]
@@ -71,7 +71,7 @@ func (store *memoryStore) Locate(bookID models.BookID) (models.StoredBook, error
 	return stored, nil
 }
 
-func (store *memoryStore) Store(book models.Book) (models.StoredBook, error) {
+func (store *memoryStore) Store(_ context.Context, book models.Book) (models.StoredBook, error) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 	if store.storeErr != nil {
@@ -82,7 +82,7 @@ func (store *memoryStore) Store(book models.Book) (models.StoredBook, error) {
 	return stored, nil
 }
 
-func (store *memoryStore) ListBookIDs() ([]models.BookID, error) {
+func (store *memoryStore) ListBookIDs(_ context.Context) ([]models.BookID, error) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
 	bookIDs := make([]models.BookID, 0, len(store.books))
@@ -291,13 +291,13 @@ func TestACallerMayStopWaitingWithoutCancellingTheIngestion(t *testing.T) {
 func TestLocateAndListBookIDsReadTheStore(t *testing.T) {
 	service := newTestService(t, &fakeFetcher{}, newMemoryStore(84, 11), testRetry, testLimits)
 
-	if stored, err := service.Locate(84); err != nil || stored.Directory != "datalake/84" {
+	if stored, err := service.Locate(context.Background(), 84); err != nil || stored.Location != "datalake/84" {
 		t.Errorf("Locate(84) = %+v, %v; want datalake/84", stored, err)
 	}
-	if _, err := service.Locate(1); !errors.Is(err, models.ErrBookNotFound) {
+	if _, err := service.Locate(context.Background(), 1); !errors.Is(err, models.ErrBookNotFound) {
 		t.Errorf("Locate(1) = %v, want ErrBookNotFound", err)
 	}
-	if bookIDs, err := service.ListBookIDs(); err != nil || !slices.Equal(bookIDs, []models.BookID{11, 84}) {
+	if bookIDs, err := service.ListBookIDs(context.Background()); err != nil || !slices.Equal(bookIDs, []models.BookID{11, 84}) {
 		t.Errorf("ListBookIDs = %v, %v; want [11 84]", bookIDs, err)
 	}
 }

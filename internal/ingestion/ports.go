@@ -11,8 +11,8 @@ type BookIngester interface {
 }
 
 type DatalakeReader interface {
-	Locate(bookID models.BookID) (models.StoredBook, error)
-	ListBookIDs() ([]models.BookID, error)
+	Locate(ctx context.Context, bookID models.BookID) (models.StoredBook, error)
+	ListBookIDs(ctx context.Context) ([]models.BookID, error)
 }
 
 type BookFetcher interface {
@@ -20,9 +20,9 @@ type BookFetcher interface {
 }
 
 type BookStore interface {
-	Locate(bookID models.BookID) (models.StoredBook, error)
-	Store(book models.Book) (models.StoredBook, error)
-	ListBookIDs() ([]models.BookID, error)
+	Locate(ctx context.Context, bookID models.BookID) (models.StoredBook, error)
+	Store(ctx context.Context, book models.Book) (models.StoredBook, error)
+	ListBookIDs(ctx context.Context) ([]models.BookID, error)
 }
 
 type Ports struct {

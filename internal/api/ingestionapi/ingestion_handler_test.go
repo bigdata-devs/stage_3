@@ -85,7 +85,7 @@ func (fixture ingestionFixture) send(method, target string) *httptest.ResponseRe
 
 func (fixture ingestionFixture) storeBook(t *testing.T, bookID models.BookID) {
 	t.Helper()
-	if _, err := fixture.lake.Store(models.Book{ID: bookID, Header: "header", Body: "body"}); err != nil {
+	if _, err := fixture.lake.Store(context.Background(), models.Book{ID: bookID, Header: "header", Body: "body"}); err != nil {
 		t.Fatalf("store book %d: %v", bookID, err)
 	}
 }
@@ -110,7 +110,7 @@ func TestIngestDownloadsBookIntoDatalake(t *testing.T) {
 	if !strings.HasSuffix(response.Path, "/batch_1000_1999/1342") || strings.Contains(response.Path, `\`) {
 		t.Errorf("path = %q, want a forward-slash path ending in /batch_1000_1999/1342", response.Path)
 	}
-	if _, err := fixture.lake.Locate(1342); err != nil {
+	if _, err := fixture.lake.Locate(context.Background(), 1342); err != nil {
 		t.Errorf("book is not complete in the datalake after a 200: %v", err)
 	}
 }

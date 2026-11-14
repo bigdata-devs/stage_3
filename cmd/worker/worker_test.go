@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"boogle-engine/internal/objectstore"
 )
 
 func TestParseRoles(t *testing.T) {
@@ -85,6 +87,19 @@ func TestRolesThatNeedTheDatamartFailWithoutIt(t *testing.T) {
 				t.Fatalf("mountRoles without a datamart = %v, want errNoDatamart", err)
 			}
 		})
+	}
+}
+
+func TestWorkerWithAnObjectStoreNeedsItsCredentials(t *testing.T) {
+	t.Setenv("OBJECT_STORE_ACCESS_KEY", "")
+	t.Setenv("OBJECT_STORE_SECRET_KEY", "")
+	config, err := parseConfig([]string{"-roles", "ingestion", "-object-store", "http://localhost:3900"})
+	if err != nil {
+		t.Fatalf("parseConfig: %v", err)
+	}
+	err = mountRoles(http.NewServeMux(), config, datamartConnection{})
+	if !errors.Is(err, objectstore.ErrMissingCredentials) {
+		t.Fatalf("mountRoles without object store credentials = %v, want ErrMissingCredentials", err)
 	}
 }
 

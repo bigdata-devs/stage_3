@@ -348,7 +348,7 @@ stage_3/
 │   ├── ingestion/ ├── indexing/ ├── search/ ├── control/      # cores, as in Stage 2
 │   ├── tasks/                   # NEW: shared task queue, lease + fencing token
 │   ├── discovery/               # NEW: registration + readiness port
-│   ├── objectstore/             # NEW: shared datalake adapter (S3/MinIO), replaces local fs
+│   ├── objectstore/             # shared datalake adapter (S3 on Garage, DECISIONS #14); internal/datalake stays for tests
 │   ├── mongodb/                 # datamart adapter, extended for replica set / sharding
 │   ├── indexstore/              # Design B only: partitioned/distributed index adapter
 │   ├── indexpublisher/          # Design A only: versioned full-copy publication adapter
@@ -357,6 +357,7 @@ stage_3/
 │   └── api/<service>api/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
+│   ├── garage/                  # configuration of the shared book store (DECISIONS #14)
 │   └── discovery/               # shared discovery+routing config (e.g. Consul + nginx)
 ├── docs/
 │   ├── assignment/              # copy of the graded statement (.md + original .pdf)

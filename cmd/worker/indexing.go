@@ -8,7 +8,6 @@ import (
 
 	_ "boogle-engine/api/indexing"
 	"boogle-engine/internal/api/indexingapi"
-	"boogle-engine/internal/datalake"
 	"boogle-engine/internal/indexing"
 	"boogle-engine/internal/mongodb"
 )
@@ -27,25 +26,25 @@ func mountIndexing(router *http.ServeMux, config workerConfig, datamart datamart
 	if err != nil {
 		return err
 	}
-	handler, err := buildIndexingHandler(config, client)
+	opened, err := openBookLake(config)
+	if err != nil {
+		return err
+	}
+	handler, err := buildIndexingHandler(config, opened.lake, client)
 	if err != nil {
 		return err
 	}
 	handler.RegisterRoutes(router)
 	mountSwagger(router, indexingRole)
 	slog.Info("[INDEXING] role ready",
-		"datalake", config.datalakeDir,
+		"datalake", opened.description,
 		"rebuild_timeout", config.indexing.rebuildTimeout,
 		"max_concurrent_updates", config.indexing.maxConcurrentUpdates,
 	)
 	return nil
 }
 
-func buildIndexingHandler(config workerConfig, client mongodb.Client) (indexingapi.IndexingHandler, error) {
-	lake, err := datalake.New(config.datalakeDir, config.batchSize)
-	if err != nil {
-		return indexingapi.IndexingHandler{}, err
-	}
+func buildIndexingHandler(config workerConfig, lake indexing.BookSource, client mongodb.Client) (indexingapi.IndexingHandler, error) {
 	service, err := newIndexingService(lake, client)
 	if err != nil {
 		return indexingapi.IndexingHandler{}, err
@@ -53,7 +52,7 @@ func buildIndexingHandler(config workerConfig, client mongodb.Client) (indexinga
 	return indexingapi.NewIndexingHandler(service, config.indexing.rebuildTimeout, config.indexing.maxConcurrentUpdates)
 }
 
-func newIndexingService(lake datalake.Datalake, client mongodb.Client) (*indexing.Service, error) {
+func newIndexingService(lake indexing.BookSource, client mongodb.Client) (*indexing.Service, error) {
 	return indexing.NewService(indexing.Ports{
 		Source:  lake,
 		Writer:  mongodb.NewBookIndexer(client),

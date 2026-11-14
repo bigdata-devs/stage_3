@@ -10,8 +10,8 @@ services:
       - "ingestion"
       - "-addr"
       - ":7001"
-      - "-datalake"
-      - "/data/datalake"
+      - "-object-store"
+      - "http://garage:3900"
       - "-base-url"
       - "${CORPUS_MIRROR_URL:-http://host.docker.internal:8080}"
     extra_hosts:

@@ -13,8 +13,8 @@ type BookIndex interface {
 }
 
 type BookSource interface {
-	ReadBook(bookID models.BookID) (models.Book, error)
-	ListBookIDs() ([]models.BookID, error)
+	ReadBook(ctx context.Context, bookID models.BookID) (models.Book, error)
+	ListBookIDs(ctx context.Context) ([]models.BookID, error)
 }
 
 // NextBook yields the books of a rebuild one at a time; it lists the source on its first call, so

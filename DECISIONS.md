@@ -231,7 +231,7 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Fecha:** 2026-11-14. **Aprobada por:** Tomás.
 - **Decisión:** antes de cada sesión de laboratorio se hace un único paquete con `docker save` de
   **todas** las imágenes que usa el despliegue: las nuestras (los servicios) y las de terceros
-  (mongo, nginx, y las que se añadan, como Consul o MinIO). El nombre del paquete lleva el commit
+  (mongo, nginx, garage, y las que se añadan, como Consul). El nombre del paquete lleva el commit
   del que salen nuestras imágenes. El portátil generador de carga lo sirve por HTTP en la red del
   laboratorio, igual que sirve los libros (#8), y cada nodo lo carga con `docker load`. El script
   que construye, sirve y carga el paquete se escribe cuando se prepare el primer despliegue en el
@@ -329,6 +329,50 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Comprobado:** pruebas de `cmd/worker` (oficios, 404 de oficios no asignados, CORS solo en
   búsqueda, fallo al arrancar sin datamart) con MongoDB real, y la pila de docker-compose de punta
   a punta.
+
+## #14 — Almacén compartido de libros: Garage (S3) con etiqueta de "completo"
+
+- **Fecha:** 2026-11-14. **Aprobada por:** Tomás. Cumple el enunciado §2.1 (los libros completos
+  llegan a indexadores de otras máquinas) y §2.3 (un trabajador nuevo obtiene los libros sin
+  copiarlos a mano).
+- **Hecho de partida:** MinIO, la herramienta que nombraba el plan, ya no se mantiene: dejó de
+  publicar imágenes de Docker a finales de 2025 y su repositorio se archivó en 2026, con fallos de
+  seguridad publicados sin arreglar (según blogs y noticias, no comprobado en el repositorio).
+- **Decisión:**
+  1. **Garage** (`dxflrs/garage:v2.5.0`, comprobada el 2026-11-14), que habla la API de S3.
+     Guarda cada objeto entero en `replication_factor` máquinas y está pensado para clústeres de
+     3 a 5 nodos. En una sola máquina va con 1 copia y `--single-node`, que crea el cubo y la clave
+     al arrancar. En el laboratorio, varios nodos y 3 copias; el número exacto se fija al montar el
+     despliegue de cada diseño.
+  2. **Objetos de cada libro**, en este orden: `books/<id>/body.txt`, `books/<id>/header.txt` y, el
+     último, la **etiqueta** `complete/<id>`, un JSON con el SHA-256 y el tamaño de cada parte. Un
+     libro existe solo si tiene etiqueta; listar libros es listar `complete/`. En S3 cada objeto se
+     escribe entero o no se escribe, así que nunca hay un libro a medias. Los SHA-256 sirven para
+     las comprobaciones de integridad tras las caídas (§5.3).
+  3. **Código:** un adaptador nuevo, `internal/objectstore`, que implementa los mismos puertos que
+     el datalake en carpeta (`ingestion.BookStore`, `ingestion.DatalakeReader`,
+     `indexing.BookSource`). Los puertos reciben `ctx`, porque ahora se lee por la red.
+     `models.StoredBook` deja de hablar de carpetas y guarda una ubicación genérica; el campo `path`
+     de `POST /ingest` no cambia. El datalake en carpeta se conserva para tests y scripts sin Docker:
+     el trabajador usa el almacén si recibe `-object-store <url>`, y la carpeta si no.
+  4. **Dependencia nueva:** `aws-sdk-go-v2` (cliente S3 oficial de AWS). Es el cliente S3 de Go más
+     usado y mantenido, y funciona con cualquier servicio S3, así que cambiar Garage por otro no
+     tocaría el código. Credenciales y dirección llegan por variables de entorno.
+- **Alternativas consideradas:**
+  - **GridFS en el MongoDB del datamart:** no añade piezas, pero libros e índice compartirían la
+    misma base de datos (si cae, caen los dos) y ataría el almacén a la decisión del Diseño B (#3).
+  - **SeaweedFS:** cumple, pero son varias piezas que montar (master, volúmenes y pasarela S3).
+  - **Una carpeta compartida por red (NFS/SMB):** depende de una sola máquina y del sistema
+    operativo, y Docker Desktop en Windows la complica.
+- **Consecuencia para las caídas:** con 3 copias y el modo `consistent` (por defecto), Garage
+  necesita 2 de las 3 máquinas que guardan un objeto para leerlo o escribirlo. Perder una no corta
+  nada; perder dos de las tres sí, hasta que vuelvan. Hay que tenerlo en cuenta al declarar el
+  límite de fallos de cada diseño (§5).
+- **Comprobado (2026-11-14, portátil de Tomás):** tests del adaptador contra Garage real (libro sin
+  etiqueta invisible, libro alterado rechazado, almacén caído como error y no como "no existe"), y
+  el montón humo cargado por docker-compose con ingesta e indexación en contenedores distintos sin
+  carpeta compartida: 20 de 20, reconstrucción leyendo del almacén, y los libros siguen tras
+  recrear los contenedores.
 
 ---
 

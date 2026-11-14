@@ -112,7 +112,7 @@ The composition root is the source of truth. One worker binary serves the ingest
 - **`buildIndexingHandler`** opens the datalake, builds the core with its four ports and hands it to `indexingapi.NewIndexingHandler(service, config.rebuildTimeout, config.maxConcurrentUpdates)`, whose constructor validates the cap and owns the slot queue that bounds `POST /index/update`:
 
 ```go
-func newIndexingService(lake datalake.Datalake, client mongodb.Client) (*indexing.Service, error) {
+func newIndexingService(lake indexing.BookSource, client mongodb.Client) (*indexing.Service, error) {
 	return indexing.NewService(indexing.Ports{
 		Source:  lake,
 		Writer:  mongodb.NewBookIndexer(client),
@@ -122,7 +122,7 @@ func newIndexingService(lake datalake.Datalake, client mongodb.Client) (*indexin
 }
 ```
 
-Flags: `-max-concurrent-updates` (default `8`) caps simultaneous `POST /index/update` requests; `-pprof` exposes `/debug/pprof/` on a separate port (empty disables it); `-rebuild-timeout` bounds `POST /index/rebuild` and, with a margin, the HTTP write deadline (the worker takes the longest deadline among its roles). `-datalake` and `-batch-size` keep their Stage 1 meaning. The rebuild reads the datalake sequentially through `NextBook`, so there is no `-workers` flag.
+Flags: `-max-concurrent-updates` (default `8`) caps simultaneous `POST /index/update` requests; `-pprof` exposes `/debug/pprof/` on a separate port (empty disables it); `-rebuild-timeout` bounds `POST /index/rebuild` and, with a margin, the HTTP write deadline (the worker takes the longest deadline among its roles). `-object-store` points the role at the shared book store (`DECISIONS.md` #14); without it, `-datalake` and `-batch-size` keep their Stage 1 meaning. The rebuild reads the datalake sequentially through `NextBook`, so there is no `-workers` flag.
 
 Notes:
 

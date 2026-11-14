@@ -91,7 +91,7 @@ func storeBooks(t *testing.T, books ...models.Book) datalake.Datalake {
 		t.Fatalf("create datalake: %v", err)
 	}
 	for _, book := range books {
-		if _, err := lake.Store(book); err != nil {
+		if _, err := lake.Store(context.Background(), book); err != nil {
 			t.Fatalf("store book %d: %v", book.ID, err)
 		}
 	}

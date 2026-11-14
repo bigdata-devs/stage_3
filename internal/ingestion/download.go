@@ -11,8 +11,8 @@ import (
 )
 
 func (service *Service) ingest(ctx context.Context, bookID models.BookID) models.IngestionResult {
-	if stored, err := service.store.Locate(bookID); err == nil {
-		return models.IngestionResult{BookID: bookID, Status: models.StatusAvailable, Path: stored.Directory}
+	if stored, err := service.store.Locate(ctx, bookID); err == nil {
+		return models.IngestionResult{BookID: bookID, Status: models.StatusAvailable, Path: stored.Location}
 	}
 	select {
 	case service.slots <- struct{}{}:
@@ -29,12 +29,12 @@ func (service *Service) download(ctx context.Context, bookID models.BookID) mode
 	if err != nil {
 		return failedResult(bookID, err)
 	}
-	stored, err := service.store.Store(book)
+	stored, err := service.store.Store(ctx, book)
 	if err != nil {
 		return failedResult(bookID, err)
 	}
-	slog.Info("[INGESTION] book stored", "book_id", bookID, "path", stored.Directory)
-	return models.IngestionResult{BookID: bookID, Status: models.StatusDownloaded, Path: stored.Directory}
+	slog.Info("[INGESTION] book stored", "book_id", bookID, "path", stored.Location)
+	return models.IngestionResult{BookID: bookID, Status: models.StatusDownloaded, Path: stored.Location}
 }
 
 func (service *Service) fetchWithRetry(ctx context.Context, bookID models.BookID) (models.Book, error) {

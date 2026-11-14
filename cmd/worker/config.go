@@ -21,15 +21,16 @@ const (
 )
 
 type workerConfig struct {
-	address      string
-	node         string
-	rawRoles     string
-	roles        roleSet
-	datalakeDir  string
-	batchSize    int
-	pprofAddress string
-	ingestion    ingestionConfig
-	indexing     indexingConfig
+	address        string
+	node           string
+	rawRoles       string
+	roles          roleSet
+	datalakeDir    string
+	objectStoreURL string
+	batchSize      int
+	pprofAddress   string
+	ingestion      ingestionConfig
+	indexing       indexingConfig
 }
 
 type ingestionConfig struct {
@@ -65,8 +66,10 @@ func registerWorkerFlags(flags *flag.FlagSet, config *workerConfig) {
 	flags.StringVar(&config.rawRoles, "roles", defaultRoles, "comma-separated roles this worker serves: ingestion, indexing, search")
 	flags.StringVar(&config.node, "node", hostname(), "node identity written on every log line")
 	flags.StringVar(&config.address, "addr", defaultAddress, "host:port the HTTP server listens on")
-	flags.StringVar(&config.datalakeDir, "datalake", "datalake", "root folder of the datalake")
-	flags.IntVar(&config.batchSize, "batch-size", datalake.DefaultBatchSize, "book IDs per batch folder")
+	flags.StringVar(&config.datalakeDir, "datalake", "datalake", "root folder of the local datalake, used when -object-store is empty")
+	flags.StringVar(&config.objectStoreURL, "object-store", "",
+		"base URL of the shared S3 book store (e.g. http://garage:3900); credentials come from OBJECT_STORE_ACCESS_KEY and OBJECT_STORE_SECRET_KEY")
+	flags.IntVar(&config.batchSize, "batch-size", datalake.DefaultBatchSize, "book IDs per batch folder of the local datalake")
 	flags.StringVar(&config.pprofAddress, "pprof", "", "host:port the net/http/pprof profiles are served on (empty disables profiling)")
 }
 

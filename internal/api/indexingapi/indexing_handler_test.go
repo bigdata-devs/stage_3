@@ -47,7 +47,7 @@ func newFakeIndex(lake datalake.Datalake) *fakeIndex {
 }
 
 func (index *fakeIndex) IndexBook(_ context.Context, bookID models.BookID) error {
-	if _, err := index.lake.ReadBook(bookID); err != nil {
+	if _, err := index.lake.ReadBook(context.Background(), bookID); err != nil {
 		return err
 	}
 	index.mutex.Lock()
@@ -57,7 +57,7 @@ func (index *fakeIndex) IndexBook(_ context.Context, bookID models.BookID) error
 }
 
 func (index *fakeIndex) Rebuild(_ context.Context) (indexing.RebuildReport, error) {
-	bookIDs, err := index.lake.ListBookIDs()
+	bookIDs, err := index.lake.ListBookIDs(context.Background())
 	if err != nil {
 		return indexing.RebuildReport{}, err
 	}
@@ -83,7 +83,7 @@ func storeSampleBook(t *testing.T, lake datalake.Datalake, bookID models.BookID)
 		Header: fmt.Sprintf("Title: Sample Book %d\nAuthor: Jane Austen\nLanguage: English", bookID),
 		Body:   "It is a truth universally acknowledged that a single man must be in want of a wife.",
 	}
-	if _, err := lake.Store(book); err != nil {
+	if _, err := lake.Store(context.Background(), book); err != nil {
 		t.Fatalf("store book %d: %v", bookID, err)
 	}
 }
