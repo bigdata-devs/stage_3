@@ -198,8 +198,8 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Hecho:** todo lo guardado en un equipo del laboratorio se pierde al reiniciarlo.
 - **Consecuencias, que son reglas:**
   1. **Cada miércoles el clúster empieza vacío:** sin imágenes de Docker, sin libros, sin índice,
-     quizá sin Docker instalado. Hay que llegar con las imágenes ya construidas (en un registro o en
-     el portátil) y con un script que levante cada diseño de una vez.
+     quizá sin Docker instalado. Hay que llegar con las imágenes ya construidas (en el portátil,
+     #11) y con un script que levante cada diseño de una vez.
   2. **Cargar el corpus base es tiempo de laboratorio** y entra en el presupuesto de cada sesión
      (de ahí el límite de #7).
   3. **Los resultados se sacan al momento:** cada ejecución copia su carpeta `results/<run_id>/` al
@@ -211,9 +211,7 @@ que una entrada nueva de este fichero diga lo contrario.
      proceso. Cada prueba de caos registra cuál de tres tipos fue: parada del proceso, desconexión
      de red, o reinicio (nodo vacío). El reinicio sirve además como evidencia de que un trabajador
      nuevo obtiene los datos que necesita sin copiarlos a mano (enunciado §2.3).
-- **Pendiente:** cómo se llevan las imágenes al laboratorio (registro en internet tipo GitHub
-  Container Registry, o fichero `docker save` en el portátil o en un USB). Se decide en la Fase 1,
-  cuando existan las imágenes.
+- **Cómo se llevan las imágenes al laboratorio:** decidido en #11.
 
 ## #10 — Herramienta del corpus fuera de los servicios
 
@@ -226,6 +224,34 @@ que una entrada nueva de este fichero diga lo contrario.
   clasificación de errores.
 - **Por qué:** es infraestructura de soporte (enunciado §2.3), no uno de los tres oficios. Así
   ningún worker depende de ella, y la copia local corre en el portátil sin Docker.
+
+## #11 — Las imágenes de Docker llegan al laboratorio en un paquete servido por la red local
+
+- **Fecha:** 2026-11-14. **Aprobada por:** Tomás.
+- **Decisión:** antes de cada sesión de laboratorio se hace un único paquete con `docker save` de
+  **todas** las imágenes que usa el despliegue: las nuestras (los servicios) y las de terceros
+  (mongo, nginx, y las que se añadan, como Consul o MinIO). El nombre del paquete lleva el commit
+  del que salen nuestras imágenes. El portátil generador de carga lo sirve por HTTP en la red del
+  laboratorio, igual que sirve los libros (#8), y cada nodo lo carga con `docker load`. El script
+  que construye, sirve y carga el paquete se escribe cuando se prepare el primer despliegue en el
+  laboratorio (Fase 1).
+- **Hecho de partida:** el laboratorio tiene internet (dicho por Tomás, 2026-11-14; probablemente
+  por cable de la red de la universidad, sin comprobar). El repo `bigdata-devs/stage_3` es
+  privado.
+- **Alternativa considerada:** publicar las imágenes en GitHub Container Registry desde GitHub
+  Actions y hacer `docker pull` en cada nodo. Descartada:
+  - Al ser privado el repo, las imágenes también lo serían, y cada nodo tendría que hacer
+    `docker login` con un token personal cada miércoles, porque las máquinas se borran (#9).
+  - Las imágenes de terceros seguirían bajando de Docker Hub, que limita las descargas anónimas
+    por IP pública, y todo el laboratorio sale por la misma IP.
+- **Por qué:** no hay que escribir credenciales en máquinas compartidas, no dependemos de
+  servicios externos ni de sus límites durante la sesión, y por la red local el reparto tarda
+  segundos. Además, todos los nodos ejecutan exactamente las mismas imágenes, identificadas por el
+  commit, lo que hace trazable cada ejecución.
+- **Coste:** el paquete pesa del orden de 1 GB (estimación, sin medir) y hay que regenerarlo cada
+  vez que cambia el código. Internet sirve solo de plan B, para instalar Docker si falta.
+- **Depende de:** que las máquinas del laboratorio vean el portátil por la red, lo mismo que ya
+  exige #8. Se comprueba el primer miércoles.
 
 ---
 

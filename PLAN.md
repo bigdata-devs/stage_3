@@ -12,16 +12,14 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 6:** cambiar el formato del índice a un documento por pareja (palabra, libro)
-y la reconstrucción a un puntero de versión (herencia H6 y H7). Se adelanta a la subtarea 5
-(cómo llegan las imágenes de Docker al laboratorio) porque esa necesita saber si el laboratorio
-tiene internet, y eso se comprueba el primer miércoles. El corpus está cerrado: 1.220 libros
-seleccionados, verificados, archivados en el Drive y con tamaños congelados (`DECISIONS.md` #7;
-la base carga en ~6 min en el portátil de Tomás).
+**Fase 1, subtarea 7:** cambiar el formato del índice a un documento por pareja (palabra, libro)
+y la reconstrucción a un puntero de versión (herencia H6 y H7). Ya están cerrados el corpus
+(1.220 libros seleccionados, verificados, archivados en el Drive y con tamaños congelados,
+`DECISIONS.md` #7) y la forma de llevar las imágenes al laboratorio (`DECISIONS.md` #11).
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: measure base corpus load and freeze corpus sizes`
+**Último commit (asunto):** `docs: decide to ship lab images as a docker save bundle`
 
 ---
 
@@ -86,8 +84,9 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [x] Sistema operativo del laboratorio: se arranca en Linux (`DECISIONS.md` #6).
 - [ ] **Primer miércoles de laboratorio** (Alejandro y Carlos), arrancando en Linux: si Docker está
       instalado y se puede usar sin pedir permisos especiales, si las máquinas se ven entre sí y
-      desde un portátil por red, qué puertos están abiertos, y CPU/RAM de cada una. Resultado en
-      `docs/cluster/inventory.md`.
+      desde un portátil por red (lo necesitan la copia de los libros, #8, y el paquete de
+      imágenes, #11), qué puertos están abiertos, y CPU/RAM de cada una. Ya se sabe que hay
+      internet (probablemente por cable, sin comprobar). Resultado en `docs/cluster/inventory.md`.
 - [ ] Probar la conectividad entre portátiles fuera del laboratorio (eduroam suele bloquear el
       tráfico entre dispositivos; alternativa: router propio).
 - [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por
@@ -110,7 +109,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (subtareas 1 a 5 de 14 hechas).
+Estado: 🔲 en curso (subtareas 1 a 6 de 15 hechas).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -131,14 +130,17 @@ Estado: 🔲 en curso (subtareas 1 a 5 de 14 hechas).
       `corpus/manifest.csv` y `corpus/selection.json` están en git; los libros no.
 - [x] Archivo canónico `boogle-corpus-mirror.tar.gz` (180 MB, comprobado desempaquetándolo y con
       `corpus verify`) subido el 2026-11-14 a la carpeta `Boogle` del Drive de Tomás. Tamaño y
-      SHA-256 en `corpus/README.md`. **Pendiente:** que Tomás comparta la carpeta con Javier y con
-      Laboratorio.
+      SHA-256 en `corpus/README.md`. Carpeta compartida con Javier, Alejandro y Carlos.
 - [x] Carga de la base medida y tamaños congelados (2026-11-14, `DECISIONS.md` #7): 1.000 libros
       en 5 min 52 s, 0 fallos, índice de 200 MB, en el portátil de Tomás. Nuevos
       `scripts/measure_corpus_load.sh` y `deploy/compose.local-mirror.yml` (Ingestion descarga de
       la copia local). Repetir la medida el primer día que se cargue la base en el laboratorio.
-- [ ] Decidir cómo llegan las imágenes de Docker al laboratorio vacío (registro en internet o
-      `docker save` en portátil/USB) y registrarlo en `DECISIONS.md` #9.
+- [x] Decidido cómo llegan las imágenes de Docker al laboratorio vacío (2026-11-14,
+      `DECISIONS.md` #11): un paquete `docker save` con todas las imágenes, nuestras y de
+      terceros, servido por HTTP desde el portátil generador de carga. Descartado GHCR porque el
+      repo es privado y habría que hacer `docker login` en cada nodo cada miércoles.
+- [ ] Script del paquete de imágenes (construir, servir desde el portátil, `docker load` en cada
+      nodo), escrito al preparar el primer despliegue en el laboratorio (`DECISIONS.md` #11).
 - [ ] Cambiar el formato del índice a un documento por pareja (palabra, libro) y la reconstrucción
       a un puntero de versión (herencia H6 y H7 de `DECISIONS.md`): lo necesitan los dos diseños.
 - [ ] Un mismo worker capaz de los tres oficios (ingestion, indexing, search), elegidos por
@@ -266,13 +268,14 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
    tres tipos de caída.
 10. Herramienta del corpus aparte: `cmd/corpus`, `internal/corpus`, `internal/bookmirror`,
     carpeta `corpus/`.
+11. Imágenes al laboratorio: un paquete `docker save` con todas, servido por la red local desde el
+    portátil generador de carga.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
 
 - Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
-- Cómo llegan las imágenes de Docker al laboratorio (registro o `docker save`).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
