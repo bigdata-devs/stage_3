@@ -1,0 +1,16 @@
+# Override that makes the Ingestion Service download from the team's local book mirror
+# (`go run ./cmd/corpus serve`, DECISIONS.md #8) instead of gutenberg.pglaf.org:
+#   docker compose -f docker-compose.yml -f deploy/compose.local-mirror.yml up -d --build
+# CORPUS_MIRROR_URL defaults to the corpus server on the machine running Docker; point it at the
+# load-generator laptop when the mirror runs elsewhere.
+services:
+  ingestion:
+    command:
+      - "-addr"
+      - ":7001"
+      - "-datalake"
+      - "/data/datalake"
+      - "-base-url"
+      - "${CORPUS_MIRROR_URL:-http://host.docker.internal:8080}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

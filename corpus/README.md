@@ -17,8 +17,11 @@ The decisions behind it are `DECISIONS.md` #7 (sets and sizes) and #8 (download 
 | Set | Books | Purpose |
 |---|---|---|
 | `smoke` | 20 | The books of the Stage 2 official session, with known expected search results |
-| `base` | 1000 (provisional) | The published index that search benchmarks run against |
-| `update` | 200 (provisional) | Books outside the base, for ingestion, indexing and index-freshness runs and for work in flight during fault injection |
+| `base` | 1000 | The published index that search benchmarks run against |
+| `update` | 200 | Books outside the base, for ingestion, indexing and index-freshness runs and for work in flight during fault injection |
+
+The selection of 2026-11-14 holds 1220 books, 485,359,717 bytes (smoke 10.2 MB, base 398.7 MB,
+update 76.4 MB); seven candidates were skipped because the mirror answered 404.
 
 ## How the books were selected
 
@@ -46,6 +49,10 @@ Gutenberg regenerates the files under `cache/epub` periodically, so a book downl
 not match its checksum. The **team archive** (the `mirror/` folder packed with `tar`, kept on the
 team drive) is therefore the canonical copy of the corpus, and the checksums are what proves any
 copy is identical to it.
+
+| Archive | Size | SHA-256 | Where |
+|---|---|---|---|
+| `boogle-corpus-mirror.tar.gz` | 179,555,058 bytes | `1024151372726534e7c34b3614803f4e916d4dee1330ba71e36b55d1e4c4360e` | `Boogle` folder of Tomás's Google Drive (ask him for access) |
 
 ```bash
 tar -czf boogle-corpus-mirror.tar.gz -C corpus mirror      # pack (after a complete select)
@@ -77,3 +84,9 @@ go run ./cmd/corpus serve -addr :8080
 # crawler/ingestion flag on every node:
 -base-url http://<laptop-lan-ip>:8080
 ```
+
+With the single-host compose stack, the override `deploy/compose.local-mirror.yml` sets that flag
+(`CORPUS_MIRROR_URL`, by default the corpus server on the machine running Docker).
+`scripts/measure_corpus_load.sh [smoke|base|update]` uses it to load one set into a throwaway
+compose project and print the Control Module's run summary; it is how the base load time in
+`DECISIONS.md` #7 was measured.

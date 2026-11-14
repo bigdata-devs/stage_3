@@ -12,23 +12,24 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 4:** medir cuánto tarda cargar (ingestar + indexar) el montón base desde la
-copia local (`corpus serve` + `-base-url` de Ingestion) y congelar los tamaños en `DECISIONS.md`
-#7. La selección ya está hecha y verificada (1.220 libros, 485 MB; ver Fase 1). En paralelo, sin
-agente: Tomás sube el `tar` de `corpus/mirror/` al Drive del grupo. La selección no se repite: en
-otro ordenador la copia se recupera con el archivo del Drive o con `corpus fetch`. En la Fase 0
-sigue pendiente comprobar las máquinas del laboratorio el primer miércoles.
+**Fase 1, subtarea 6:** cambiar el formato del índice a un documento por pareja (palabra, libro)
+y la reconstrucción a un puntero de versión (herencia H6 y H7). Se adelanta a la subtarea 5
+(cómo llegan las imágenes de Docker al laboratorio) porque esa necesita saber si el laboratorio
+tiene internet, y eso se comprueba el primer miércoles. El corpus está cerrado: 1.220 libros
+seleccionados, verificados, archivados en el Drive y con tamaños congelados (`DECISIONS.md` #7;
+la base carga en ~6 min en el portátil de Tomás).
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: add selected corpus manifest of 1220 books`
+**Último commit (asunto):** `feat: measure base corpus load and freeze corpus sizes`
 
 ---
 
 ## Resumen de una línea
 
 Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
-adaptada a las rutas del Stage 3. Todavía no hay código propio del Stage 3.
+adaptada a las rutas del Stage 3, y el corpus está cerrado (herramienta, selección, archivo y
+tamaños). El código distribuido del Stage 3 todavía no ha empezado.
 
 ---
 
@@ -105,11 +106,11 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
       cuando se sepa.
 
 **Hecho cuando:** enunciado y código del Stage 2 en el repo y verificados (hecho), roles
-repartidos (hecho), corpus decidido (hecho, tamaños provisionales), máquinas del laboratorio
+repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), máquinas del laboratorio
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (subtareas 1 a 3 de 14 hechas).
+Estado: 🔲 en curso (subtareas 1 a 5 de 14 hechas).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -128,12 +129,14 @@ Estado: 🔲 en curso (subtareas 1 a 3 de 14 hechas).
       (398,7 MB), actualización 200 (76,4 MB). Se saltaron 7 candidatos que daban 404 en el mirror
       (1049, 1062, 1185, 1202, 10836, 15791, 33132); ninguno por falta de marcadores. `corpus verify`: la copia coincide byte a byte con el manifiesto.
       `corpus/manifest.csv` y `corpus/selection.json` están en git; los libros no.
-- [ ] **Tomás, a mano:** empaquetar `corpus/mirror/` con `tar` (comando en `corpus/README.md`) y
-      subirlo al Drive del grupo como archivo canónico. Hasta entonces, la única copia completa
-      está en su portátil (en otro ordenador se puede rehacer con `corpus fetch`).
-- [ ] Medir cuánto tarda cargar (ingestar + indexar) el montón base desde la copia local y
-      congelar los tamaños del corpus en `DECISIONS.md` #7 (objetivo: menos de ~30 min en el
-      laboratorio, porque se repite cada miércoles).
+- [x] Archivo canónico `boogle-corpus-mirror.tar.gz` (180 MB, comprobado desempaquetándolo y con
+      `corpus verify`) subido el 2026-11-14 a la carpeta `Boogle` del Drive de Tomás. Tamaño y
+      SHA-256 en `corpus/README.md`. **Pendiente:** que Tomás comparta la carpeta con Javier y con
+      Laboratorio.
+- [x] Carga de la base medida y tamaños congelados (2026-11-14, `DECISIONS.md` #7): 1.000 libros
+      en 5 min 52 s, 0 fallos, índice de 200 MB, en el portátil de Tomás. Nuevos
+      `scripts/measure_corpus_load.sh` y `deploy/compose.local-mirror.yml` (Ingestion descarga de
+      la copia local). Repetir la medida el primer día que se cargue la base en el laboratorio.
 - [ ] Decidir cómo llegan las imágenes de Docker al laboratorio vacío (registro en internet o
       `docker save` en portátil/USB) y registrarlo en `DECISIONS.md` #9.
 - [ ] Cambiar el formato del índice a un documento por pareja (palabra, libro) y la reconstrucción
@@ -253,8 +256,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
 5. Copia del enunciado en `docs/assignment/`.
 6. Laboratorio (arrancado en Linux) para lo oficial, portátiles (Windows) para desarrollar.
-7. Corpus: lista fija con checksums; humo 20 + base ~1.000 + actualización ~200 (provisional);
-   elegidos del catálogo con semilla 2026 y mezcla natural de idiomas.
+7. Corpus: lista fija con checksums; humo 20 + base 1.000 + actualización 200 (congelado tras
+   medir: la base carga en ~6 min); elegidos del catálogo con semilla 2026 y mezcla natural de
+   idiomas.
 8. Crawlers contra copia local para la comparación; ejecuciones aparte de "fuente real". Las
    descargas automáticas van siempre al mirror oficial `gutenberg.pglaf.org`, nunca a
    www.gutenberg.org, y la copia canónica es el archivo del equipo.
@@ -267,7 +271,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 ## Preguntas abiertas / pendientes
 
 - Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
-- Tamaño definitivo del corpus (tras medir la carga en la Fase 1).
+- Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Cómo llegan las imágenes de Docker al laboratorio (registro o `docker save`).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - Fecha de entrega (más de 3 semanas).

@@ -111,9 +111,16 @@ que una entrada nueva de este fichero diga lo contrario.
   2. **Base:** ~1.000 libros, el índice publicado sobre el que se miden las búsquedas.
   3. **Actualización:** ~200 libros distintos de la base, para medir ingesta, indexación e index
      freshness, y para tener trabajo en marcha durante las caídas provocadas.
-- **Provisional:** los tamaños de la base y de la actualización se congelan tras medir en la Fase 1
-  cuánto tarda cargar la base. Como el laboratorio se borra al reiniciar (#9), esa carga se repite
-  cada miércoles: si pasa de ~30 min, se reduce la base.
+- **Tamaños congelados (2026-11-14):** base 1.000 y actualización 200. Como el laboratorio se
+  borra al reiniciar (#9), la base se carga cada miércoles, y el límite era que la carga no pasara
+  de ~30 min. Medido con `scripts/measure_corpus_load.sh base` en el portátil de Tomás (28 hilos,
+  pila de un solo host del Stage 2, 4 workers del Control Module, libros desde la copia local):
+  1.000 de 1.000 libros indexados, 0 fallos, **5 min 52 s**, índice de 200 MB. El cuello de
+  botella es indexar (1,33 s de media por libro, frente a 70 ms de ingesta). Es una medida
+  orientativa en un portátil de desarrollo, no un resultado de benchmark: deja margen para
+  máquinas del laboratorio hasta unas 5 veces más lentas. **Revisar** el primer día que se cargue
+  la base en el laboratorio: si allí pasa de ~30 min, se reduce la base (ver el último punto de
+  "Cómo se eligen").
 - **Por qué:** una lista fija con checksums cubre a la vez la reproducibilidad del dataset
   (enunciado §6.2) y el "contenido esperado" para comprobar la integridad tras las caídas (§5.3).
   Con los 300 libros del Stage 2 el índice es tan pequeño que copiarlo entero (Diseño A) o
