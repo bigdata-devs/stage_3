@@ -35,7 +35,7 @@ type downloadConfig struct {
 
 func registerDownloadFlags(flags *flag.FlagSet, config *downloadConfig) {
 	flags.StringVar(&config.sourceURL, "source", crawler.DefaultBaseURL, "Gutenberg cache base URL to download from")
-	flags.DurationVar(&config.timeout, "timeout", time.Minute, "time limit of one download attempt")
+	flags.DurationVar(&config.timeout, "timeout", 15*time.Minute, "time limit of one download, body included")
 	flags.DurationVar(&config.pacing.Delay, "delay", 2*time.Second, "pause between two downloads (be polite to Gutenberg)")
 	flags.IntVar(&config.pacing.Attempts, "attempts", 3, "download attempts per book on transient errors")
 	flags.DurationVar(&config.pacing.InitialBackoff, "backoff", 5*time.Second, "wait before the first retry (doubles each time)")
