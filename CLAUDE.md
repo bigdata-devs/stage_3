@@ -457,6 +457,10 @@ is still open. Rules:
     Delete the branch after the merge.
   - Never commit Integrador work directly to `main`. Exceptions, already in history: the Phase 0
     bootstrap commits and every subtask up to `f4e2d57` (2026-11-14) went straight to `main`.
+- **No `develop` branch.** Before every lab deployment, the Integrador tags the `main` commit being
+  deployed with an annotated `lab-YYYY-MM-DD` tag (`-2`, `-3`… for a second deployment that day)
+  and pushes it; a pushed tag is never moved or deleted, and every `results/<run_id>/` records the
+  tag and commit hash it ran (`DECISIONS.md` #17).
 - **Push the branch as you go and at the end of every subtask.** The Integrador role passes between
   two people on two different computers; work that is committed but not pushed does not exist for
   the next account. A `wip:` commit goes to the subtask's branch, never to `main`.
