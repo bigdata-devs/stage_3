@@ -175,9 +175,15 @@ que una entrada nueva de este fichero diga lo contrario.
     el **archivo del equipo**: la carpeta `corpus/mirror/` empaquetada con `tar` y guardada en el
     Drive del grupo. Los checksums sirven para demostrar que cualquier copia es idéntica a ese
     archivo. `corpus fetch` avisa de los libros que el mirror ya sirve distintos.
-  - **Medido:** los 20 libros del montón humo (10,2 MB) tardaron unos 3 min desde este mirror, unos
-    9 s por libro con la pausa de 2 s incluida. La adquisición completa (~1.220 libros) lleva, por
-    tanto, unas 2–3 h, y las ejecuciones "fuente real" medirán sobre todo ese ancho de banda (H14).
+  - **Observado (orientativo, no es un resultado de benchmark):** desde la conexión de casa de
+    Tomás, los 20 libros del montón humo (10,2 MB) tardaron unos 3 min desde este mirror, unos 9 s
+    por libro con la pausa de 2 s incluida. La adquisición completa (~1.220 libros) lleva, por
+    tanto, unas 2–3 h. Sirve solo para planificar. Las cifras del informe salen de las ejecuciones
+    "fuente real" de la Fase 4, hechas con el montaje del laboratorio y con su run ID.
+  - **La adquisición no es parte del benchmark:** solo prepara el dataset. Da igual qué ordenador
+    descargue: los checksums garantizan que todos tienen los mismos bytes. Lo que sí entra en las
+    mediciones es el ordenador que **sirve** la copia (`corpus serve`) durante las ejecuciones, que
+    es el portátil generador de carga.
 
 ## #9 — Las máquinas del laboratorio se borran al reiniciar
 

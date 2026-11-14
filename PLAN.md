@@ -13,8 +13,10 @@ se hace.
 ## Tarea inmediata
 
 **Fase 1, subtarea 3:** selección completa del corpus. La lanzó Tomás en su portátil el
-2026-11-14 con `go run ./cmd/corpus select` (log en `corpus/cache/select.log`). Si se corta, basta
-con volver a lanzarla: no descarga lo que ya está en `corpus/mirror/`. Cuando termine, ver la
+2026-11-14 con `go run ./cmd/corpus select` (log en `corpus/cache/select.log`). El primer intento
+se paró en el libro 320 porque el límite de 1 min por descarga no bastaba para un libro de 12 MB
+(log en `select-1.log`). Se subió a 15 min y se relanzó, reutilizando los 320 ya descargados. Si
+se vuelve a cortar, basta con relanzarla: no descarga lo que ya está en `corpus/mirror/`. Cuando termine, ver la
 subtarea en Fase 1 (verify, commit de manifest y selection, archivo en el Drive). La selección solo
 la hace una persona, en un ordenador: en otro, la copia se recupera con el archivo del Drive o con
 `corpus fetch`. Mientras tanto, en la Fase 0 sigue pendiente comprobar las máquinas del
@@ -22,7 +24,7 @@ laboratorio el primer miércoles.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-14.
-**Último commit (asunto):** `feat: add corpus tool to select, fetch, verify and serve the book mirror`
+**Último commit (asunto):** `docs: record corpus selection restart and real-source timeout risk`
 
 ---
 
@@ -192,6 +194,10 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
       métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
       nodo, recuperación).
+- [ ] Antes de las ejecuciones "fuente real": el `-timeout` por defecto de la ingesta (30 s,
+      `crawler.DefaultRequestTimeout`) no basta contra el mirror real. El 2026-11-14 un libro de
+      12 MB (6049) necesitó más de 1 min a ~100 KB/s. Subirlo en esas ejecuciones, o decidir si el
+      valor por defecto cambia, y anotar en `DECISIONS.md` lo que se elija.
 - [ ] Ejecuciones de ingesta "fuente real" contra gutenberg.pglaf.org con el montón de actualización,
       aparte de la comparación y etiquetadas como tales (`DECISIONS.md` #8).
 - [ ] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
