@@ -92,6 +92,14 @@ a wired lab network or a dedicated router if it does not.
   happen there. Lab time is scarce: every Wednesday must arrive with scripts already rehearsed.
   They dual-boot Windows or Linux; **the team always boots Linux** there (`DECISIONS.md` #6), so
   the official environment is native Docker Engine on Linux.
+- **Lab disks are wiped on every reboot** (`DECISIONS.md` #9). Design for it: every Wednesday
+  starts from an empty cluster, so each design must come up from prebuilt images with one script;
+  loading the base corpus counts against lab time; every run exports its `results/<run_id>/` off
+  the lab machine as soon as it ends; nothing that must survive a session (corpus mirror, results,
+  configuration not in the repo) ever lives only on a lab machine. A reboot used as a fault is an
+  "empty replacement node", a different fault type from a process stop or a network disconnect.
+- **The corpus mirror** that crawlers download from during benchmarks runs on the load-generator
+  laptop, never on a lab node, and is never fault-injected (`DECISIONS.md` #8).
 - **The five team laptops (all Windows with Docker Desktop)** are for development and for
   rehearsing the multi-host deployment between Wednesdays, and can be a sixth node (e.g. the load
   generator, so it never shares a host with the services it measures).

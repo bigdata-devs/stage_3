@@ -108,9 +108,12 @@ código a la vez.
   asignado, así que las ejecuciones oficiales y el vídeo se hacen allí. Cada miércoles cuenta:
   hay que llegar con todo ensayado. Al arrancarlas se puede elegir Windows o Linux: **se arranca
   siempre en Linux** (`DECISIONS.md` #6).
+- **Lo que se guarda en ellas se borra al reiniciar.** Cada miércoles el clúster empieza vacío y
+  los resultados hay que sacarlos al terminar cada ejecución (`DECISIONS.md` #9).
 - **Los 5 portátiles del equipo (Windows + Docker Desktop)** sirven para desarrollar y para ensayar
-  el despliegue en varias máquinas entre miércoles. Uno puede actuar de generador de carga (k6) en
-  el laboratorio, para que la carga no comparta máquina con los servicios que se miden.
+  el despliegue en varias máquinas entre miércoles. Uno actúa en el laboratorio de generador de
+  carga (k6) y de copia local de los libros, para que la carga no comparta máquina con los
+  servicios que se miden y para que la copia no se borre ni se apague (`DECISIONS.md` #8).
 - Con Windows + Docker Desktop, los contenedores viven dentro de una máquina virtual (WSL2) y no
   se ven directamente desde otros ordenadores. Las restricciones técnicas que esto impone están en
   `CLAUDE.md` §1.

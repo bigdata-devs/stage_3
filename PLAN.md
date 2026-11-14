@@ -18,8 +18,8 @@ subtarea, Fase 1). Mientras, sigue abierto en Fase 0: comprobar las máquinas de
 primer miércoles.
 
 **Integrador en este momento:** Tomás.
-**Última actualización:** 2026-11-13.
-**Último commit (asunto):** `docs: assign lab and audit roles and choose linux for lab runs`
+**Última actualización:** 2026-11-14.
+**Último commit (asunto):** `docs: record corpus, crawl source and ephemeral lab decisions`
 
 ---
 
@@ -89,18 +89,22 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
       tráfico entre dispositivos; alternativa: router propio).
 - [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por
       requisito, con columnas evidencia / estado).
-- [ ] Decidir el tamaño del corpus (el mismo para los dos diseños) y si la ingesta en los
-      benchmarks descarga de Gutenberg o de una copia local: descargar de Gutenberg mete en la
-      medida la variabilidad de un servidor externo y puede provocar bloqueos por exceso de
-      peticiones.
+- [x] Corpus decidido, con tamaños provisionales: humo 20 + base ~1.000 + actualización ~200,
+      lista fija con checksums (`DECISIONS.md` #7).
+- [x] Fuente de descarga decidida: copia local en el portátil generador de carga para la
+      comparación A vs B, y ejecuciones aparte etiquetadas "fuente real" contra gutenberg.org
+      (`DECISIONS.md` #8).
+- [x] Registrado que el laboratorio se borra al reiniciar, con sus consecuencias (`DECISIONS.md`
+      #9). En la comprobación del primer miércoles, mirar también si Docker sigue instalado tras
+      reiniciar.
 - [ ] Decidir la tecnología del Diseño B (**decisión de grupo**, `DECISIONS.md` #3). Necesaria
       antes de la Fase 3.
 - [ ] Fecha de entrega: desconocida, más de 3 semanas a 2026-11-13. Poner fechas a las fases
       cuando se sepa.
 
 **Hecho cuando:** enunciado y código del Stage 2 en el repo y verificados (hecho), roles
-repartidos (hecho), máquinas del laboratorio comprobadas, `docs/requirements_matrix.md` creado, corpus y Diseño B
-decididos y registrados.
+repartidos (hecho), corpus decidido (hecho, tamaños provisionales), máquinas del laboratorio
+comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
 Estado: 🔲 pendiente.
@@ -111,6 +115,15 @@ Estado: 🔲 pendiente.
       `.gitignore`, `.dockerignore`, `docs/api_inventory.md`, `docs/control.md`,
       `scripts/api_validation.sh` y los scripts de `test/load/` (que deben escribir en
       `results/<run_id>/`). Ningún `.go` depende de esas rutas.
+- [ ] Corpus (`DECISIONS.md` #7 y #8): lista de IDs de los tres montones con su SHA-256, script
+      de adquisición que descarga una sola vez de gutenberg.org con pausa de cortesía y comprueba
+      checksums, y copia local servida por un servidor web con la forma de URL de Gutenberg. Los
+      libros no van en git.
+- [ ] Medir cuánto tarda cargar (ingestar + indexar) el montón base desde la copia local y
+      congelar los tamaños del corpus en `DECISIONS.md` #7 (objetivo: menos de ~30 min en el
+      laboratorio, porque se repite cada miércoles).
+- [ ] Decidir cómo llegan las imágenes de Docker al laboratorio vacío (registro en internet o
+      `docker save` en portátil/USB) y registrarlo en `DECISIONS.md` #9.
 - [ ] Cambiar el formato del índice a un documento por pareja (palabra, libro) y la reconstrucción
       a un puntero de versión (herencia H6 y H7 de `DECISIONS.md`): lo necesitan los dos diseños.
 - [ ] Un mismo worker capaz de los tres oficios (ingestion, indexing, search), elegidos por
@@ -171,14 +184,17 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
       métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
       nodo, recuperación).
+- [ ] Ejecuciones de ingesta "fuente real" contra gutenberg.org con el montón de actualización,
+      aparte de la comparación y etiquetadas como tales (`DECISIONS.md` #8).
 - [ ] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
       límite declarado y procedimiento de restauración: 1 nodo (obligatorio); 2–3 nodos
       concurrentes (si la topología lo permite; si no, justificar); restaurar y repetir. Lo que
-      supere el límite declarado se etiqueta como *limit test*.
+      supere el límite declarado se etiqueta como *limit test*. Cada caída registra su tipo:
+      parada del proceso, desconexión de red o reinicio (nodo vacío, `DECISIONS.md` #9).
 - [ ] Disponibilidad e integridad medidas y reportadas **por separado** (IDs de documento,
       checksums, versiones de índice; trabajo perdido, duplicado u obsoleto).
 - [ ] Cada ejecución en `results/<run_id>/` con config, logs, salida de k6, CPU/RAM/red por nodo y
-      hora exacta y tipo de cada caída provocada.
+      hora exacta y tipo de cada caída provocada, copiada fuera del laboratorio al terminar.
 
 **Hecho cuando:** todas las ejecuciones previstas están en `results/` con su run ID; existe, por
 diseño, el resumen de cuántas caídas concurrentes se probaron, qué runs no tuvieron interrupción y
@@ -221,12 +237,17 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
 5. Copia del enunciado en `docs/assignment/`.
 6. Laboratorio (arrancado en Linux) para lo oficial, portátiles (Windows) para desarrollar.
+7. Corpus: lista fija con checksums; humo 20 + base ~1.000 + actualización ~200 (provisional).
+8. Crawlers contra copia local para la comparación; ejecuciones aparte de "fuente real".
+9. El laboratorio se borra al reiniciar: clúster vacío cada miércoles, resultados fuera al momento,
+   tres tipos de caída.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
 
 - Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
-- Tamaño del corpus y si la ingesta de los benchmarks descarga de Gutenberg o de una copia local.
+- Tamaño definitivo del corpus (tras medir la carga en la Fase 1).
+- Cómo llegan las imágenes de Docker al laboratorio (registro o `docker save`).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al

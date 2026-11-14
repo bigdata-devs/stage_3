@@ -100,6 +100,78 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Pendiente:** si Docker está instalado en el Linux del laboratorio y con qué permisos, y si las
   máquinas se ven entre sí por red (se comprueba el primer miércoles, `PLAN.md` Fase 0).
 
+## #7 — Corpus: lista fija con checksums y tres montones
+
+- **Fecha:** 2026-11-14.
+- **Decisión:** el corpus es una lista fija de IDs de Gutenberg guardada en el repo
+  (`corpus/books.txt` o similar) con el SHA-256 de cada libro, en tres montones:
+  1. **Humo:** los 20 libros de la sesión oficial del Stage 2 (`11, 26, 43, 46, 74, 76, 84, 98,
+     201, 521, 844, 1080, 1260, 1342, 1355, 1400, 1661, 17489, 1952, 2701`), con resultados de
+     búsqueda esperados conocidos.
+  2. **Base:** ~1.000 libros, el índice publicado sobre el que se miden las búsquedas.
+  3. **Actualización:** ~200 libros distintos de la base, para medir ingesta, indexación e index
+     freshness, y para tener trabajo en marcha durante las caídas provocadas.
+- **Provisional:** los tamaños de la base y de la actualización se congelan tras medir en la Fase 1
+  cuánto tarda cargar la base. Como el laboratorio se borra al reiniciar (#9), esa carga se repite
+  cada miércoles: si pasa de ~30 min, se reduce la base.
+- **Por qué:** una lista fija con checksums cubre a la vez la reproducibilidad del dataset
+  (enunciado §6.2) y el "contenido esperado" para comprobar la integridad tras las caídas (§5.3).
+  Con los 300 libros del Stage 2 el índice es tan pequeño que copiarlo entero (Diseño A) o
+  repartirlo (Diseño B) apenas cambia nada, y la comparación no enseñaría diferencias.
+- **Alternativa considerada:** seguir con los 300 libros del Stage 2 que elegía
+  `test/load/seed_corpus.sh` recorriendo IDs. Descartada porque esa selección depende de qué IDs
+  sirve Gutenberg ese día; no es una lista fija.
+
+## #8 — De dónde descargan los crawlers
+
+- **Fecha:** 2026-11-14.
+- **Decisión:**
+  1. **Adquisición:** un script descarga cada libro del corpus de gutenberg.org **una sola vez**,
+     despacio, y comprueba su checksum. Los libros no van en git (~0,5 GB); en el repo van la
+     lista, los checksums y el script.
+  2. **Copia local (mirror):** un servidor web sencillo sirve esos ficheros con la misma forma de
+     URL que Gutenberg (`<base>/<id>/pg<id>.txt`). Vive en el portátil que genera la carga, al que
+     nunca se le provocan caídas, y se declara como **infraestructura de soporte** y como
+     dependencia que el clúster conserva (enunciado §2.3).
+  3. **Los crawlers descargan igual que siempre** (HTTP, separar portada y texto, guardar en el
+     almacén compartido); solo cambia la dirección, con la opción `-base-url` que ya tiene
+     `cmd/ingestion`. Sin cambios de código.
+  4. **Comparación A vs B:** siempre desde la copia local.
+  5. **Ingesta real:** unas pocas ejecuciones aparte contra gutenberg.org con el montón de
+     actualización, etiquetadas "fuente real", para informar del tiempo real de descarga.
+- **Por qué:** el enunciado (§4.1) exige las mismas condiciones en las ejecuciones pareadas, y un
+  servidor externo no las garantiza. El Stage 2 midió que la ingesta está limitada por la red
+  (H14), así que descargando de Gutenberg se mediría a Gutenberg y a la pausa de cortesía, no al
+  diseño. Además, Gutenberg puede bloquear la IP ante descargas automáticas masivas, y el
+  laboratorio sale a internet con una sola IP. En el informe, la copia local se declara como
+  diferencia controlada con el mundo real (§4.1 pide listar las diferencias inevitables), y las
+  ejecuciones de "fuente real" cuantifican esa diferencia.
+- **Alternativa considerada:** comparar los diseños descargando siempre de gutenberg.org, que es
+  más realista. Descartada para la comparación por lo anterior; se conserva solo como medida aparte.
+
+## #9 — Las máquinas del laboratorio se borran al reiniciar
+
+- **Fecha:** 2026-11-14.
+- **Hecho:** todo lo guardado en un equipo del laboratorio se pierde al reiniciarlo.
+- **Consecuencias, que son reglas:**
+  1. **Cada miércoles el clúster empieza vacío:** sin imágenes de Docker, sin libros, sin índice,
+     quizá sin Docker instalado. Hay que llegar con las imágenes ya construidas (en un registro o en
+     el portátil) y con un script que levante cada diseño de una vez.
+  2. **Cargar el corpus base es tiempo de laboratorio** y entra en el presupuesto de cada sesión
+     (de ahí el límite de #7).
+  3. **Los resultados se sacan al momento:** cada ejecución copia su carpeta `results/<run_id>/` al
+     portátil o a GitHub al terminar. Lo que quede en una máquina del laboratorio se pierde al
+     apagarla.
+  4. **Ningún dato que tenga que sobrevivir entre sesiones vive en el laboratorio:** ni la copia de
+     los libros (va al portátil, #8), ni resultados, ni configuración que no esté en el repo.
+  5. **Tipos de caída:** reiniciar una máquina equivale a sustituirla por una vacía, no a parar un
+     proceso. Cada prueba de caos registra cuál de tres tipos fue: parada del proceso, desconexión
+     de red, o reinicio (nodo vacío). El reinicio sirve además como evidencia de que un trabajador
+     nuevo obtiene los datos que necesita sin copiarlos a mano (enunciado §2.3).
+- **Pendiente:** cómo se llevan las imágenes al laboratorio (registro en internet tipo GitHub
+  Container Registry, o fichero `docker save` en el portátil o en un USB). Se decide en la Fase 1,
+  cuando existan las imágenes.
+
 ---
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
@@ -170,5 +242,5 @@ tabla de supuestos de una sola máquina), `../stage_2/docs/evidence/benchmark_pr
   el Diseño A quita la base de datos del camino de cada consulta y el Diseño B la mantiene
   repartida; el benchmark debe confirmarlo o refutarlo.
 - **H15 — Corpus:** el Stage 2 usó una lista fija de 20 libros para la sesión oficial y una
-  siembra de 300 libros para la carga de búsqueda (`test/load/seed_corpus.sh`). El tamaño del
-  corpus del Stage 3 está pendiente (`PLAN.md`), pero será el mismo en los dos diseños.
+  siembra de 300 libros para la carga de búsqueda (`test/load/seed_corpus.sh`). El Stage 3 lo
+  sustituye por la decisión #7.
