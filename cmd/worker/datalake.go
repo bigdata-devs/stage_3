@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"time"
 
 	"boogle-engine/internal/datalake"
@@ -21,6 +22,7 @@ type bookLake interface {
 type openedLake struct {
 	lake        bookLake
 	description string
+	probe       func(ctx context.Context) error
 }
 
 func openBookLake(config workerConfig) (openedLake, error) {
@@ -35,7 +37,11 @@ func openLocalLake(config workerConfig) (openedLake, error) {
 	if err != nil {
 		return openedLake{}, err
 	}
-	return openedLake{lake: lake, description: config.datalakeDir}, nil
+	probe := func(context.Context) error {
+		_, err := os.Stat(config.datalakeDir)
+		return err
+	}
+	return openedLake{lake: lake, description: config.datalakeDir, probe: probe}, nil
 }
 
 func openObjectStore(endpoint string) (openedLake, error) {
@@ -48,5 +54,5 @@ func openObjectStore(endpoint string) (openedLake, error) {
 	if err := store.CheckBucket(ctx); err != nil {
 		return openedLake{}, fmt.Errorf("connect to object store %s: %w", endpoint, err)
 	}
-	return openedLake{lake: store, description: endpoint + " " + store.Describe()}, nil
+	return openedLake{lake: store, description: endpoint + " " + store.Describe(), probe: store.CheckBucket}, nil
 }

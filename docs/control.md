@@ -74,15 +74,17 @@ and the datamart, task list included, in `mongo-data`. Recreating or killing a
 container therefore never loses work: a task that was being worked on when its
 worker died is claimed again by any worker once its 30-second lease runs out.
 
-### Search replicas behind nginx (audit RF 8)
+### Search replicas behind the gateway (audit RF 8)
 
 The search role is stateless, so it runs as N replicas without a host port and
-`nginx` (`deploy/nginx/nginx.conf`) balances `localhost:7003` across them with
-`least_conn`. nginx re-resolves the `search` service name every 5 s, so scaling
-needs no proxy restart; a replica that stops is taken out of rotation after a
-refused connection (the request is retried on another replica) and rejoins 10 s
-after it answers again. Every response names its replica in the `X-Upstream`
-header, and every nginx log line carries `upstream=`.
+the gateway (compose service `nginx`, `deploy/gateway`) balances `localhost:7003`
+across them with `least_conn`. Each replica registers in Consul and the gateway
+routes only to the ones whose readiness check passes, so scaling needs no proxy
+restart; a replica that stops leaves the pool within a few seconds (requests sent
+to it meanwhile are retried on another replica) and rejoins once its check passes
+again (`docs/discovery.md`). Every response names its replica in the `X-Upstream`
+(address) and `X-Served-By` (node) headers, and every gateway log line carries
+`upstream=` and `served_by=`.
 
 ```bash
 docker compose up -d --build --scale search=2                    # or SEARCH_REPLICAS=2 in .env

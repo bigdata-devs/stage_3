@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"boogle-engine/internal/health"
 	"boogle-engine/internal/tasks"
 )
 
@@ -41,6 +42,10 @@ func run(arguments []string) error {
 	if err != nil {
 		return err
 	}
+	worker, err := newPresence(config, parts.health)
+	if err != nil {
+		return err
+	}
 	stopProfiler, err := startProfiler(config.pprofAddress)
 	if err != nil {
 		return err
@@ -50,7 +55,7 @@ func run(arguments []string) error {
 	defer stop()
 	stopRunners := startRunners(ctx, parts.runners)
 	defer stopRunners()
-	return serve(ctx, newServer(config, parts.router))
+	return serve(ctx, newServer(config, parts.router), worker)
 }
 
 func mountRoles(config workerConfig, datamart datamartConnection) (*workerParts, error) {
@@ -59,11 +64,16 @@ func mountRoles(config workerConfig, datamart datamartConnection) (*workerParts,
 		indexingRole:  mountIndexing,
 		searchRole:    mountSearch,
 	}
-	parts := &workerParts{router: http.NewServeMux(), runners: []tasks.Runner{}}
+	parts := &workerParts{
+		router:  http.NewServeMux(),
+		runners: []tasks.Runner{},
+		health:  health.NewHandler(config.node, health.DefaultProbeBudget),
+	}
 	for _, assigned := range config.roles {
 		if err := mounts[assigned](parts, config, datamart); err != nil {
 			return nil, fmt.Errorf("start the %s role: %w", assigned, err)
 		}
 	}
+	parts.health.Register(parts.router)
 	return parts, nil
 }

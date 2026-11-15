@@ -35,6 +35,9 @@ func mountIngestion(parts *workerParts, config workerConfig, datamart datamartCo
 	if err != nil {
 		return err
 	}
+	if err := parts.health.Add(string(ingestionRole), datamartCheck(client), bookStoreCheck(opened)); err != nil {
+		return err
+	}
 	handler.RegisterRoutes(parts.router)
 	parts.runners = append(parts.runners, runner)
 	mountSwagger(parts.router, ingestionRole)

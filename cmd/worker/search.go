@@ -40,6 +40,9 @@ func mountSearch(parts *workerParts, _ workerConfig, datamart datamartConnection
 	if err != nil {
 		return err
 	}
+	if err := parts.health.Add(string(searchRole), datamartCheck(client), publishedIndexCheck(client)); err != nil {
+		return err
+	}
 	mountPublicSearch(parts.router, cors.Wrap(searchRoutes))
 	mountSwagger(parts.router, searchRole)
 	slog.Info("[SEARCH] role ready", "cors_allowed_origins", strings.Join(cors.AllowedOrigins(), ","))

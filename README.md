@@ -68,7 +68,7 @@ all three in one process.
 ## Running everything on one machine
 
 ```bash
-docker compose up -d --build                        # MongoDB, Garage, ingestion, indexing, search, nginx
+docker compose up -d --build                        # Consul, MongoDB, Garage, ingestion, indexing, search, gateway
 docker compose ps                                   # wait until every service shows "(healthy)"
 
 # Submit every book of the datalake to the shared task list (Control Module, "tools" profile);
@@ -82,10 +82,12 @@ docker compose down                                 # stop the stack (data volum
 docker compose --profile tools down -v              # stop and delete every data volume
 ```
 
-nginx is the front door of the Search API and publishes it on `SEARCH_PORT` (7003 by default),
-whatever the number of search replicas. The Ingestion and Indexing APIs publish on 7001 and
-7002. Each role also serves its Swagger UI at `/swagger/<role>/index.html` (for example
-`http://localhost:7003/swagger/search/index.html`).
+The gateway (compose service `nginx`: nginx plus consul-template) is the only public entry and
+publishes the Search API on `SEARCH_PORT` (7003 by default), routing only to the search instances
+whose readiness check passes in Consul, whatever their number ([`docs/discovery.md`](docs/discovery.md)).
+The Ingestion and Indexing APIs publish on 7001 and 7002 for operators. Each role also serves its
+Swagger UI at `/swagger/<role>/index.html`; the gateway publishes only the search one
+(`http://localhost:7003/swagger/search/index.html`). The Consul UI is at `http://localhost:8500`.
 
 ## Configuration
 
@@ -97,11 +99,13 @@ Copy `.env.example` to `.env` to change any of these; the defaults are shown her
 |---|---|---|
 | `INGESTION_PORT` | `7001` | Host port of the Ingestion API |
 | `INDEXING_PORT` | `7002` | Host port of the Indexing API |
-| `SEARCH_PORT` | `7003` | Host port of nginx (the Search API front door) |
+| `SEARCH_PORT` | `7003` | Host port of the gateway (the Search API front door) |
+| `GATEWAY_ADMIN_PORT` | `8081` | Loopback port of the gateway's `/healthz` and `/routing` |
+| `CONSUL_PORT` | `8500` | Loopback port of the Consul HTTP API and UI |
 | `MONGO_PORT` | `27017` | Host port of MongoDB |
 | `GARAGE_PORT` | `3900` | Host port of the S3 API of the shared book store (Garage) |
 | `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY`, `GARAGE_RPC_SECRET` | development values | S3 key of the book store and Garage's internal secret; set your own outside a development machine |
-| `SEARCH_REPLICAS` | `1` | Number of Search Service replicas behind nginx |
+| `SEARCH_REPLICAS` | `1` | Number of Search Service replicas behind the gateway |
 | `CORS_ALLOWED_ORIGIN` | `*` | Browser origins allowed to call the Search API |
 | `MONGO_DATABASE` | `boogle` | Datamart database name (benchmark runs use `boogle_bench`) |
 
@@ -113,7 +117,7 @@ no effect.
 
 | Applies to | Main flags |
 |---|---|
-| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line and owner of the tasks it claims, default the host name), `-addr` (default `:7000`), `-object-store` (S3 URL of the shared book store; credentials from `OBJECT_STORE_ACCESS_KEY` and `OBJECT_STORE_SECRET_KEY`), `-datalake` and `-batch-size` (local folder used without `-object-store`), `-pprof` |
+| Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line and owner of the tasks it claims, default the host name), `-addr` (default `:7000`), `-consul` and `-advertise` (registration in discovery, [`docs/discovery.md`](docs/discovery.md#registration)), `-object-store` (S3 URL of the shared book store; credentials from `OBJECT_STORE_ACCESS_KEY` and `OBJECT_STORE_SECRET_KEY`), `-datalake` and `-batch-size` (local folder used without `-object-store`), `-pprof` |
 | Ingestion role | `-workers` (concurrent downloads and ingest-task claim loops, default 8), `-ingest-timeout`, `-base-url`, `-attempts`, `-backoff` (retries inside one download) |
 | Indexing role | `-rebuild-timeout` (default 10m), `-max-concurrent-updates` (concurrent HTTP updates and index-task claim loops, default 8) |
 | Ingestion and indexing roles | `-task-attempts` (claims of one task before it is marked failed, default 5), `-task-backoff` (wait before a failed task is offered again, doubled each time, default 2s) |
@@ -122,7 +126,7 @@ no effect.
 ### Replicas and threads
 
 - **Replicas:** `SEARCH_REPLICAS=2` (or `docker compose up -d --scale search=2`) runs several
-  Search replicas behind nginx on the same host.
+  Search replicas behind the gateway on the same host.
 - **Threads:** each HTTP request is handled by one goroutine; an ingestion worker runs `-workers`
   task claim loops and an indexing worker `-max-concurrent-updates`, so the cluster's concurrency
   is the sum over its workers. `GOMAXPROCS` (default: the number of CPU cores) sets the runtime

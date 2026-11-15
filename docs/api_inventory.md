@@ -2,9 +2,10 @@
 
 Consolidated inventory of every HTTP endpoint the Boogle Engine exposes, as required by
 spec §3.3. It covers the three HTTP services — Ingestion (`:7001`),
-Indexing (`:7002`) and Search (`:7003`, fronted by nginx) — plus the operational
+Indexing (`:7002`) and Search (`:7003`, behind the gateway) — plus the operational
 endpoints (health/status, Swagger UI, pprof) and the CORS policy of the front-facing
-API. The Control Module is a CLI, not an HTTP service: it appears below only as a
+API. Which of them the gateway publishes, and with what path translation (none), is in
+[`docs/discovery.md`](discovery.md#public-api-internal-endpoints-and-path-translation). The Control Module is a CLI, not an HTTP service: it appears below only as a
 consumer.
 
 The three services are three roles of one binary, `cmd/worker` (`DECISIONS.md` #13): a
@@ -23,7 +24,7 @@ The machine-readable contracts live next to the code:
 
 | Audience | Meaning |
 |---|---|
-| **front-end** | Called by a browser page (through the nginx front door on `:7003`). |
+| **front-end** | Called by a browser page (through the gateway on `:7003`, the only routes it publishes). |
 | **internal** | Called by the Control Module, operators or scripts inside the cluster; never exposed to browsers. Regular pipeline work goes through the shared task list instead (see Notes). |
 | **operational** | Health, status, administration, specification or profiling endpoint: used by operators, Docker healthchecks, benchmarks and scripts rather than by the pipeline itself. |
 
@@ -33,14 +34,18 @@ The machine-readable contracts live next to the code:
 |---|---|---|---|---|---|
 | `POST` | `/ingest/{book_id}` | Ingestion `:7001` | Validation/seed scripts, operators (one-off ingestions) | internal | Download one Gutenberg book and store its header + body in the datalake; `200` means fully written, idempotent. |
 | `GET` | `/ingest/status/{book_id}` | Ingestion `:7001` | Operators, monitoring | operational | Report whether a book is complete in the datalake (`available`, `404`, or `500` when the datalake cannot be reached). |
-| `GET` | `/ingest/list` | Ingestion `:7001` | Control Module (`-discover`), Docker healthcheck, e2e/API scripts | internal, operational | List every complete book in the datalake with its count; readiness probe of the service. |
+| `GET` | `/ingest/list` | Ingestion `:7001` | Control Module (`-discover`), e2e/API scripts | internal, operational | List every complete book in the datalake with its count. |
 | `POST` | `/index/update/{book_id}` | Indexing `:7002` | Validation/seed scripts, k6 benchmark, operators (one-off updates) | internal | Index one datalake book into the MongoDB datamart (metadata + inverted index); `200` means published. |
 | `POST` | `/index/rebuild` | Indexing `:7002` | Operators (`curl`), benchmark protocol, evidence scripts | operational | Rebuild the whole index atomically from the datalake; cross-replica lease serializes concurrent rebuilds (`409`). |
-| `GET` | `/index/status` | Indexing `:7002` | Docker healthcheck, scripts | internal, operational | Index statistics: `books_indexed`, `last_update`, `index_size_MB`. |
-| `GET` | `/search` | Search `:7003` | Front-end (via nginx), API validation, k6 benchmark, e2e scripts | front-end | Keyword search with AND semantics, author/language/year filters and pagination, ranked by term frequency. |
+| `GET` | `/index/status` | Indexing `:7002` | Scripts | internal, operational | Index statistics: `books_indexed`, `last_update`, `index_size_MB`. |
+| `GET` | `/search` | Search `:7003` | Front-end (via the gateway), API validation, k6 benchmark, e2e scripts | front-end | Keyword search with AND semantics, author/language/year filters and pagination, ranked by term frequency. |
 | `GET` | `/books/{book_id}` | Search `:7003` | Front-end (book detail view), Control Module (`-verify`) | front-end | Metadata of one published book (`404` if unknown or not yet published). |
-| `GET` | `/search/filters` | Search `:7003` | Front-end (search form), Docker healthchecks (search + nginx) | front-end, operational | Distinct language codes and publication years of the published books; readiness probe of the service. |
-| `GET` | `/swagger/<role>/` | Every worker, once per assigned role | Developers | operational | Swagger UI of that role; spec served from `/swagger/<role>/doc.json`. |
+| `GET` | `/search/filters` | Search `:7003` | Front-end (search form), scripts waiting for the stack | front-end | Distinct language codes and publication years of the published books. |
+| `GET` | `/swagger/<role>/` | Every worker, once per assigned role | Developers | operational | Swagger UI of that role; spec served from `/swagger/<role>/doc.json`. Only `/swagger/search/` is published by the gateway. |
+| `GET` | `/health/live` | Every worker | Operators | operational | `200` while the process answers HTTP. |
+| `GET` | `/health/ready/{role}` | Every worker, per assigned role | Consul check of that role, Docker healthcheck | operational | `200` when every dependency of the role is usable, `503` otherwise (and while draining), `404` for a role the worker does not run; the body lists each check (`DECISIONS.md` #18). |
+| `GET` | `/health/ready` | Every worker | Operators | operational | Readiness of all the worker's roles together. |
+| `GET` | `/healthz`, `/routing` | Gateway `:8081` (loopback only in compose) | Docker healthcheck, `scripts/trace_discovery.sh` | operational | Gateway liveness; the rendered routing pool of the search instances. |
 | `GET` | `/debug/pprof/*` | Any worker (separate `-pprof` port, disabled by default) | Developers | operational | Go runtime profiling endpoints (`net/http/pprof`). |
 
 All routes are registered with Go 1.22 method patterns (`"GET /path"`), so a request
@@ -144,9 +149,11 @@ $ curl -X POST http://localhost:7002/index/update/1342
 
 ## Search Service (`:7003`)
 
-Front-facing API. The host port `7003` (`SEARCH_PORT`) is served by **nginx**, which
-load-balances (`least_conn`) across the stateless Search replicas with a 5 s DNS
-re-resolution; the requests below therefore reach a Search container through the proxy.
+Front-facing API. The host port `7003` (`SEARCH_PORT`) is served by the **gateway** (nginx
+with consul-template), which load-balances (`least_conn`) across the search instances whose
+readiness check passes in Consul (`docs/discovery.md`); the requests below therefore reach a
+search instance through the gateway, which adds `X-Request-ID`, and the instance answers with
+`X-Served-By: <node>`. With no ready instance the gateway answers `503 no_ready_instance`.
 
 ### `GET /search` — audience: front-end
 
@@ -183,16 +190,15 @@ $ curl "http://localhost:7003/search?q=adventure&limit=1"
 
 - **Responses:** `200` `{languages:[…], years:[…]}` (sorted, empty arrays when nothing
   is published) · `500 internal_error`.
-- Populates the front-end filter form and serves as Docker healthcheck for both the
-  `search` containers and `nginx`.
+- Populates the front-end filter form.
 
 ## Operational endpoints
 
 | Endpoint | Where | Purpose |
 |---|---|---|
-| `GET /ingest/list` | Ingestion `:7001` | Service readiness (Compose healthcheck: `wget http://127.0.0.1:7001/ingest/list`). |
-| `GET /index/status` | Indexing `:7002` | Service readiness (Compose healthcheck: `wget http://127.0.0.1:7002/index/status`). |
-| `GET /search/filters` | Search `:7003` | Service readiness (Compose healthchecks of `search` and `nginx`). |
+| `GET /health/ready/{role}` | Every worker | Role readiness: Consul check of the role and Compose healthcheck (`wget http://127.0.0.1:<port>/health/ready/<role>`). |
+| `GET /health/live` | Every worker | Process liveness. |
+| `GET /healthz` | Gateway `:8081` | Compose healthcheck of the gateway. |
 | `GET /swagger/<role>/` + `/swagger/<role>/doc.json` | Every worker, per assigned role | Swagger UI and generated OpenAPI document (source specs in `api/<role>/`). |
 | `GET /debug/pprof/*` | Any worker, separate port (`-pprof`, e.g. `:7012`; empty disables it) | CPU/heap/goroutine profiles; deliberately bound to its own listener so profiling never shares the API's timeouts. |
 | `POST /index/rebuild` | Indexing `:7002` | Administrative rebuild of the whole index (see above). |
@@ -235,8 +241,9 @@ ingestion or indexing role.
   consumes only `GET /ingest/list` (`-discover`) and `GET /books/{book_id}` (`-verify`), and
   otherwise talks to the task list in MongoDB.
 - **Ports:** Ingestion `7001`, Indexing `7002`, Search replicas `7003` (container-side),
-  nginx front door `7003` on the host (`SEARCH_PORT`), MongoDB `27017`, Garage S3 API `3900`
-  (`GARAGE_PORT`); all overridable
+  gateway `7003` on the host (`SEARCH_PORT`) and its internal `8081` on `127.0.0.1`
+  (`GATEWAY_ADMIN_PORT`), Consul `8500` on `127.0.0.1` (`CONSUL_PORT`), MongoDB `27017`,
+  Garage S3 API `3900` (`GARAGE_PORT`); all overridable
   through `.env` (see `.env.example`).
 - The **e2e and validation scripts** (`scripts/e2e_control.sh`, `scripts/e2e_compose.sh`,
   `scripts/api_validation.sh`) and the load benchmarks under `test/load/` exercise these

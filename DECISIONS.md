@@ -474,6 +474,63 @@ que una entrada nueva de este fichero diga lo contrario.
 
 ---
 
+## #18 — Descubrimiento con Consul y enrutado por readiness con consul-template y nginx
+
+- **Fecha:** 2026-11-15. **Aprobada por:** Tomás. Cumple la herencia H11. Detalle en
+  `docs/discovery.md`.
+- **Decisión:**
+  1. **Registro.** Cada trabajador apunta **cada uno de sus oficios** en el agente Consul de su
+     máquina (API HTTP, sin librería nueva): servicio `boogle-<oficio>`, ID
+     `boogle-<oficio>-<nodo>`, etiquetas `role:` y `node:`. Flags `-consul` (vacío = sin registro,
+     como hasta ahora en local y en los tests) y `-advertise host:puerto`, obligatorio con
+     `-consul`: en el laboratorio, **IP de la máquina en la LAN y puerto publicado**, nunca la del
+     contenedor (`CLAUDE.md` §1). `-advertise :puerto` toma la primera IPv4 del proceso: solo vale
+     dentro de un docker-compose de una máquina. El trabajador comprueba cada 10 s que sigue
+     apuntado y se vuelve a apuntar si no; al apagarse se borra, espera 3 s y luego cierra.
+  2. **Readiness por oficio.** `GET /health/live` (el proceso responde) y
+     `GET /health/ready/{oficio}` (200 o 503 con el resultado de cada comprobación, en menos de
+     800 ms). search: MongoDB responde **y** se leen el puntero de versión y un documento de las
+     dos colecciones de la versión publicada. ingestion e indexing: MongoDB (la lista de tareas) y
+     el almacén de libros. Consul la llama cada 2 s con 1 s de límite; una instancia nueva empieza
+     en `critical` y una que lleva 1 min en `critical` se borra. El Diseño A cambiará solo la
+     comprobación de search ("tengo cargada la versión requerida").
+  3. **Pasarela.** Imagen `boogle-engine/gateway` (`deploy/gateway`): nginx con consul-template
+     0.43.1 como supervisor. consul-template escribe en el upstream las instancias de
+     `boogle-search` que pasan la comprobación, anota en el log la lista nueva y recarga nginx con
+     `SIGHUP`. Reintento en otra instancia si la conexión se rechaza o no se acepta en 1 s; 503
+     `no_ready_instance` si no queda ninguna.
+  4. **API pública.** La pasarela solo publica `/search`, `/search/*`, `/books/*` y, a propósito,
+     `/swagger/search/*`; sin traducción de rutas. `/health/*`, `/ingest/*` e `/index/*` dan 404
+     en la pasarela y solo se llaman en el puerto de cada trabajador.
+  5. **IDs de petición.** La pasarela manda `X-Request-ID`; el trabajador lo devuelve con
+     `X-Served-By: <nodo>` y escribe una línea `[HTTP] request` con el mismo ID.
+  6. **Traza.** `scripts/trace_discovery.sh` hace entrar, caer (`docker kill`) y volver una
+     instancia con búsquedas continuas y guarda en `results/<run_id>/` estados de Consul,
+     lista efectiva de la pasarela, cada petición con su nodo e ID, y los milisegundos de cada
+     cambio.
+  7. Imágenes: `hashicorp/consul:2.0.4` y `hashicorp/consul-template:0.43.1`. En docker-compose,
+     un agente `-dev` (UI y API en `127.0.0.1:8500`).
+- **Por qué:** es la combinación de referencia del enunciado (§3.3); el fichero del upstream y las
+  líneas de la pasarela son la "pertenencia efectiva al enrutado" que pide registrar; la readiness
+  por oficio evita sacar de la búsqueda a un trabajador al que solo le falla el almacén de libros.
+  Probado en docker-compose: entrada, caída y vuelta sin ninguna búsqueda fallida, con MongoDB
+  parado las instancias de search salen solas y vuelven al arrancarlo.
+- **Alternativas descartadas:**
+  - **DNS de Consul resuelto por nginx** (`resolve`): una pieza menos, pero la lista efectiva no
+    queda escrita en ningún sitio y la caché DNS añade retraso.
+  - **Registro casero en MongoDB:** sin tecnología nueva, pero habría que reinventar las
+    comprobaciones y se defiende peor.
+  - **Swarm o Traefik:** necesitan red overlay entre máquinas, descartada en Windows (`CLAUDE.md`
+    §1).
+  - **DNS de Docker como hasta ahora:** solo funciona dentro de una máquina y no sabe nada de
+    readiness.
+- **Pendiente:** número de servidores Consul y en qué máquinas. Con 3 aguanta 1 caída; las pruebas
+  de caos tiran 2 o 3 máquinas, así que los servidores van en máquinas fuera del plan de fallos o
+  son 5. Se decide con el inventario, junto con la separación entre infraestructura de soporte y
+  trabajadores. El despliegue de Consul en varias máquinas está sin probar.
+
+---
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

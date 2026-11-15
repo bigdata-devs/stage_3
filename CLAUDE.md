@@ -347,7 +347,8 @@ stage_3/
 ├── internal/
 │   ├── ingestion/ ├── indexing/ ├── search/ ├── control/      # cores, as in Stage 2
 │   ├── tasks/                   # NEW: shared task queue, lease + fencing token
-│   ├── discovery/               # NEW: registration + readiness port
+│   ├── discovery/ ├── consul/   # registration port + announcer; its Consul agent adapter (DECISIONS #18)
+│   ├── health/                  # liveness and per-role readiness probes
 │   ├── objectstore/             # shared datalake adapter (S3 on Garage, DECISIONS #14); internal/datalake stays for tests
 │   ├── mongodb/                 # datamart adapter, extended for replica set / sharding
 │   ├── indexstore/              # Design B only: partitioned/distributed index adapter
@@ -358,7 +359,7 @@ stage_3/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
 │   ├── garage/                  # configuration of the shared book store (DECISIONS #14)
-│   └── discovery/               # shared discovery+routing config (e.g. Consul + nginx)
+│   └── gateway/                 # search gateway image: nginx + consul-template (DECISIONS #18)
 ├── docs/
 │   ├── assignment/              # copy of the graded statement (.md + original .pdf)
 │   ├── architecture.md
