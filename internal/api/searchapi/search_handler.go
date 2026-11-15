@@ -1,6 +1,7 @@
 package searchapi
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -113,7 +114,7 @@ func (handler SearchHandler) Search(writer http.ResponseWriter, request *http.Re
 		return
 	}
 	if err != nil {
-		writeSearchFailure(writer, searchRequest, err)
+		writeSearchFailure(request.Context(), writer, searchRequest, err)
 		return
 	}
 	api.WriteJSON(writer, http.StatusOK, newSearchResponse(result))
@@ -197,8 +198,8 @@ func writeQueryError(writer http.ResponseWriter, err error) {
 	api.WriteJSON(writer, http.StatusBadRequest, response)
 }
 
-func writeSearchFailure(writer http.ResponseWriter, request search.Request, err error) {
-	slog.Error("search failed", "q", request.Text, "author", request.Author, "language", request.Language, "error", err)
+func writeSearchFailure(ctx context.Context, writer http.ResponseWriter, request search.Request, err error) {
+	slog.ErrorContext(ctx, "[SEARCH] search failed", "q", request.Text, "author", request.Author, "language", request.Language, "error", err)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{
 		Error:   api.InternalErrorCode,
 		Message: "the search could not be completed, please try again later",

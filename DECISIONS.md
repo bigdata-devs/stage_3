@@ -531,6 +531,39 @@ que una entrada nueva de este fichero diga lo contrario.
 
 ---
 
+## #19 — Los IDs de tarea y de petición viajan en el `context` hasta cada línea de log
+
+- **Fecha:** 2026-11-15. **Aprobada por:** Tomás. Cumple la trazabilidad de punta a punta de
+  `CLAUDE.md` §3.2.
+- **Decisión:**
+  1. Paquete `internal/logctx`: `logctx.With(ctx, clave, valor, ...)` cuelga atributos de log del
+     `context`, y `logctx.Handler`, instalado una vez en `cmd/worker` y `cmd/control`, los escribe
+     primero en cada línea hecha con `slog.InfoContext`/`WarnContext`/`ErrorContext`. Si la línea
+     ya trae la misma clave, gana la de la línea.
+  2. El runner de tareas cuelga `task_id`, `book_id`, `token` y `attempt` del `context` que pasa al
+     manejador; el middleware HTTP del trabajador cuelga `request_id`. `node` y `roles` siguen en
+     el logger por defecto.
+  3. Todo log de los núcleos, adaptadores y manejadores con un `ctx` a mano usa la variante
+     `*Context`. Regla nueva en `CLAUDE.md` §3.2: un `slog.Info` sin `ctx` pierde los IDs.
+  4. El trabajo que sigue aunque el que lo pidió se vaya (la descarga compartida de ingestion)
+     corre sobre `context.WithoutCancel(ctx)` del primero que la pidió: conserva sus IDs, no su
+     cancelación. Nunca `context.Background()`.
+  5. Las líneas de arranque, parada y registro no pertenecen a ninguna tarea: solo llevan `node` y
+     `roles`.
+- **Por qué:** los puertos no cambian (ninguno recibe un logger), el código que está lejos del
+  runner etiqueta sus líneas solo con usar el `ctx` que ya recibe, y un libro o una petición se
+  siguen entre máquinas con `grep`. Probado en docker-compose: `grep "book_id=11 "` da la tarea
+  `ingest:11` (reclamada, guardada, hecha) en un nodo y `index:11` en otro, y el `request_id` de la
+  búsqueda que la devuelve aparece en la línea de la pasarela y en la de la instancia que la sirvió.
+- **Alternativas descartadas:**
+  - **Pasar un `*slog.Logger` por los puertos:** cambia todas las firmas de los núcleos y obliga a
+    cada adaptador a recibirlo.
+  - **Poner el ID a mano en cada línea:** se olvida en la siguiente línea que alguien añada.
+  - **Trazas distribuidas (OpenTelemetry):** pide un colector y un visor más en el clúster para lo
+    que aquí resuelve `grep`.
+
+---
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

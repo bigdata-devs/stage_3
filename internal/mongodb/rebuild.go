@@ -25,9 +25,9 @@ func (indexer BookIndexer) Rebuild(ctx context.Context, next indexing.NextBook) 
 	if err := indexer.client.publishVersion(ctx, target); err != nil {
 		return 0, err
 	}
-	slog.Info("[MONGODB] index version published", "version", target, "previous", previous, "books", processed)
+	slog.InfoContext(ctx, "[MONGODB] index version published", "version", target, "previous", previous, "books", processed)
 	if err := indexer.dropVersionsExcept(ctx, previous, target); err != nil {
-		slog.Warn("[MONGODB] drop old index versions", "error", err)
+		slog.WarnContext(ctx, "[MONGODB] drop old index versions", "error", err)
 	}
 	return processed, nil
 }
@@ -78,10 +78,10 @@ func (indexer BookIndexer) discardVersion(version int) {
 	ctx, cancel := context.WithTimeout(context.Background(), discardTimeout)
 	defer cancel()
 	if err := indexer.client.abandonBuilding(ctx); err != nil {
-		slog.Warn("[MONGODB] clear abandoned index version", "version", version, "error", err)
+		slog.WarnContext(ctx, "[MONGODB] clear abandoned index version", "version", version, "error", err)
 	}
 	if err := indexer.client.dropVersion(ctx, version); err != nil {
-		slog.Warn("[MONGODB] drop abandoned index version", "version", version, "error", err)
+		slog.WarnContext(ctx, "[MONGODB] drop abandoned index version", "version", version, "error", err)
 	}
 }
 

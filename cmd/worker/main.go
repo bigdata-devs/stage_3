@@ -12,11 +12,12 @@ import (
 	"syscall"
 
 	"boogle-engine/internal/health"
+	"boogle-engine/internal/logctx"
 	"boogle-engine/internal/tasks"
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	slog.SetDefault(slog.New(logctx.NewHandler(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))))
 	err := run(os.Args[1:])
 	if errors.Is(err, flag.ErrHelp) {
 		return

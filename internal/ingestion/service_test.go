@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"boogle-engine/internal/logctx"
 	"boogle-engine/internal/models"
 )
 
@@ -23,10 +25,12 @@ type fakeFetcher struct {
 	transientFirst int32
 	release        chan struct{}
 	calls          atomic.Int32
+	logAttrs       atomic.Value
 }
 
 func (fetcher *fakeFetcher) FetchBook(ctx context.Context, bookID models.BookID) (models.Book, error) {
 	call := fetcher.calls.Add(1)
+	fetcher.logAttrs.Store(logctx.From(ctx))
 	if fetcher.release != nil {
 		select {
 		case <-fetcher.release:
@@ -242,7 +246,7 @@ func TestConcurrentIngestionsOfTheSameBookShareOneDownload(t *testing.T) {
 	fetcher := &fakeFetcher{release: make(chan struct{})}
 	service := newTestService(t, fetcher, newMemoryStore(), testRetry, testLimits)
 
-	first, second, otherBook := service.join(1342), service.join(1342), service.join(84)
+	first, second, otherBook := service.join(context.Background(), 1342), service.join(context.Background(), 1342), service.join(context.Background(), 84)
 	close(fetcher.release)
 	<-first.done
 	<-otherBook.done
@@ -279,7 +283,7 @@ func TestACallerMayStopWaitingWithoutCancellingTheIngestion(t *testing.T) {
 	if _, err := service.Ingest(ctx, 1342); !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v, want context.Canceled", err)
 	}
-	retry := service.join(1342)
+	retry := service.join(context.Background(), 1342)
 	close(fetcher.release)
 	<-retry.done
 
@@ -313,5 +317,24 @@ func TestIngestBookReturnsOnlyTheReasonOfAFailure(t *testing.T) {
 	}
 	if err := service.IngestBook(context.Background(), 404); !errors.Is(err, models.ErrBookUnavailable) {
 		t.Errorf("IngestBook(404) = %v, want ErrBookUnavailable", err)
+	}
+}
+
+func TestSharedDownloadKeepsTheStartersLogIDsButOutlivesThem(t *testing.T) {
+	fetcher := &fakeFetcher{release: make(chan struct{})}
+	service := newTestService(t, fetcher, newMemoryStore(), testRetry, testLimits)
+	ctx, leave := context.WithCancel(logctx.With(context.Background(), "task_id", "ingest:1342"))
+
+	call := service.join(ctx, 1342)
+	leave()
+	close(fetcher.release)
+	<-call.done
+
+	if call.result.Status != models.StatusDownloaded {
+		t.Fatalf("result = %+v, want downloaded although the starter left", call.result)
+	}
+	attrs, _ := fetcher.logAttrs.Load().([]slog.Attr)
+	if len(attrs) != 1 || attrs[0].String() != "task_id=ingest:1342" {
+		t.Fatalf("download context carries %v, want the starter's task_id", attrs)
 	}
 }

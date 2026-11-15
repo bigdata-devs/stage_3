@@ -12,19 +12,20 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 13:** ID de nodo y de tarea en todos los logs relevantes, de punta a punta.
-Ya los llevan: las líneas de los bucles de tareas (`node`, `task_id`, `book_id`, `token`,
-`attempt`) y la línea `[HTTP] request` de cada petición (`node`, `request_id`, `DECISIONS.md`
-#18). Faltan los logs internos de los núcleos de ingesta e indexación (descarga, reintentos,
-escritura del índice), que hoy no saben de qué tarea vienen: pasar el ID por el `context` y
-añadirlo en cada línea, sin cambiar los puertos. Rama: `feat/trace-ids`. Al terminar, comprobar
-con el montón humo en docker-compose que se puede seguir un libro de la tarea `ingest:<id>` a la
-búsqueda que lo devuelve solo con `grep`. La subtarea 8 (script del paquete de imágenes) sigue
-esperando al primer despliegue en el laboratorio.
+**Fase 1, subtarea 14:** documentar el modelo de coordinación. Casi todo está ya en
+`docs/architecture.md` ("Coordination: the Shared Task List", "Discovery and Readiness",
+"Tracing") y en `docs/discovery.md`; falta una sola página que lo cuente de punta a punta para el
+informe y la defensa: cómo se encuentra, reclama, completa y reanuda el trabajo tras un fallo
+(caída de un trabajador a mitad de tarea, de la pasarela, de Consul, de MongoDB, de Garage), qué
+ve un cliente en cada caso, y la lista de **infraestructura de soporte** (MongoDB, Garage, Consul,
+pasarela) frente a **trabajadores de aplicación** (`cmd/worker` con sus oficios), con qué tolera
+cada pieza hoy y qué queda para los diseños (réplicas de MongoDB y de Garage, servidores Consul).
+Solo documentación; rama `docs/coordination-model`. La subtarea 8 (script del paquete de imágenes)
+sigue esperando al primer despliegue en el laboratorio.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-15.
-**Último commit (asunto):** `feat: register workers in Consul and route search by readiness`
+**Último commit (asunto):** `feat: carry task and request IDs onto every log line`
 
 ---
 
@@ -132,7 +133,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (11 de 15 subtareas hechas; la 8 espera al laboratorio).
+Estado: 🔲 en curso (12 de 15 subtareas hechas; la 8 espera al laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -216,8 +217,14 @@ Estado: 🔲 en curso (11 de 15 subtareas hechas; la 8 espera al laboratorio).
       Falta en el laboratorio: Consul en varias máquinas (sin probar) y decidir cuántos servidores
       y dónde (ver Preguntas abiertas). Las trazas oficiales, una por diseño, van en las Fases 2 y
       3.
-- [ ] ID de nodo y de tarea en todos los logs relevantes, de punta a punta (necesario para la
-      matriz nodo×tarea y para las pruebas de caos de la Fase 4).
+- [x] ID de nodo y de tarea en todos los logs relevantes (2026-11-15, `DECISIONS.md` #19): paquete
+      `internal/logctx`; el runner cuelga `task_id`, `book_id`, `token` y `attempt` del `context`
+      y el middleware HTTP `request_id`; los logs de núcleos, adaptadores y manejadores usan
+      `slog.*Context`. La descarga compartida de ingestion conserva los IDs de quien la empezó
+      (`context.WithoutCancel`). Regla para los siguientes cambios en `CLAUDE.md` §3.2. Probado
+      en docker-compose con un libro real: `grep "book_id=11 "` sigue `ingest:11` y `index:11`
+      en nodos distintos, y el `request_id` de la búsqueda une la línea de la pasarela con la de
+      la instancia. Tests (0 saltados con MongoDB y Garage) y los dos e2e pasan.
 - [ ] Documentar el modelo de coordinación: cómo se encuentra, reclama, completa y reanuda trabajo
       tras un fallo, y qué es infraestructura de soporte frente a trabajador de aplicación.
 
@@ -347,6 +354,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 18. Descubrimiento con Consul (cada oficio apuntado con la IP de la máquina y el puerto publicado,
     readiness por oficio) y pasarela nginx + consul-template que solo publica la API de búsqueda
     y enruta a las instancias listas.
+19. IDs de tarea y de petición en el `context` (`internal/logctx`) hasta cada línea de log hecha
+    con `slog.*Context`; nunca un logger por los puertos.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

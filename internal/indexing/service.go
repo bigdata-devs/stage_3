@@ -138,7 +138,7 @@ func (stream *bookStream) list(ctx context.Context) error {
 func (service *Service) publishedBooks(ctx context.Context) int {
 	count, err := service.ports.Metrics.CountPublishedBooks(ctx)
 	if err != nil {
-		slog.Warn("[INDEXING] count published books", "error", err)
+		slog.WarnContext(ctx, "[INDEXING] count published books", "error", err)
 		return 0
 	}
 	return count
@@ -147,7 +147,7 @@ func (service *Service) publishedBooks(ctx context.Context) int {
 func (service *Service) dataSize(ctx context.Context) uint64 {
 	size, err := service.ports.Metrics.DataSizeBytes(ctx)
 	if err != nil {
-		slog.Warn("[INDEXING] measure index size", "error", err)
+		slog.WarnContext(ctx, "[INDEXING] measure index size", "error", err)
 		return 0
 	}
 	return size

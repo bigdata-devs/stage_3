@@ -33,7 +33,7 @@ func (service *Service) download(ctx context.Context, bookID models.BookID) mode
 	if err != nil {
 		return failedResult(bookID, err)
 	}
-	slog.Info("[INGESTION] book stored", "book_id", bookID, "path", stored.Location)
+	slog.InfoContext(ctx, "[INGESTION] book stored", "book_id", bookID, "path", stored.Location)
 	return models.IngestionResult{BookID: bookID, Status: models.StatusDownloaded, Path: stored.Location}
 }
 
@@ -44,7 +44,7 @@ func (service *Service) fetchWithRetry(ctx context.Context, bookID models.BookID
 		if !service.shouldRetry(ctx, err, attempt) {
 			return book, err
 		}
-		slog.Warn("[INGESTION] transient failure, retrying", "book_id", bookID, "attempt", attempt, "wait", backoff, "error", err)
+		slog.WarnContext(ctx, "[INGESTION] transient failure, retrying", "book_id", bookID, "download_attempt", attempt, "wait", backoff, "error", err)
 		if err := sleep(ctx, backoff); err != nil {
 			return models.Book{}, fmt.Errorf("%w: book %d: %w", models.ErrTransient, bookID, err)
 		}

@@ -293,7 +293,11 @@ would change the decision**.
   interruption, and which had no observed data loss — each claim linked to its logs.
 - **End-to-end traceability:** every state-changing operation and every log line relevant to a
   chaos test or the node-by-task matrix carries a task/request ID **and** the node that handled it.
-  Build this in from Phase 1; it cannot be retrofitted credibly.
+  Build this in from Phase 1; it cannot be retrofitted credibly. Done in Phase 1 (`DECISIONS.md`
+  #19): attach IDs with `logctx.With(ctx, ...)` where a unit of work starts, and **always log with
+  `slog.InfoContext`/`WarnContext`/`ErrorContext(ctx, ...)` when a `ctx` is in scope**; a plain
+  `slog.Info` loses the IDs. Detached work keeps them with `context.WithoutCancel(ctx)`, never
+  `context.Background()`.
 
 **Deliverables (§6, §7)**
 - **Repository (§6.2):** service source; **separate deployment configurations per design**; the
@@ -349,6 +353,7 @@ stage_3/
 │   ├── tasks/                   # NEW: shared task queue, lease + fencing token
 │   ├── discovery/ ├── consul/   # registration port + announcer; its Consul agent adapter (DECISIONS #18)
 │   ├── health/                  # liveness and per-role readiness probes
+│   ├── logctx/                  # task and request IDs carried in the context onto every log line (DECISIONS #19)
 │   ├── objectstore/             # shared datalake adapter (S3 on Garage, DECISIONS #14); internal/datalake stays for tests
 │   ├── mongodb/                 # datamart adapter, extended for replica set / sharding
 │   ├── indexstore/              # Design B only: partitioned/distributed index adapter

@@ -217,7 +217,9 @@ completion times of the tasks:
 so the report can compare ingestion cost against indexing cost per book. A step's
 time is that of its last attempt. Each worker also logs every task it settles
 (`[TASKS] task done`, `task will be retried`, `task failed`) with its `node`,
-`task_id`, `book_id`, `token`, `attempt` and `duration`.
+`task_id`, `book_id`, `token`, `attempt` and `duration`, and every line it writes
+while working on the task (download retries, the stored book) carries the same IDs
+(`docs/architecture.md`, "Tracing").
 
 ## Code layout
 

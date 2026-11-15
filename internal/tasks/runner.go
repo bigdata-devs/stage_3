@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"boogle-engine/internal/logctx"
 	"boogle-engine/internal/models"
 )
 
@@ -75,15 +76,15 @@ func (runner Runner) loop(ctx context.Context) {
 }
 
 func (runner Runner) process(ctx context.Context, task Task) {
-	logger := slog.With("task_id", task.ID, "book_id", task.BookID, "token", task.Token, "attempt", task.Attempts)
-	logger.Info("[TASKS] task claimed")
+	ctx = logctx.With(ctx, "task_id", task.ID, "book_id", task.BookID, "token", task.Token, "attempt", task.Attempts)
+	slog.InfoContext(ctx, "[TASKS] task claimed")
 	startedAt := time.Now()
 	workCtx, cancelWork := context.WithCancel(ctx)
-	renewed := runner.keepLease(workCtx, cancelWork, task, logger)
+	renewed := runner.keepLease(workCtx, cancelWork, task)
 	err := runner.work(workCtx, task)
 	cancelWork()
 	<-renewed
-	runner.settle(ctx, task, err, logger.With("duration", time.Since(startedAt).Round(time.Millisecond)))
+	runner.settle(ctx, task, err, time.Since(startedAt).Round(time.Millisecond))
 }
 
 func (runner Runner) work(ctx context.Context, task Task) error {
@@ -100,7 +101,7 @@ func (runner Runner) work(ctx context.Context, task Task) error {
 	return nil
 }
 
-func (runner Runner) keepLease(ctx context.Context, cancelWork context.CancelFunc, task Task, logger *slog.Logger) <-chan struct{} {
+func (runner Runner) keepLease(ctx context.Context, cancelWork context.CancelFunc, task Task) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -111,7 +112,7 @@ func (runner Runner) keepLease(ctx context.Context, cancelWork context.CancelFun
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if runner.renew(ctx, task, logger) {
+				if runner.renew(ctx, task) {
 					cancelWork()
 					return
 				}
@@ -121,45 +122,46 @@ func (runner Runner) keepLease(ctx context.Context, cancelWork context.CancelFun
 	return done
 }
 
-func (runner Runner) renew(ctx context.Context, task Task, logger *slog.Logger) bool {
+func (runner Runner) renew(ctx context.Context, task Task) bool {
 	err := runner.config.Queue.Renew(ctx, task, runner.config.Lease)
 	if errors.Is(err, ErrLeaseLost) {
-		logger.Warn("[TASKS] lease lost, abandoning the task")
+		slog.WarnContext(ctx, "[TASKS] lease lost, abandoning the task")
 		return true
 	}
 	if err != nil && ctx.Err() == nil {
-		logger.Warn("[TASKS] lease renewal failed", "error", err)
+		slog.WarnContext(ctx, "[TASKS] lease renewal failed", "error", err)
 	}
 	return false
 }
 
-func (runner Runner) settle(ctx context.Context, task Task, workErr error, logger *slog.Logger) {
-	settleCtx, cancel := context.WithTimeout(context.Background(), settleTimeout)
+func (runner Runner) settle(ctx context.Context, task Task, workErr error, duration time.Duration) {
+	settleCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
 	defer cancel()
 	queue := runner.config.Queue
 	switch {
 	case workErr == nil:
-		report(logger, "task done", queue.Complete(settleCtx, task))
+		report(settleCtx, "task done", queue.Complete(settleCtx, task), "duration", duration)
 	case ctx.Err() != nil:
-		report(logger.With("error", workErr), "task handed back on shutdown", queue.Retry(settleCtx, task, "worker stopped", 0))
+		report(settleCtx, "task handed back on shutdown", queue.Retry(settleCtx, task, "worker stopped", 0), "duration", duration, "error", workErr)
 	case isPermanent(workErr) || task.Attempts >= runner.config.MaxAttempts:
-		report(logger.With("error", workErr), "task failed", queue.Fail(settleCtx, task, workErr.Error()))
+		report(settleCtx, "task failed", queue.Fail(settleCtx, task, workErr.Error()), "duration", duration, "error", workErr)
 	default:
 		delay := runner.config.Backoff << (task.Attempts - 1)
-		report(logger.With("error", workErr, "retry_in", delay), "task will be retried", queue.Retry(settleCtx, task, workErr.Error(), delay))
+		report(settleCtx, "task will be retried", queue.Retry(settleCtx, task, workErr.Error(), delay),
+			"duration", duration, "error", workErr, "retry_in", delay)
 	}
 }
 
-func report(logger *slog.Logger, outcome string, err error) {
+func report(ctx context.Context, outcome string, err error, args ...any) {
 	if errors.Is(err, ErrLeaseLost) {
-		logger.Warn("[TASKS] result discarded: the task was claimed again", "outcome", outcome)
+		slog.WarnContext(ctx, "[TASKS] result discarded: the task was claimed again", append(args, "outcome", outcome)...)
 		return
 	}
 	if err != nil {
-		logger.Error("[TASKS] could not record the task result", "outcome", outcome, "store_error", err)
+		slog.ErrorContext(ctx, "[TASKS] could not record the task result", append(args, "outcome", outcome, "store_error", err)...)
 		return
 	}
-	logger.Info("[TASKS] " + outcome)
+	slog.InfoContext(ctx, "[TASKS] "+outcome, args...)
 }
 
 func isPermanent(err error) bool {
