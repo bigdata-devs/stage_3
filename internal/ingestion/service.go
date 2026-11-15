@@ -64,7 +64,7 @@ func NewService(ports Ports, retry RetryPolicy, limits Limits) (*Service, error)
 }
 
 func (service *Service) Ingest(ctx context.Context, bookID models.BookID) (models.IngestionResult, error) {
-	call := service.join(bookID)
+	call := service.join(ctx, bookID)
 	select {
 	case <-call.done:
 		return call.result, nil

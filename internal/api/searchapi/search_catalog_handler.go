@@ -1,6 +1,7 @@
 package searchapi
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -71,7 +72,7 @@ func (handler CatalogHandler) Book(writer http.ResponseWriter, request *http.Req
 	}
 	book, found, err := handler.catalog.PublishedBook(request.Context(), bookID)
 	if err != nil {
-		writeCatalogFailure(writer, "look up a book", err)
+		writeCatalogFailure(request.Context(), writer, "look up a book", err)
 		return
 	}
 	if !found {
@@ -109,7 +110,7 @@ func (handler CatalogHandler) Book(writer http.ResponseWriter, request *http.Req
 func (handler CatalogHandler) Filters(writer http.ResponseWriter, request *http.Request) {
 	values, err := handler.catalog.FilterOptions(request.Context())
 	if err != nil {
-		writeCatalogFailure(writer, "list filter values", err)
+		writeCatalogFailure(request.Context(), writer, "list filter values", err)
 		return
 	}
 	response := FilterValuesResponse{Languages: values.Languages, Years: values.Years}
@@ -122,8 +123,8 @@ func (handler CatalogHandler) Filters(writer http.ResponseWriter, request *http.
 	api.WriteJSON(writer, http.StatusOK, response)
 }
 
-func writeCatalogFailure(writer http.ResponseWriter, action string, err error) {
-	slog.Error("catalog request failed", "action", action, "error", err)
+func writeCatalogFailure(ctx context.Context, writer http.ResponseWriter, action string, err error) {
+	slog.ErrorContext(ctx, "[SEARCH] catalog request failed", "action", action, "error", err)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{
 		Error:   api.InternalErrorCode,
 		Message: "the book catalog could not be read, please try again later",

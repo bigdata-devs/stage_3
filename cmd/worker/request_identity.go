@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"boogle-engine/internal/health"
+	"boogle-engine/internal/logctx"
 )
 
 const (
@@ -40,11 +41,12 @@ func withRequestIdentity(node string, next http.Handler) http.Handler {
 		writer.Header().Set(servedByHeader, node)
 		recorder := &statusRecorder{ResponseWriter: writer, status: http.StatusOK}
 		started := time.Now()
+		request = request.WithContext(logctx.With(request.Context(), "request_id", id))
 		next.ServeHTTP(recorder, request)
 		if isProbe(request.URL.Path) {
 			return
 		}
-		slog.Info("[HTTP] request", "request_id", id, "method", request.Method, "path", request.URL.Path,
+		slog.InfoContext(request.Context(), "[HTTP] request", "method", request.Method, "path", request.URL.Path,
 			"status", recorder.status, "duration_ms", time.Since(started).Milliseconds())
 	})
 }

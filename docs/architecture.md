@@ -260,11 +260,28 @@ stateDiagram-v2
 - **Fencing.** Renewing, completing, retrying or failing a task matches its `_id`, `state: claimed` and the `token` it was claimed with. A worker that lost its lease gets `tasks.ErrLeaseLost`, stops the work and discards the result; the new owner repeats it, which is safe because every write is idempotent.
 - **Cluster-wide single-flight.** Because claiming is atomic, one book is downloaded by one worker at a time across all nodes. The in-process single-flight of `ingestion.Service` remains for manual `POST /ingest` requests.
 - **Ready before indexing.** The ingest task submits `index:<id>` only after the store's completion marker is written, and before it marks itself done, so an indexer never gets an incomplete book and a crash between the two steps only repeats the (idempotent) ingestion.
-- **Node-by-task matrix.** A done task keeps its `owner` (the worker's `-node`), `token`, `attempts` and its claim and completion times, and every task log line carries `node`, `task_id`, `book_id`, `token` and `attempt`.
+- **Node-by-task matrix.** A done task keeps its `owner` (the worker's `-node`), `token`, `attempts` and its claim and completion times, and every log line written while the task runs carries `node`, `task_id`, `book_id`, `token` and `attempt` (see [Tracing](#tracing-ids-on-every-log-line)).
 
 ## Discovery and Readiness
 
 Every worker registers each of its roles in the Consul agent of its machine as `boogle-<role>-<node>`, with the address other machines reach it at (`-advertise`: the host's LAN IP and published port in the lab). Consul calls the role's `GET /health/ready/<role>` every 2 s. Readiness means the role can do its job now: search needs the datamart and a readable published index version; ingestion and indexing need the datamart (the task list) and the book store. The gateway's consul-template renders the passing `boogle-search` instances into the nginx upstream and reloads nginx on every change, so new, failed and recovered instances join and leave the routing pool without anyone editing a file. The full contract (public versus internal endpoints, timings, request IDs, lab layout and the join/leave/recover trace) is in [discovery.md](discovery.md).
+
+## Tracing: IDs on Every Log Line
+
+Every log line written on behalf of a unit of work names that work and the node that did it (`DECISIONS.md` #19), so a book or a request can be followed across machines with `grep` alone:
+
+| Unit of work | Attributes | Attached by |
+|---|---|---|
+| Any line of a worker | `node`, `roles` | `cmd/worker` (default logger) |
+| A task | `task_id`, `book_id`, `token`, `attempt` | `tasks.Runner`, on the context it passes to the handler |
+| An HTTP request | `request_id` (the gateway's `X-Request-ID`, or a new one) | the worker's request middleware |
+
+The attributes travel in the `context.Context` (`internal/logctx`), not in a logger handed down through the ports: `logctx.With(ctx, ...)` attaches them and the process's `logctx.Handler` writes them first on every line logged with a `slog.*Context` function. Code deep in a core or an adapter therefore tags its lines just by logging with the `ctx` it already receives. Ingestion's single-flight download outlives a caller who stops waiting, so it runs on `context.WithoutCancel` of the first caller's context: the caller's IDs stay, its cancellation does not. Lines that belong to no unit of work (start-up, shutdown, registration) carry only `node` and `roles`.
+
+```bash
+docker compose logs --no-log-prefix ingestion indexing | grep "book_id=11 "      # ingest:11 and index:11, with their nodes
+docker compose logs --no-log-prefix nginx search | grep "request_id=<X-Request-ID>"  # gateway line and the instance that served it
+```
 
 ## Storage Architecture
 

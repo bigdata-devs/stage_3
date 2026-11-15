@@ -123,14 +123,14 @@ func (handler IndexingHandler) UpdateBook(writer http.ResponseWriter, request *h
 		return
 	}
 	if err := handler.acquireUpdateSlot(request.Context()); err != nil {
-		slog.Warn("[INDEXING] update gave up waiting for a slot", "book_id", bookID, "error", err)
+		slog.WarnContext(request.Context(), "[INDEXING] update gave up waiting for a slot", "book_id", bookID, "error", err)
 		message := fmt.Sprintf("book %d could not be indexed: the service was saturated and the caller stopped waiting", bookID)
 		api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: message})
 		return
 	}
 	defer handler.releaseUpdateSlot()
 	if err := handler.index.IndexBook(request.Context(), bookID); err != nil {
-		writeIndexingFailure(writer, bookID, err)
+		writeIndexingFailure(request.Context(), writer, bookID, err)
 		return
 	}
 	api.WriteJSON(writer, http.StatusOK, IndexUpdateResponse{BookID: bookID, Index: IndexUpdated})
@@ -189,10 +189,10 @@ func (handler IndexingHandler) Rebuild(writer http.ResponseWriter, request *http
 	defer cancel()
 	report, err := handler.index.Rebuild(ctx)
 	if err != nil {
-		writeRebuildFailure(writer, err)
+		writeRebuildFailure(request.Context(), writer, err)
 		return
 	}
-	slog.Info("[INDEXING] index rebuilt", "books", report.BooksProcessed, "elapsed", report.Elapsed)
+	slog.InfoContext(request.Context(), "[INDEXING] index rebuilt", "books", report.BooksProcessed, "elapsed", report.Elapsed)
 	api.WriteJSON(writer, http.StatusOK, RebuildResponse{
 		BooksProcessed: report.BooksProcessed,
 		ElapsedTime:    report.Elapsed.Round(time.Millisecond).String(),
@@ -230,27 +230,27 @@ func (handler IndexingHandler) Status(writer http.ResponseWriter, _ *http.Reques
 	})
 }
 
-func writeIndexingFailure(writer http.ResponseWriter, bookID models.BookID, err error) {
+func writeIndexingFailure(ctx context.Context, writer http.ResponseWriter, bookID models.BookID, err error) {
 	if errors.Is(err, models.ErrBookNotFound) {
 		message := fmt.Sprintf("book %d is not in the datalake; ingest it before indexing it", bookID)
 		api.WriteJSON(writer, http.StatusNotFound, api.ErrorResponse{Error: api.BookNotFoundCode, Message: message})
 		return
 	}
-	slog.Error("[INDEXING] book could not be indexed", "book_id", bookID, "error", err)
+	slog.ErrorContext(ctx, "[INDEXING] book could not be indexed", "book_id", bookID, "error", err)
 	message := fmt.Sprintf("book %d could not be indexed", bookID)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: message})
 }
 
-func writeRebuildFailure(writer http.ResponseWriter, err error) {
+func writeRebuildFailure(ctx context.Context, writer http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, indexing.ErrRebuildInProgress):
 		api.WriteJSON(writer, http.StatusConflict, api.ErrorResponse{Error: rebuildInProgressCode, Message: err.Error()})
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
-		slog.Warn("[INDEXING] rebuild interrupted", "error", err)
+		slog.WarnContext(ctx, "[INDEXING] rebuild interrupted", "error", err)
 		message := "the rebuild was interrupted before it finished; the previous index is still published"
 		api.WriteJSON(writer, http.StatusServiceUnavailable, api.ErrorResponse{Error: rebuildInterruptedCode, Message: message})
 	default:
-		slog.Error("[INDEXING] rebuild failed", "error", err)
+		slog.ErrorContext(ctx, "[INDEXING] rebuild failed", "error", err)
 		message := "the rebuild failed; the previous index is still published"
 		api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: message})
 	}

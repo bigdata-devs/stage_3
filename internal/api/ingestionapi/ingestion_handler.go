@@ -1,6 +1,7 @@
 package ingestionapi
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -107,10 +108,10 @@ func (handler IngestionHandler) Ingest(writer http.ResponseWriter, request *http
 	}
 	result, err := handler.ingester.Ingest(request.Context(), bookID)
 	if err != nil {
-		slog.Warn("[INGESTION] caller left before the ingestion finished", "book_id", bookID, "error", err)
+		slog.WarnContext(request.Context(), "[INGESTION] caller left before the ingestion finished", "book_id", bookID, "error", err)
 		return
 	}
-	writeIngestionResult(writer, result)
+	writeIngestionResult(request.Context(), writer, result)
 }
 
 // @Summary		Check whether a book is in the datalake
@@ -153,7 +154,7 @@ func (handler IngestionHandler) Status(writer http.ResponseWriter, request *http
 		api.WriteJSON(writer, http.StatusNotFound, api.ErrorResponse{Error: api.BookNotFoundCode, Message: message})
 		return
 	}
-	slog.Error("[INGESTION] datalake could not be checked", "book_id", bookID, "error", err)
+	slog.ErrorContext(request.Context(), "[INGESTION] datalake could not be checked", "book_id", bookID, "error", err)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: "the datalake could not be reached"})
 }
 
@@ -181,7 +182,7 @@ func (handler IngestionHandler) Status(writer http.ResponseWriter, request *http
 func (handler IngestionHandler) List(writer http.ResponseWriter, request *http.Request) {
 	bookIDs, err := handler.lake.ListBookIDs(request.Context())
 	if err != nil {
-		slog.Error("[INGESTION] datalake could not be listed", "error", err)
+		slog.ErrorContext(request.Context(), "[INGESTION] datalake could not be listed", "error", err)
 		api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: "the datalake could not be listed"})
 		return
 	}
@@ -189,15 +190,15 @@ func (handler IngestionHandler) List(writer http.ResponseWriter, request *http.R
 	api.WriteJSON(writer, http.StatusOK, BookListResponse{Count: len(books), Books: books})
 }
 
-func writeIngestionResult(writer http.ResponseWriter, result models.IngestionResult) {
+func writeIngestionResult(ctx context.Context, writer http.ResponseWriter, result models.IngestionResult) {
 	switch result.Status {
 	case models.StatusDownloaded, models.StatusAvailable:
 		api.WriteJSON(writer, http.StatusOK, newIngestionResponse(result))
 	case models.StatusUnavailable:
-		slog.Warn("[INGESTION] book unavailable", "book_id", result.BookID, "error", result.Err)
+		slog.WarnContext(ctx, "[INGESTION] book unavailable", "book_id", result.BookID, "error", result.Err)
 		api.WriteJSON(writer, http.StatusNotFound, api.ErrorResponse{Error: bookUnavailableCode, Message: result.Err.Error()})
 	default:
-		writeIngestionFailure(writer, result)
+		writeIngestionFailure(ctx, writer, result)
 	}
 }
 
@@ -205,13 +206,13 @@ func newIngestionResponse(result models.IngestionResult) IngestionResponse {
 	return IngestionResponse{BookID: result.BookID, Status: result.Status, Path: filepath.ToSlash(result.Path)}
 }
 
-func writeIngestionFailure(writer http.ResponseWriter, result models.IngestionResult) {
+func writeIngestionFailure(ctx context.Context, writer http.ResponseWriter, result models.IngestionResult) {
 	if errors.Is(result.Err, models.ErrTransient) {
-		slog.Warn("[INGESTION] download failed", "book_id", result.BookID, "error", result.Err)
+		slog.WarnContext(ctx, "[INGESTION] download failed", "book_id", result.BookID, "error", result.Err)
 		api.WriteJSON(writer, http.StatusServiceUnavailable, api.ErrorResponse{Error: downloadFailedCode, Message: result.Err.Error()})
 		return
 	}
-	slog.Error("[INGESTION] book could not be stored", "book_id", result.BookID, "status", result.Status, "error", result.Err)
+	slog.ErrorContext(ctx, "[INGESTION] book could not be stored", "book_id", result.BookID, "status", result.Status, "error", result.Err)
 	message := fmt.Sprintf("book %d could not be stored in the datalake", result.BookID)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{Error: api.InternalErrorCode, Message: message})
 }

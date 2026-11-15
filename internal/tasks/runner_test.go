@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"boogle-engine/internal/logctx"
 	"boogle-engine/internal/models"
 )
 
@@ -237,5 +239,23 @@ func TestPipelineOutcome(t *testing.T) {
 	}
 	if got := (Pipeline{Ingest: Step{State: StateDone}, Index: Step{State: StateFailed}}).Outcome(); got != OutcomeFailed {
 		t.Errorf("failed index step gives %s, want failed", got)
+	}
+}
+
+func TestHandlerContextCarriesTheTaskIdentity(t *testing.T) {
+	queue := newFakeQueue(claimedTask(KindIndex, 84, 2))
+	seen := make(chan string, 1)
+	startRunner(t, queue, KindIndex, func(ctx context.Context, _ models.BookID) error {
+		attrs := []string{}
+		for _, attr := range logctx.From(ctx) {
+			attrs = append(attrs, attr.String())
+		}
+		seen <- strings.Join(attrs, " ")
+		return nil
+	})
+
+	queue.waitSettled(t)
+	if got := <-seen; got != "task_id=index:84 book_id=84 token=2 attempt=2" {
+		t.Fatalf("handler context carries %q, want the task's ID, book, token and attempt", got)
 	}
 }

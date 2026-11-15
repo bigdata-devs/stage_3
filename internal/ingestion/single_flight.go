@@ -11,7 +11,7 @@ type ingestionCall struct {
 	result models.IngestionResult
 }
 
-func (service *Service) join(bookID models.BookID) *ingestionCall {
+func (service *Service) join(ctx context.Context, bookID models.BookID) *ingestionCall {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	if call, running := service.inFlight[bookID]; running {
@@ -19,12 +19,12 @@ func (service *Service) join(bookID models.BookID) *ingestionCall {
 	}
 	call := &ingestionCall{done: make(chan struct{})}
 	service.inFlight[bookID] = call
-	go service.run(bookID, call)
+	go service.run(context.WithoutCancel(ctx), bookID, call)
 	return call
 }
 
-func (service *Service) run(bookID models.BookID, call *ingestionCall) {
-	ctx, cancel := context.WithTimeout(context.Background(), service.timeout)
+func (service *Service) run(detached context.Context, bookID models.BookID, call *ingestionCall) {
+	ctx, cancel := context.WithTimeout(detached, service.timeout)
 	defer cancel()
 	call.result = service.ingest(ctx, bookID)
 	service.forget(bookID)

@@ -13,6 +13,7 @@ import (
 
 	"boogle-engine/internal/control"
 	"boogle-engine/internal/control/httpclient"
+	"boogle-engine/internal/logctx"
 	"boogle-engine/internal/models"
 	"boogle-engine/internal/mongodb"
 )
@@ -20,7 +21,7 @@ import (
 const pollInterval = time.Second
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	slog.SetDefault(slog.New(logctx.NewHandler(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))))
 	err := run(os.Args[1:])
 	if errors.Is(err, flag.ErrHelp) {
 		return
