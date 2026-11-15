@@ -34,6 +34,7 @@ type workerConfig struct {
 	ingestion      ingestionConfig
 	indexing       indexingConfig
 	tasks          taskConfig
+	discovery      discoveryConfig
 }
 
 type taskConfig struct {
@@ -60,6 +61,7 @@ func parseConfig(arguments []string) (workerConfig, error) {
 	registerIngestionFlags(flags, &config.ingestion)
 	registerIndexingFlags(flags, &config.indexing)
 	registerTaskFlags(flags, &config.tasks)
+	registerDiscoveryFlags(flags, &config.discovery)
 	if err := flags.Parse(arguments); err != nil {
 		return workerConfig{}, err
 	}
@@ -68,6 +70,9 @@ func parseConfig(arguments []string) (workerConfig, error) {
 		return workerConfig{}, fmt.Errorf("-roles: %w", err)
 	}
 	config.roles = roles
+	if config.discovery.agentURL != "" && config.discovery.advertise == "" {
+		return workerConfig{}, errNoAdvertise
+	}
 	return *config, nil
 }
 
@@ -101,6 +106,14 @@ func registerIndexingFlags(flags *flag.FlagSet, config *indexingConfig) {
 func registerTaskFlags(flags *flag.FlagSet, config *taskConfig) {
 	flags.IntVar(&config.attempts, "task-attempts", defaultTaskAttempts, "tasks: claims of one task before it is marked failed")
 	flags.DurationVar(&config.backoff, "task-backoff", defaultTaskBackoff, "tasks: wait before a failed task is offered again (doubles each time)")
+}
+
+func registerDiscoveryFlags(flags *flag.FlagSet, config *discoveryConfig) {
+	flags.StringVar(&config.agentURL, "consul", "",
+		"discovery: URL of the Consul agent on this machine (e.g. http://localhost:8500); empty disables registration")
+	flags.StringVar(&config.advertise, "advertise", "",
+		"discovery: host:port other machines reach this worker at; in the lab the host's LAN IP and the published port, "+
+			"never a container IP; an empty host (:7003) takes this machine's first non-loopback IPv4, which only fits a single-host compose")
 }
 
 func hostname() string {

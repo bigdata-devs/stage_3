@@ -8,9 +8,13 @@
 # from it, and the Control Module only submits books and waits for them.
 # The datalake is the Garage bucket boogle-datalake (DECISIONS.md #14): ingestion writes the books
 # there and indexing reads them from there, so neither needs a shared folder.
-# The Search Service runs as one or more stateless replicas behind nginx, which
-# publishes the Search API on SEARCH_PORT (audit RF 8 replica experiment):
+# Every worker registers its roles in Consul (DECISIONS.md #18) and Consul checks each role's
+# /health/ready/<role>. The gateway (service nginx, image boogle-engine/gateway) renders the search
+# instances that pass into its upstream with consul-template and publishes only the Search API on
+# SEARCH_PORT, so search replicas join and leave the routing pool on their own:
 #   docker compose up -d --build --scale search=2
+# Inside one compose project the workers advertise their container address (-advertise :port);
+# on the lab machines they advertise the host's LAN IP and published port instead (CLAUDE.md §1).
 name: boogle-engine
 
 # S3 credentials of the shared book store, shared by Garage and the workers that use it.
@@ -18,7 +22,27 @@ x-object-store-credentials: &object-store-credentials
   OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
   OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
 
+# Every worker and the gateway wait for the registry.
+x-discovery: &discovery-depends
+  consul:
+    condition: service_healthy
+
 services:
+  # Single-agent development Consul: registry, health checks and catalog for this machine only.
+  # The lab runs one agent per machine instead (docs/discovery.md). The UI and API are published on
+  # the loopback interface only, for operators and scripts/trace_discovery.sh.
+  consul:
+    image: hashicorp/consul:2.0.4
+    restart: unless-stopped
+    command: ["agent", "-dev", "-client", "0.0.0.0", "-log-level", "warn"]
+    ports:
+      - "127.0.0.1:${CONSUL_PORT:-8500}:8500"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8500/v1/status/leader"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
   mongo:
     image: mongo:7
     restart: unless-stopped
@@ -72,18 +96,20 @@ services:
     restart: unless-stopped
     ports:
       - "${INGESTION_PORT:-7001}:7001"
-    command: ["-roles", "ingestion", "-addr", ":7001", "-object-store", "http://garage:3900"]
+    command: ["-roles", "ingestion", "-addr", ":7001", "-object-store", "http://garage:3900",
+              "-consul", "http://consul:8500", "-advertise", ":7001"]
     environment:
       <<: *object-store-credentials
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
     depends_on:
+      <<: *discovery-depends
       mongo:
         condition: service_healthy
       garage:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7001/ingest/list"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7001/health/ready/ingestion"]
       interval: 5s
       timeout: 5s
       retries: 24
@@ -104,18 +130,20 @@ services:
     restart: unless-stopped
     ports:
       - "${INDEXING_PORT:-7002}:7002"
-    command: ["-roles", "indexing", "-addr", ":7002", "-object-store", "http://garage:3900"]
+    command: ["-roles", "indexing", "-addr", ":7002", "-object-store", "http://garage:3900",
+              "-consul", "http://consul:8500", "-advertise", ":7002"]
     environment:
       <<: *object-store-credentials
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
     depends_on:
+      <<: *discovery-depends
       mongo:
         condition: service_healthy
       garage:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7002/index/status"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7002/health/ready/indexing"]
       interval: 5s
       timeout: 5s
       retries: 24
@@ -134,41 +162,47 @@ services:
         SERVICE: worker
     image: boogle-engine/worker:latest
     restart: unless-stopped
-    # No host port: every replica listens on 7003 inside the compose network and nginx balances
-    # across them. SEARCH_REPLICAS (default 1) sets the count; --scale search=N overrides it.
+    # No host port: every replica listens on 7003 inside the compose network and the gateway
+    # balances across the ones Consul reports ready. SEARCH_REPLICAS (default 1) sets the count; --scale search=N overrides it.
     expose:
       - "7003"
     deploy:
       replicas: ${SEARCH_REPLICAS:-1}
-    command: ["-roles", "search", "-addr", ":7003"]
+    command: ["-roles", "search", "-addr", ":7003", "-consul", "http://consul:8500", "-advertise", ":7003"]
     environment:
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
       CORS_ALLOWED_ORIGIN: "${CORS_ALLOWED_ORIGIN:-*}"
     depends_on:
+      <<: *discovery-depends
       mongo:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7003/search/filters"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7003/health/ready/search"]
       interval: 5s
       timeout: 5s
       retries: 24
       start_period: 10s
 
-  # Front door of the Search API: load-balances SEARCH_PORT across the search replicas
-  # (configuration and rationale in deploy/nginx/nginx.conf).
+  # Search gateway, the only public entry: nginx supervised by consul-template, which renders the
+  # ready boogle-search instances into the upstream and reloads nginx when they change
+  # (deploy/gateway). Port 8081 (loopback only) serves /healthz and /routing, the rendered pool.
   nginx:
-    image: nginx:1.28-alpine
+    build:
+      context: ./deploy/gateway
+    image: boogle-engine/gateway:latest
     restart: unless-stopped
     ports:
       - "${SEARCH_PORT:-7003}:7003"
-    volumes:
-      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - "127.0.0.1:${GATEWAY_ADMIN_PORT:-8081}:8081"
+    environment:
+      CONSUL_HTTP_ADDR: "consul:8500"
     depends_on:
+      <<: *discovery-depends
       search:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7003/search/filters"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
       interval: 5s
       timeout: 5s
       retries: 24

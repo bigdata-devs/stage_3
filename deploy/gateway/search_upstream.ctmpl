@@ -1,0 +1,11 @@
+# Rendered by consul-template: the boogle-search instances whose readiness check passes in Consul.
+upstream search_replicas {
+    zone search_replicas 64k;
+    least_conn;
+{{- range service "boogle-search" }}
+    server {{ .Address }}:{{ .Port }} max_fails=3 fail_timeout=10s; # {{ .ID }}
+{{- else }}
+    server 127.0.0.1:9 down; # no ready search instance
+{{- end }}
+    keepalive 64;
+}

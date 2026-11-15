@@ -82,6 +82,24 @@ func (client Client) PublishedVersion(ctx context.Context) (int, error) {
 	return pointer.Current, err
 }
 
+// CheckPublishedIndex proves this client can serve the published index: it reads the version
+// pointer and one document of both collections of that version. An empty version passes, since
+// searching it is valid; the returned version is the one a search would read.
+func (client Client) CheckPublishedIndex(ctx context.Context) (int, error) {
+	collections, err := client.publishedCollections(ctx)
+	if err != nil {
+		return 0, err
+	}
+	version, _ := versionOf(collections.books.Name())
+	for _, collection := range []*mongo.Collection{collections.books, collections.postings} {
+		err := collection.FindOne(ctx, bson.D{}, options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+		if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+			return version, fmt.Errorf("read %s: %w", collection.Name(), err)
+		}
+	}
+	return version, nil
+}
+
 func (client Client) publishedCollections(ctx context.Context) (versionCollections, error) {
 	pointer, err := client.readVersionPointer(ctx)
 	if err != nil {

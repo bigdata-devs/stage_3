@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"boogle-engine/internal/health"
 	"boogle-engine/internal/mongodb"
 	"boogle-engine/internal/tasks"
 )
@@ -18,6 +19,7 @@ const (
 type workerParts struct {
 	router  *http.ServeMux
 	runners []tasks.Runner
+	health  *health.Handler
 }
 
 type taskWork struct {

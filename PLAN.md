@@ -12,19 +12,19 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 12:** descubrimiento y readiness (`internal/discovery`). Antes de escribir
-código, proponer el diseño a Tomás: con qué tecnología se registran los trabajadores (Consul es la
-candidata del enunciado; comparar con alternativas más simples), qué dirección anuncian (la IP de
-la máquina y el puerto publicado, nunca la del contenedor: `CLAUDE.md` §1), qué significa "listo"
-para cada oficio (para search, poder servir el estado de índice requerido, no solo "proceso
-vivo"), cómo se entera nginx (o el balanceador elegido) de que una instancia entra, sale o
-vuelve, y cómo se dejan los endpoints internos y de salud fuera de la API pública. Rama:
-`feat/service-discovery`. La subtarea 8 (script del paquete de imágenes) sigue esperando al primer
-despliegue en el laboratorio. La lista de tareas compartida está hecha (`DECISIONS.md` #16).
+**Fase 1, subtarea 13:** ID de nodo y de tarea en todos los logs relevantes, de punta a punta.
+Ya los llevan: las líneas de los bucles de tareas (`node`, `task_id`, `book_id`, `token`,
+`attempt`) y la línea `[HTTP] request` de cada petición (`node`, `request_id`, `DECISIONS.md`
+#18). Faltan los logs internos de los núcleos de ingesta e indexación (descarga, reintentos,
+escritura del índice), que hoy no saben de qué tarea vienen: pasar el ID por el `context` y
+añadirlo en cada línea, sin cambiar los puertos. Rama: `feat/trace-ids`. Al terminar, comprobar
+con el montón humo en docker-compose que se puede seguir un libro de la tarea `ingest:<id>` a la
+búsqueda que lo devuelve solo con `grep`. La subtarea 8 (script del paquete de imágenes) sigue
+esperando al primer despliegue en el laboratorio.
 
 **Integrador en este momento:** Tomás.
-**Última actualización:** 2026-11-14.
-**Último commit (asunto):** `docs: tag every lab deployment instead of keeping a develop branch`
+**Última actualización:** 2026-11-15.
+**Último commit (asunto):** `feat: register workers in Consul and route search by readiness`
 
 ---
 
@@ -132,7 +132,7 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (10 de 15 subtareas hechas; la 8 espera al laboratorio).
+Estado: 🔲 en curso (11 de 15 subtareas hechas; la 8 espera al laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -201,10 +201,21 @@ Estado: 🔲 en curso (10 de 15 subtareas hechas; la 8 espera al laboratorio).
       parada; montón humo cargado por docker-compose en 2 s. Docs y Swagger actualizados. En
       docker-compose el dueño de cada tarea es el nombre del contenedor: en el laboratorio, pasar
       `-node` con el nombre de la máquina.
-- [ ] Descubrimiento: `internal/discovery`, registro con la IP de la máquina y el puerto publicado
-      (no la IP del contenedor; ver `CLAUDE.md` §1, Windows + Docker Desktop) + readiness real
-      (puede servir el estado de índice requerido, no solo "proceso vivo") + integración con el
-      balanceador. Endpoints internos y de salud fuera de la API pública.
+- [x] Descubrimiento y readiness (2026-11-15, `DECISIONS.md` #18, herencia H11): cada oficio se
+      apunta en Consul con `-consul` y `-advertise` (IP de la máquina y puerto publicado en el
+      laboratorio) y Consul llama a `/health/ready/<oficio>` cada 2 s; search está listo si lee la
+      versión publicada del índice. Paquetes `internal/health`, `internal/discovery` e
+      `internal/consul`. Pasarela `boogle-engine/gateway` (nginx + consul-template, en
+      `deploy/gateway`, sustituye a `deploy/nginx`): solo publica la API de búsqueda, sin
+      traducción de rutas; 503 si no hay instancia lista. `X-Request-ID` y `X-Served-By` en cada
+      respuesta y línea `[HTTP] request` en el trabajador. `scripts/trace_discovery.sh` traza
+      entrada, caída (`docker kill`) y vuelta. En docker-compose: las tres fases sin ninguna
+      búsqueda fallida, unos 2-3 s de propagación cada una; con MongoDB parado las instancias de
+      search salen solas y vuelven; un `docker stop` se borra antes de cerrar. Tests unitarios y
+      con MongoDB real (0 saltados) y `scripts/e2e_compose.sh` pasan. Nuevo `docs/discovery.md`.
+      Falta en el laboratorio: Consul en varias máquinas (sin probar) y decidir cuántos servidores
+      y dónde (ver Preguntas abiertas). Las trazas oficiales, una por diseño, van en las Fases 2 y
+      3.
 - [ ] ID de nodo y de tarea en todos los logs relevantes, de punta a punta (necesario para la
       matriz nodo×tarea y para las pruebas de caos de la Fase 4).
 - [ ] Documentar el modelo de coordinación: cómo se encuentra, reclama, completa y reanuda trabajo
@@ -333,6 +344,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     trabajadores tiran de ella y el Control Module solo apunta y vigila.
 17. Sin rama `develop`; antes de cada despliegue en el laboratorio, etiqueta anotada
     `lab-AAAA-MM-DD` en el commit de `main` desplegado, que cada `results/<run_id>/` anota.
+18. Descubrimiento con Consul (cada oficio apuntado con la IP de la máquina y el puerto publicado,
+    readiness por oficio) y pasarela nginx + consul-template que solo publica la API de búsqueda
+    y enruta a las instancias listas.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -340,6 +354,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
+- Servidores Consul: cuántos (3 aguantan 1 caída, 5 aguantan 2) y en qué máquinas, para que las
+  pruebas de caos de 2-3 máquinas no dejen a Consul sin mayoría (`DECISIONS.md` #18). Se decide
+  con el inventario del laboratorio.
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
   código importado, se añaden como tareas aquí.

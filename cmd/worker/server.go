@@ -19,7 +19,7 @@ const (
 func newServer(config workerConfig, router http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              config.address,
-		Handler:           router,
+		Handler:           withRequestIdentity(config.node, router),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      writeTimeout(config),
@@ -40,14 +40,21 @@ func writeTimeout(config workerConfig) time.Duration {
 	return longest
 }
 
-func serve(ctx context.Context, server *http.Server) error {
+func serve(ctx context.Context, server *http.Server, worker presence) error {
+	listener, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w", server.Addr, err)
+	}
 	listenErrors := make(chan error, 1)
-	go func() { listenErrors <- server.ListenAndServe() }()
+	go func() { listenErrors <- server.Serve(listener) }()
 	slog.Info("[WORKER] listening", "address", server.Addr)
+	joined := worker.join(ctx)
 	select {
 	case err := <-listenErrors:
 		return err
 	case <-ctx.Done():
+		<-joined
+		worker.leave()
 		return shutdown(server)
 	}
 }

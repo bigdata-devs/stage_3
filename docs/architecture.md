@@ -13,8 +13,12 @@ graph TB
         Browser[Web Browser]
     end
 
+    subgraph "Support infrastructure"
+        Nginx[gateway: nginx + consul-template<br/>:7003, only public entry<br/>least_conn over ready instances]
+        Consul[Consul<br/>registry + readiness checks]
+    end
+
     subgraph "Workers (one binary, roles by -roles)"
-        Nginx[nginx<br/>:7003<br/>least_conn]
         Search[search role<br/>N replicas, stateless]
         Ingestion[ingestion role<br/>:7001<br/>pulls ingest tasks]
         Indexing[indexing role<br/>:7002<br/>pulls index tasks]
@@ -32,7 +36,12 @@ graph TB
     end
 
     Browser -->|GET /search<br/>GET /books/:id<br/>GET /search/filters| Nginx
-    Nginx --> Search
+    Nginx -->|X-Request-ID| Search
+    Search -.->|register role,<br/>LAN IP:port| Consul
+    Ingestion -.->|register| Consul
+    Indexing -.->|register| Consul
+    Consul -.->|GET /health/ready/role<br/>every 2 s| Search
+    Consul -.->|passing search instances| Nginx
     Search -->|Read index| Datamart
 
     Control -->|Submit ingest tasks,<br/>read their progress| Datamart
@@ -53,7 +62,7 @@ graph TB
     style Control fill:#f0f0f0
 ```
 
-The workers find their work themselves: the ingestion and indexing roles pull tasks from the `tasks` collection of the datamart (`DECISIONS.md` #16). The Control Module never calls a worker to do work; it writes ingest tasks and waits until each book is indexed or failed. Every role keeps its HTTP API for manual, one-off requests.
+The workers find their work themselves: the ingestion and indexing roles pull tasks from the `tasks` collection of the datamart (`DECISIONS.md` #16). Clients find the search instances through the gateway, which routes only to the instances whose readiness check passes in Consul (`DECISIONS.md` #18, [discovery.md](discovery.md)). The Control Module never calls a worker to do work; it writes ingest tasks and waits until each book is indexed or failed. Every role keeps its HTTP API for manual, one-off requests.
 
 ## Code Structure: Hexagonal Layout
 
@@ -253,6 +262,10 @@ stateDiagram-v2
 - **Ready before indexing.** The ingest task submits `index:<id>` only after the store's completion marker is written, and before it marks itself done, so an indexer never gets an incomplete book and a crash between the two steps only repeats the (idempotent) ingestion.
 - **Node-by-task matrix.** A done task keeps its `owner` (the worker's `-node`), `token`, `attempts` and its claim and completion times, and every task log line carries `node`, `task_id`, `book_id`, `token` and `attempt`.
 
+## Discovery and Readiness
+
+Every worker registers each of its roles in the Consul agent of its machine as `boogle-<role>-<node>`, with the address other machines reach it at (`-advertise`: the host's LAN IP and published port in the lab). Consul calls the role's `GET /health/ready/<role>` every 2 s. Readiness means the role can do its job now: search needs the datamart and a readable published index version; ingestion and indexing need the datamart (the task list) and the book store. The gateway's consul-template renders the passing `boogle-search` instances into the nginx upstream and reloads nginx on every change, so new, failed and recovered instances join and leave the routing pool without anyone editing a file. The full contract (public versus internal endpoints, timings, request IDs, lab layout and the join/leave/recover trace) is in [discovery.md](discovery.md).
+
 ## Storage Architecture
 
 ```mermaid
@@ -352,7 +365,7 @@ graph LR
         direction TB
         S2_Ingestion[Ingestion<br/>1 replica]
         S2_Indexing[Indexing<br/>1 replica]
-        S2_Search[Search<br/>N replicas behind nginx]
+        S2_Search[Search<br/>N replicas behind nginx, DNS-resolved]
         S2_Mongo[MongoDB<br/>1 instance]
         S2_FS[Shared Filesystem<br/>datalake/, control/]
         S2_Control[Control Module<br/>HTTP orchestrator]
@@ -361,7 +374,7 @@ graph LR
     subgraph "Stage 3"
         direction TB
         S3_Workers[Interchangeable workers<br/>roles by configuration]
-        S3_Search[Search<br/>replicas on several nodes]
+        S3_Search[Search<br/>replicas on several nodes<br/>Consul + gateway]
         S3_Mongo[(MongoDB<br/>Replica Set)]
         S3_Object[Garage bucket]
         S3_Tasks[(tasks collection<br/>leases + fencing)]
@@ -369,7 +382,7 @@ graph LR
 
     S2_Ingestion -.->|Done: one worker binary| S3_Workers
     S2_Indexing -.->|Done: one worker binary| S3_Workers
-    S2_Search -.->|Scale across nodes| S3_Search
+    S2_Search -.->|Done: discovery + readiness, DECISIONS #18| S3_Search
     S2_Mongo -.->|Pending: replica set| S3_Mongo
     S2_FS -.->|Done: DECISIONS #14| S3_Object
     S2_Control -.->|Done: DECISIONS #16| S3_Tasks
@@ -380,7 +393,7 @@ graph LR
     style S3_Search fill:#e1f5ff
 ```
 
-The hexagonal layout turned these moves into adapter replacements and new driving adapters: the object-storage datalake implements `ingestion.BookStore` and `indexing.BookSource`, and the task runners call the same `IngestBook` and `IndexBook` the HTTP handlers call. Still pending in Phase 1: service discovery with readiness and the replicated datamart (see `PLAN.md`).
+The hexagonal layout turned these moves into adapter replacements and new driving adapters: the object-storage datalake implements `ingestion.BookStore` and `indexing.BookSource`, and the task runners call the same `IngestBook` and `IndexBook` the HTTP handlers call. Discovery with readiness-based routing is done (`DECISIONS.md` #18); the replicated datamart is still pending (see `PLAN.md`).
 
 ## Key Architectural Decisions
 
@@ -468,6 +481,19 @@ The hexagonal layout turned these moves into adapter replacements and new drivin
 
 **Trade-off:**
 - The matching and ranking rules live in the MongoDB adapter, so a second `search.Index` adapter would have to re-implement them. The rules are documented as the port's contract in [mongodb.md](mongodb.md#searchrequest-semantics) and pinned by the live tests in `internal/mongodb/search_reader_test.go` (ranking by `tf`, tie-break by book ID, every term required, summed frequencies, pending books withheld, filters).
+
+### 8. Discovery Through Consul, Routing by Readiness Through consul-template and nginx
+
+**Decision:** Workers register each role in Consul with an HTTP readiness check; consul-template renders the ready search instances into the nginx upstream of the gateway, the only public entry (`DECISIONS.md` #18).
+
+**Rationale:**
+- The statement's reference combination (§3.3), so every piece has documentation and a known failure behavior
+- The rendered upstream file and the gateway's membership log lines are the "effective routing membership" the statement asks to record
+- Readiness per role keeps a worker with several roles in the pools of the roles it can still serve
+
+**Trade-off:**
+- Two new pieces of support infrastructure (Consul agents and the gateway image)
+- Consul servers need a majority, which bounds how many machines the chaos tests may stop unless the servers run outside the fault plan
 
 ## Thread Safety Summary
 

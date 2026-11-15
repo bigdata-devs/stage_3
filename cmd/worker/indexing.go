@@ -34,6 +34,9 @@ func mountIndexing(parts *workerParts, config workerConfig, datamart datamartCon
 	if err != nil {
 		return err
 	}
+	if err := parts.health.Add(string(indexingRole), datamartCheck(client), bookStoreCheck(opened)); err != nil {
+		return err
+	}
 	handler.RegisterRoutes(parts.router)
 	parts.runners = append(parts.runners, runner)
 	mountSwagger(parts.router, indexingRole)
