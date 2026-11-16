@@ -43,3 +43,6 @@ docs/report/*.blg
 # Personal cluster files of the rehearsals (lab.hosts is committed, DECISIONS.md #20)
 deploy/cluster/laptops.hosts
 deploy/cluster/single-host.hosts
+
+# Lab bundles built by scripts/bundle.sh (DECISIONS.md #21)
+dist/

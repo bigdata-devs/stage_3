@@ -377,6 +377,7 @@ stage_3/
 │   └── figures/
 ├── corpus/                      # manifest.csv + selection.json committed; mirror/ and cache/ ignored
 ├── scripts/
+├── dist/<ref>/                  # lab bundle built by scripts/bundle.sh (source + images + fetch.sh); ignored (DECISIONS #21)
 ├── test/load/results/
 └── results/<run_id>/            # raw benchmark/chaos output, one folder per run, never overwritten
 ```

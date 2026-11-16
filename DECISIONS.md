@@ -228,6 +228,9 @@ que una entrada nueva de este fichero diga lo contrario.
 
 ## #11 — Las imágenes de Docker llegan al laboratorio en un paquete servido por la red local
 
+*(Ampliada por #21: el paquete lleva también el código, va en un fichero por imagen y cada máquina
+descarga solo las de su tipo.)*
+
 - **Fecha:** 2026-11-14. **Aprobada por:** Tomás.
 - **Decisión:** antes de cada sesión de laboratorio se hace un único paquete con `docker save` de
   **todas** las imágenes que usa el despliegue: las nuestras (los servicios) y las de terceros
@@ -609,6 +612,59 @@ que una entrada nueva de este fichero diga lo contrario.
     vez.
 - **Pendiente:** ensayarlo en 2-3 portátiles (y antes, comprobar que se ven entre sí) y después en
   el laboratorio, donde se decide qué máquina es `infra`.
+
+## #21 — El paquete del laboratorio lleva el código y las imágenes, una por fichero
+
+- **Fecha:** 2026-11-16. **Aprobada por:** Tomás. Amplía #11. Comandos en `RUNBOOK.md`.
+- **Decisión:**
+  1. **Qué lleva.** `scripts/bundle.sh build <ref>` crea `dist/<ref>/` en el portátil generador de
+     carga:
+     - `source.tar.gz`: el repo de ese ref, hecho con `git archive`;
+     - un `images/<nombre>.tar.gz` por imagen, para `linux/amd64`;
+     - `fetch.sh`;
+     - `manifest.txt`: el commit y, por cada fichero, los tipos de máquina que lo necesitan y su
+       SHA-256.
+
+     Nuestras imágenes se construyen desde el código archivado, nunca desde la carpeta de trabajo,
+     así que el paquete es exactamente lo que dice la etiqueta. `dist/` no se sube al repo.
+  2. **Cómo llega.** `scripts/bundle.sh serve <ref>` lo sirve con un nginx en Docker en el puerto
+     8090. En cada máquina del laboratorio se descarga `fetch.sh` con `curl` y se ejecuta
+     `bash fetch.sh <URL o carpeta> <none|infra|worker>`. Ese comando hace cuatro cosas:
+     - comprueba cada fichero contra el manifiesto;
+     - descomprime el repo en `~/boogle`;
+     - copia `lab.hosts` si el paquete lo trae;
+     - carga solo las imágenes de su tipo.
+
+     Volver a ejecutarlo solo trae lo que cambió. Con `none` solo se descomprime el código.
+  3. **Plan B.** La misma carpeta en un USB: `fetch.sh` acepta una carpeta en lugar de una URL.
+  4. **`lab.hosts` se publica aparte.** Las IPs se conocen el mismo miércoles: se escribe en el
+     portátil, `scripts/bundle.sh hosts <ref>` lo copia al paquete servido, y cada máquina vuelve a
+     ejecutar `fetch.sh`.
+  5. **Inventario.** `scripts/lab_inventory.sh` funciona sin Docker. Comprueba el nombre, las IPs,
+     la CPU, los núcleos, la RAM, el disco, la arquitectura y el sistema, y si existen `docker` y
+     `docker compose` y se pueden usar sin `sudo`. Imprime una fila para `docs/cluster/inventory.md`
+     (plantilla nueva, la mantiene Laboratorio).
+- **Por qué:**
+  - Las máquinas del laboratorio llegan vacías y el repo es privado. Sin el código no hay
+    `node.sh` ni compose, y no queremos credenciales de GitHub en máquinas compartidas (#11).
+  - Un fichero por imagen evita mandar MongoDB a todas las máquinas: una trabajadora descarga unos
+    105 MB y la infra unos 450 MB, de un paquete de 447 MB comprimido (medido con `main` el
+    2026-11-16).
+  - Probado:
+    - construcción en 36 s;
+    - descarga desde un contenedor Linux por la red (trabajadora en 15 s; repetirla, 0,1 s);
+    - desde una carpeta como si fuera un USB;
+    - en una máquina sin Docker accesible, el código se descomprime y sale con estado 3;
+    - el inventario funciona en Linux y en Git Bash.
+- **Alternativas descartadas:**
+  - **Un único `docker save` con todas las imágenes:** cada máquina descargaría los 1,2 GB de
+    MongoDB sin comprimir aunque no los use.
+  - **Clonar el repo en cada máquina:** pide credenciales cada miércoles (#9, #11).
+  - **Servir con `cmd/corpus serve`:** mezclaría la herramienta del corpus con el despliegue;
+    nginx ya está en el portátil, porque es la base de la pasarela.
+- **Pendiente:** cómo sacar del laboratorio los resultados y los logs de cada máquina (#9, regla
+  3). Las máquinas no pueden subir a GitHub. Se resuelve antes de la Fase 4; para la primera
+  sesión basta con un USB.
 
 ---
 
