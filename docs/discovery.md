@@ -135,20 +135,22 @@ curl -s localhost:8500/v1/health/checks/boogle-search            # Consul health
 curl -si "localhost:7003/search?q=whale" | grep -i 'x-served-by\|x-request-id'
 ```
 
-## Lab deployment
+## Multi-machine deployment
 
-To be verified in the first lab session; nothing in this section has run on several machines yet.
+Commands in [RUNBOOK.md](../RUNBOOK.md); decision in `DECISIONS.md` #20. Rehearsed on one computer
+with the LAN address (infra plus two workers); not yet run on several machines.
 
-- One Consul agent per machine, in a container with host ports published: `8300` (server RPC),
-  `8301/tcp` and `8301/udp` (LAN gossip), `8500` (HTTP API, for the workers and consul-template of
-  that machine). Each agent runs with `-advertise <host LAN IP>` and `-retry-join` the server
-  machines' LAN IPs; open those ports in the Windows firewall.
-- **Server count:** Consul servers need a majority. Three servers survive one loss; five survive
-  two. The chaos tests stop two or three machines, so either the servers run on machines outside
-  the fault plan (support infrastructure) or there are five. This is decided with the machine
-  inventory, together with the support-infrastructure versus worker split pending in `PLAN.md`.
-- Workers: `-consul http://<host LAN IP>:8500 -advertise <host LAN IP>:<published port>`.
-- Gateway: `CONSUL_HTTP_ADDR=<host LAN IP>:8500` on the gateway machine.
+- **One Consul server**, on the infrastructure machine (`deploy/compose.infra.yml`), started with
+  `-server -bootstrap-expect 1`. That machine is outside the fault plan, so one server is enough:
+  with three or five servers on worker machines, stopping two or three of them in a chaos test
+  would leave Consul without a majority and freeze the registry.
+- **One client agent per worker machine** (`deploy/compose.worker.yml`), with `-retry-join` to the
+  server. Every agent runs with `-advertise <host LAN IP>` and publishes its gossip port (`8301`,
+  tcp and udp); the server also publishes `8300` (RPC). The HTTP API stays inside each machine.
+- Workers: `-consul http://consul:8500` (the agent of their own machine) and
+  `-advertise <host LAN IP>:<published port>`. The agent runs the readiness checks against that
+  address, so they go through the published port like the gateway's requests.
+- Gateway: on the infrastructure machine, `CONSUL_HTTP_ADDR=consul:8500`, the server itself.
 
 ## Tracing a join, a leave and a recovery
 

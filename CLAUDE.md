@@ -363,6 +363,9 @@ stage_3/
 │   └── api/<service>api/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
+│   ├── compose.infra.yml        # common base, one machine: MongoDB, Garage, Consul server, gateway (DECISIONS #20)
+│   ├── compose.worker.yml       # common base, every other machine: Consul client agent + worker (DECISIONS #20)
+│   ├── cluster/                 # cluster files: one line per machine (name, LAN IP, kind, roles); lab.hosts per lab session
 │   ├── garage/                  # configuration of the shared book store (DECISIONS #14)
 │   └── gateway/                 # search gateway image: nginx + consul-template (DECISIONS #18)
 ├── docs/
