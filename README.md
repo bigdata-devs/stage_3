@@ -232,7 +232,9 @@ annotation and regenerating the specification in the same commit. The consolidat
 inventory with audiences, examples, CORS policy and caller rules is
 [`docs/api_inventory.md`](docs/api_inventory.md).
 
-Further documentation: [`docs/control.md`](docs/control.md) (Control Module runbook),
+Further documentation: [`docs/coordination.md`](docs/coordination.md) (coordination model and
+failure behavior), [`docs/discovery.md`](docs/discovery.md) (discovery, readiness and the gateway),
+[`docs/control.md`](docs/control.md) (Control Module runbook),
 [`docs/mongodb.md`](docs/mongodb.md) (datamart design) and
 [`docs/architecture.md`](docs/architecture.md) (diagrams).
 

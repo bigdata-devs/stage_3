@@ -1,0 +1,114 @@
+# Coordination Model
+
+How Boogle Engine finds, claims, completes and resumes work, how clients find the instances that
+serve them, and what each piece tolerates today. This page ties together the shared task list
+(`DECISIONS.md` #16), discovery and readiness (#18) and log tracing (#19); the mechanisms
+themselves are specified in [architecture.md](architecture.md#coordination-the-shared-task-list)
+and [discovery.md](discovery.md). It describes the common base of both designs (Phase 1): the
+datamart and the book store still run as one instance each, so their own fault tolerance is
+pending (see [What the designs still add](#what-the-designs-still-add)).
+
+## Support infrastructure and application workers
+
+**Application workers** run Boogle Engine's own code and do the work: every one is the same binary,
+`cmd/worker`, and its roles (`-roles ingestion,indexing,search`) are configuration. They hold no
+state that another worker cannot take over: their work lives in the task list, their books in the
+book store and their index in the datamart.
+
+**Support infrastructure** is third-party software the workers depend on. It holds the system's
+state or its routing, and the workers never coordinate with each other except through it.
+
+| Piece | Kind | What it holds or does | Instances today |
+|---|---|---|---|
+| `cmd/worker`, role **ingestion** | application worker | claims `ingest:<id>` tasks, downloads the book, writes it to the book store, submits `index:<id>` | any number, any node |
+| `cmd/worker`, role **indexing** | application worker | claims `index:<id>` tasks, reads the book, writes it to the published index | any number, any node |
+| `cmd/worker`, role **search** | application worker | answers the Search API from the published index | any number, any node |
+| `cmd/control` | operator tool | submits ingest tasks and waits for them; never calls a worker to do work | on demand, anywhere |
+| **MongoDB** | support infrastructure | the datamart (inverted index, book metadata, index version pointer) **and** the task list | 1 |
+| **Garage** (S3) | support infrastructure | the book store (datalake): book parts plus a `complete/<id>` marker with their SHA-256 | 1 node, 1 copy |
+| **Consul** | support infrastructure | registry of every worker role, runs their readiness checks | 1 agent in compose; one agent per machine in the lab (servers pending) |
+| **Gateway** (nginx + consul-template) | support infrastructure | the only public entry; routes searches to the ready search instances | 1 |
+
+## The life of a book
+
+```mermaid
+sequenceDiagram
+    participant C as Control
+    participant T as Task list (MongoDB)
+    participant I as Ingestion worker
+    participant S as Book store (Garage)
+    participant X as Indexing worker
+    participant D as Datamart (MongoDB)
+    participant G as Gateway
+    participant Q as Search worker
+
+    C->>T: submit ingest:84 (pending)
+    I->>T: claim oldest pending ingest (token+1, lease 30 s)
+    I->>S: write parts, then complete/84 marker
+    I->>T: submit index:84, then mark ingest:84 done
+    X->>T: claim index:84
+    X->>S: read book, check it against the marker
+    X->>D: write postings and metadata (published version)
+    X->>T: mark index:84 done
+    C->>T: poll until every book is done or failed
+    G->>Q: GET /search?q=… (X-Request-ID)
+    Q->>D: query the published version
+```
+
+1. **Finding work.** Nobody assigns work. Each ingestion or indexing role runs as many claim loops
+   as it has slots, and each loop asks the task list for the oldest claimable task of its kind
+   every 500 ms while there is none.
+2. **Claiming.** One atomic `findOneAndUpdate` turns a `pending` task (or a `claimed` one whose
+   lease expired) into `claimed` by this worker, with a 30 s lease, a fencing `token` one higher
+   than before and `attempts + 1`. All times are MongoDB's own clock.
+3. **Doing it.** The worker renews the lease every 10 s. Every write it does is idempotent
+   (the book store overwrites the same object keys, the index upserts by book and term), so doing
+   a task twice gives the same result as doing it once.
+4. **Completing.** Completing, retrying or failing a task only succeeds if the task is still
+   `claimed` with the worker's own token. An ingest task submits its index task **before** it marks
+   itself done and **after** the book's completion marker is written, so an indexer never sees a
+   half-written book.
+5. **Retrying.** A transient error makes the task `pending` again after a backoff that doubles
+   (2 s, 4 s, 8 s, 16 s with the defaults); after 5 attempts (`-task-attempts`), or at once for a
+   permanent error (book not in the catalog, checksum mismatch), it becomes `failed`. `control
+   -retry-failed` offers failed tasks again.
+6. **Finding the instances that serve clients.** Every role registers in Consul with the address
+   other machines reach it at; Consul checks `/health/ready/<role>` every 2 s and the gateway routes
+   searches only to search instances whose check passes.
+
+Every log line written while a task runs carries `node`, `task_id`, `book_id`, `token` and
+`attempt`, and every request line carries `request_id`, so the steps above can be followed across
+machines with `grep` ([architecture.md](architecture.md#tracing-ids-on-every-log-line)).
+
+## What happens when a piece fails
+
+"Observed" rows were run on the single-machine compose stack; the others follow from the mechanism
+and its tests, and are checked on the lab cluster in the chaos tests (Phase 4).
+
+| Failure | What the system does | What a client sees | Work lost? | Evidence |
+|---|---|---|---|---|
+| A worker dies in the middle of a task | its lease is no longer renewed; within 30 s the task is claimable again and another worker (or the same one, restarted) claims it with a higher token; if the old worker comes back, every write it tries on that task is refused (`ErrLeaseLost`) | nothing; the book is done later | no: the work is repeated, and repeating is idempotent | `TestExpiredLeaseLetsAnotherWorkerTakeOverAndFencesTheOldOne` (MongoDB), `TestLostLeaseStopsTheWork` |
+| A worker is stopped (`SIGTERM`) | its running tasks go back to `pending` with no wait; its readiness turns `503 draining`, it deregisters from Consul, waits 3 s and then drains its HTTP requests | nothing | no | `TestShutdownHandsTheTaskBackAtOnce`; observed: `docker stop` of a search instance, no failed search |
+| A search instance dies | Consul marks it critical after its next check; the gateway drops it from the pool; until then, a request sent to it is retried on another instance | nothing (one retry inside the gateway) | — | observed: `scripts/trace_discovery.sh`, 0 failed searches, ~2-3 s to leave and to rejoin |
+| Every role of a worker is stopped while work is submitted | tasks wait in `pending` | — | no; they are done when a worker returns | observed: `scripts/e2e_compose.sh` |
+| **MongoDB** unavailable | claims fail and are retried every 500 ms; running tasks cannot renew or complete, so they are claimed again after MongoDB returns; the search instances fail their readiness and leave the pool; Control keeps polling | `503 no_ready_instance` from the gateway until MongoDB returns | no acknowledged work: a task is only `done` once MongoDB recorded it | observed: both search instances left the pool and came back by themselves |
+| **Garage** unavailable | ingest and index tasks fail with a transient error and are retried with the backoff; search does not read the book store and keeps answering | nothing for searches; books are indexed later | no, if the outage is shorter than the retry budget (about 30 s of backoff plus the attempts); longer, the task is `failed` and needs `control -retry-failed` | observed: Garage stopped 13 s during `ingest:1661`: attempt 1 failed, attempt 2 stored it, then indexed |
+| **Consul** unavailable | consul-template keeps the last pool it rendered and keeps retrying; workers keep retrying registration every 10 s; new instances are not routed to and dead ones are only covered by the gateway's retry | nothing while the routed instances stay healthy | — | observed: Consul stopped 23 s, 40 of 40 searches answered |
+| **Consul** restarted empty | workers notice their entry is gone and re-register within 10 s; if consul-template reads the empty catalog first, the pool is empty until then | possibly `503 no_ready_instance` for up to ~12 s | — | observed: re-registered after ~11 s, 150 of 150 searches answered (consul-template did not see the empty catalog); not guaranteed |
+| **Gateway** unavailable | nothing reroutes: it is the single public entry | connection refused | — | by construction |
+| Control dies or is interrupted | the submitted tasks stay in the task list and the workers finish them | — | no; a new `control` run with the same books skips the done ones and waits for the rest | `TestRunSubmitsTheBooksNotYetIndexedAndWaitsForThem`; `scripts/e2e_compose.sh` (replayed run) |
+
+## What the designs still add
+
+The common base removes every single point of failure among the **workers**. Among the **support
+infrastructure**, each piece is still one instance:
+
+| Piece | Today | Pending | Where it is decided |
+|---|---|---|---|
+| MongoDB | one instance; losing it stops searches and task claims until it returns | replica set (and, if Design B uses it, sharding) | `PLAN.md` Phases 2-3, `DECISIONS.md` #3 |
+| Garage | one node, one copy; a long outage fails tasks until `-retry-failed` | three nodes with three copies and a stated failure limit | `DECISIONS.md` #14, design deployments |
+| Consul | one development agent | one agent per lab machine, with 3 or 5 servers placed so the chaos tests keep a majority | `DECISIONS.md` #18, machine inventory |
+| Gateway | one | run on a machine outside the fault plan, or a second gateway with a client-side fallback | lab deployment |
+
+Until those land, the chaos tests of Phase 4 stop **worker** machines, and the report states which
+support pieces were kept outside the fault plan and why.

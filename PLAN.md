@@ -12,20 +12,21 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 14:** documentar el modelo de coordinación. Casi todo está ya en
-`docs/architecture.md` ("Coordination: the Shared Task List", "Discovery and Readiness",
-"Tracing") y en `docs/discovery.md`; falta una sola página que lo cuente de punta a punta para el
-informe y la defensa: cómo se encuentra, reclama, completa y reanuda el trabajo tras un fallo
-(caída de un trabajador a mitad de tarea, de la pasarela, de Consul, de MongoDB, de Garage), qué
-ve un cliente en cada caso, y la lista de **infraestructura de soporte** (MongoDB, Garage, Consul,
-pasarela) frente a **trabajadores de aplicación** (`cmd/worker` con sus oficios), con qué tolera
-cada pieza hoy y qué queda para los diseños (réplicas de MongoDB y de Garage, servidores Consul).
-Solo documentación; rama `docs/coordination-model`. La subtarea 8 (script del paquete de imágenes)
-sigue esperando al primer despliegue en el laboratorio.
+**Fase 1, subtarea 15:** despliegue en varias máquinas. Antes de escribir nada, proponer a Tomás
+el reparto por máquina y cómo se arranca cada una con un solo script que funcione igual en Git
+Bash (portátiles) y en Linux (laboratorio): qué máquina lleva la infraestructura de soporte
+(MongoDB, Garage, servidores Consul, pasarela) y cuáles los trabajadores; un fichero de
+configuración por máquina con su IP de la LAN, su `-node` y sus oficios; el agente Consul de cada
+máquina (puertos 8300, 8301 tcp/udp y 8500 publicados, `-advertise` y `-retry-join`); cuántos
+servidores Consul y dónde (`DECISIONS.md` #18, pendiente); y los puertos que hay que abrir en el
+cortafuegos de Windows. Ensayarlo en 2-3 portátiles (antes, comprobar que se ven entre sí: tarea
+pendiente de la Fase 0) hasta que un libro viaje de ingestion a search por 3 máquinas. Rama
+`feat/multi-host-deploy`. Junto con la subtarea 8 (paquete de imágenes y primera etiqueta
+`lab-AAAA-MM-DD`), es lo que falta para el primer miércoles de laboratorio.
 
 **Integrador en este momento:** Tomás.
-**Última actualización:** 2026-11-15.
-**Último commit (asunto):** `feat: carry task and request IDs onto every log line`
+**Última actualización:** 2026-11-16.
+**Último commit (asunto):** `docs: describe the coordination model and how each piece fails`
 
 ---
 
@@ -133,7 +134,8 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (12 de 15 subtareas hechas; la 8 espera al laboratorio).
+Estado: 🔲 en curso (13 de 15 subtareas hechas; quedan la 8 y la 15, las dos para el primer
+despliegue en el laboratorio).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -225,8 +227,17 @@ Estado: 🔲 en curso (12 de 15 subtareas hechas; la 8 espera al laboratorio).
       en docker-compose con un libro real: `grep "book_id=11 "` sigue `ingest:11` y `index:11`
       en nodos distintos, y el `request_id` de la búsqueda une la línea de la pasarela con la de
       la instancia. Tests (0 saltados con MongoDB y Garage) y los dos e2e pasan.
-- [ ] Documentar el modelo de coordinación: cómo se encuentra, reclama, completa y reanuda trabajo
-      tras un fallo, y qué es infraestructura de soporte frente a trabajador de aplicación.
+- [x] Modelo de coordinación documentado (2026-11-16): nuevo `docs/coordination.md` con la tabla
+      de infraestructura de soporte frente a trabajadores, la vida de un libro y qué pasa cuando
+      falla cada pieza (trabajador, MongoDB, Garage, Consul, pasarela, Control), con su evidencia.
+      Comprobado en docker-compose: Consul parado 23 s sin ninguna búsqueda fallida (la pasarela
+      conserva la última lista); Consul vacío, los trabajadores se reapuntan en ~11 s; Garage
+      parado 13 s a mitad de una ingesta, la tarea se reintenta y el libro se indexa. Límite
+      anotado: una caída de Garage más larga que los reintentos (~30 s de espera) deja la tarea en
+      `failed` hasta `control -retry-failed`. Enlazado desde `docs/architecture.md` y el README.
+- [ ] Subtarea 15: despliegue en varias máquinas (un script por máquina, agente Consul en cada una,
+      servidores Consul y pasarela fuera del plan de fallos), ensayado en portátiles. Detalle en
+      "Tarea inmediata".
 
 **Hecho cuando:** un libro viaja de ingestion a search pasando por al menos 3 máquinas físicas
 distintas, con logs trazables por task ID, y un mismo worker ha ejecutado los tres oficios cambiando
