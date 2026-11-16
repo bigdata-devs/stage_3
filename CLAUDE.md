@@ -409,6 +409,29 @@ Design B, experiments, report & video, defense prep). Do not start a later phase
 current phase's "done when" condition in `PLAN.md` is met, unless `PLAN.md` itself says the two can
 run in parallel.
 
+**Phase-end review (mandatory, before marking any phase done).** Meeting a phase's "done when" is
+not enough: before closing it, check what the phase produced against the goal of §1, the maximum
+grade under the statement. Every phase in `PLAN.md` ends with an item for this review, and that
+item is the last one ticked:
+1. Re-read the sections of `docs/assignment/stage_3_instructions.md` the phase touches and the
+   matching §3.2 items. For each, name the evidence that now exists (file, test, script, run ID,
+   video timestamp) or mark it missing or partial. The statement's wording is the bar: for
+   example, "distinct physical computers" and "readiness reflects the required index state".
+2. Check what the grading blocks (§1) reward beyond working code:
+   - evidence that can be traced to a run;
+   - deployment that someone else can reproduce on the lab hardware from `README.md` and
+     `RUNBOOK.md`;
+   - documentation that matches the code;
+   - nothing that will be hard to demonstrate in the video or to defend orally.
+3. Turn every gap into a task in `PLAN.md`: in this phase if it blocks the phase, otherwise in
+   the phase that owns it. Never accept a gap silently.
+4. Write the result in the review item: the date, the statement sections checked, and the gaps
+   found with where each one went. Present it to the Integrador in chat before marking the phase
+   done.
+
+This review is the Integrador's own check. Auditoría's phase-end review of
+`docs/requirements_matrix.md` (§7) is independent and does not replace it.
+
 ### 5.6 `PLAN.md` — single source of truth for project state
 `PLAN.md`, at the repository root, is the only place that says what is done, what is next, and what
 is still open. Rules:
