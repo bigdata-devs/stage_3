@@ -242,6 +242,8 @@ sequenceDiagram
 
 ## Coordination: the Shared Task List
 
+The end-to-end model (support infrastructure versus application workers, the life of a book, and what happens when each piece fails) is in [coordination.md](coordination.md); this section specifies the task list itself.
+
 ```mermaid
 stateDiagram-v2
     [*] --> pending: Control submits ingest:<id><br/>(or a done ingest task submits index:<id>)
