@@ -26,7 +26,7 @@ vean, probar con un router propio. Lo que falle va al Inbox con la salida exacta
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-16.
-**Último commit (asunto):** `feat: deploy the cluster on several machines from one cluster file`
+**Último commit (asunto):** `docs: require a phase-end review against the assignment statement`
 
 ---
 
@@ -128,6 +128,9 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
       antes de la Fase 3.
 - [ ] Fecha de entrega: desconocida, más de 3 semanas a 2026-11-13. Poner fechas a las fases
       cuando se sepa.
+- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
+      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
 
 **Hecho cuando:** enunciado y código del Stage 2 en el repo y verificados (hecho), roles
 repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), máquinas del laboratorio
@@ -244,6 +247,9 @@ laboratorio que pide el "Hecho cuando").
       la LAN (infra + dos trabajadores): agentes `alive`, dos libros por el clúster, búsquedas
       repartidas y un trabajador parado sale del enrutado sin búsquedas fallidas.
 - [ ] Ensayo en 2-3 portátiles con `RUNBOOK.md` (sin código; ver "Tarea inmediata").
+- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
+      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
 
 **Hecho cuando:** un libro viaja de ingestion a search pasando por al menos 3 máquinas físicas
 distintas, con logs trazables por task ID, y un mismo worker ha ejecutado los tres oficios cambiando
@@ -262,6 +268,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 1).
       worker.
 - [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
       con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
+- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
+      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
 
 **Hecho cuando:** todo lo anterior funciona en el clúster del laboratorio y su evidencia está
 guardada.
@@ -274,6 +283,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 1 y por la decisión `DECISIONS.md` #
       guarda cada partición y cómo llega una consulta a los datos que necesita.
 - [ ] `deploy/design-b/`, documentación de colocación/durabilidad/visibilidad/dependencias, matriz
       nodo×tarea y trazas de discovery, igual que en el Diseño A.
+- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
+      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
 
 **Hecho cuando:** igual que Fase 2, con el Diseño B.
 
@@ -302,6 +314,9 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       checksums, versiones de índice; trabajo perdido, duplicado u obsoleto).
 - [ ] Cada ejecución en `results/<run_id>/` con config, logs, salida de k6, CPU/RAM/red por nodo y
       hora exacta y tipo de cada caída provocada, copiada fuera del laboratorio al terminar.
+- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
+      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
 
 **Hecho cuando:** todas las ejecuciones previstas están en `results/` con su run ID; existe, por
 diseño, el resumen de cuántas caídas concurrentes se probaron, qué runs no tuvieron interrupción y
@@ -324,6 +339,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 4).
       subido como no listado a YouTube con el título
       `[Stage 3] Search Engine Project – bigdata-devs (ULPGC)`.
 - [ ] Un solo miembro sube el PDF al campus virtual.
+- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
+      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
 
 **Hecho cuando:** informe, repo y vídeo enlazados entre sí y la matriz de requisitos en verde.
 
