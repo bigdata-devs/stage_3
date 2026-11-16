@@ -12,21 +12,33 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 8:** script del paquete de imágenes (`DECISIONS.md` #11), para llegar al primer
-miércoles con todo listo. Construir en el portátil todas las imágenes que usan
-`deploy/compose.infra.yml` y `deploy/compose.worker.yml` (las nuestras y las de terceros), un
-`docker save` con el commit en el nombre, servirlo por HTTP desde el portátil generador de carga y
-un comando que cada máquina ejecute para descargarlo y hacer `docker load`, igual en Git Bash y en
-Linux. Proponer el diseño a Tomás antes de escribirlo. Rama `feat/image-bundle`.
+**Primer miércoles de laboratorio (2026-11-18): preparar y ejecutar.** Ya no queda código de la
+Fase 1; falta probarla en máquinas de verdad.
 
-**En paralelo, sin código (Tomás con 1-2 compañeros):** ensayar el despliegue de la subtarea 15 en
-2-3 portátiles siguiendo `RUNBOOK.md`: abrir los puertos del cortafuegos, `scripts/net_check.sh`,
-`scripts/node.sh up` en cada uno, y un libro que viaje por 3 máquinas. Si eduroam no deja que se
-vean, probar con un router propio. Lo que falle va al Inbox con la salida exacta.
+1. **Antes del miércoles, Tomás:** preguntar al profesor o al técnico si el Linux del laboratorio
+   tiene Docker y `docker compose`, y si se puede usar sin `sudo`.
+2. **Martes, Tomás con 1-2 compañeros (sin código):** ensayar en 2-3 portátiles todo lo del
+   miércoles con `RUNBOOK.md`:
+   - abrir los puertos del cortafuegos;
+   - `scripts/bundle.sh build main` y `serve`;
+   - `fetch.sh` en los otros portátiles;
+   - `net_check.sh`, `node.sh up` y un libro que viaje por 3 máquinas.
+
+   Si eduroam no deja que se vean, probar con un router propio. Lo que falle va al Inbox con la
+   salida exacta.
+3. **Miércoles:** seguir `RUNBOOK.md`, "First lab session", por niveles:
+   - nivel 1: inventario en `docs/cluster/inventory.md`, que cierra la comprobación de la Fase 0;
+   - nivel 2: el clúster y los libros por 3 máquinas, que cierra el "Hecho cuando" de la Fase 1;
+   - nivel 3: la traza de discovery y el tiempo de carga de la base.
+
+   Antes de desplegar: la etiqueta `lab-2026-11-18` y `scripts/bundle.sh build lab-2026-11-18`.
+4. **Después (Integrador):** procesar el Inbox y el inventario, subir `lab.hosts` y los resultados,
+   y hacer la revisión de fin de la Fase 1 contra el enunciado (`CLAUDE.md` §5.5) antes de
+   cerrarla.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-16.
-**Último commit (asunto):** `docs: require a phase-end review against the assignment statement`
+**Último commit (asunto):** `feat: build and fetch the lab bundle of code and images`
 
 ---
 
@@ -137,8 +149,8 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (14 de 15 subtareas hechas; queda la 8, y el ensayo en portátiles y en el
-laboratorio que pide el "Hecho cuando").
+Estado: 🔲 en curso (15 de 15 subtareas de código hechas; faltan el ensayo en portátiles, la
+sesión de laboratorio que pide el "Hecho cuando" y la revisión de fin de fase).
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -168,9 +180,13 @@ laboratorio que pide el "Hecho cuando").
       `DECISIONS.md` #11): un paquete `docker save` con todas las imágenes, nuestras y de
       terceros, servido por HTTP desde el portátil generador de carga. Descartado GHCR porque el
       repo es privado y habría que hacer `docker login` en cada nodo cada miércoles.
-- [ ] Script del paquete de imágenes (construir, servir desde el portátil, `docker load` en cada
-      nodo), escrito al preparar el primer despliegue en el laboratorio (`DECISIONS.md` #11). Ese
-      día se crea también la primera etiqueta `lab-AAAA-MM-DD` (`DECISIONS.md` #17).
+- [x] Paquete del laboratorio (2026-11-16, `DECISIONS.md` #21, amplía #11):
+      `scripts/bundle.sh` (build, hosts, serve, stop) crea `dist/<ref>/` con el repo de ese ref,
+      un fichero por imagen y un manifiesto con SHA-256. `fetch.sh` lo descarga por HTTP o desde
+      un USB y carga solo las imágenes del tipo de máquina. `scripts/lab_inventory.sh` imprime la
+      fila del inventario sin necesitar Docker. Plantilla `docs/cluster/inventory.md` y sección
+      "First lab session" en `RUNBOOK.md`. Probado desde `main` y desde un contenedor Linux. La
+      primera etiqueta `lab-2026-11-18` se crea el día del despliegue (#17).
 - [x] Formato del índice cambiado (2026-11-14, `DECISIONS.md` #12, herencia H6 y H7): un documento
       por pareja (palabra, libro) en `postings_v<n>`, versiones en colecciones propias y un
       puntero en `index_versions`; durante una reconstrucción se escribe en las dos versiones.
@@ -393,6 +409,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     con `slog.*Context`; nunca un logger por los puertos.
 20. Varias máquinas: una `infra` fuera del plan de fallos (MongoDB, Garage, servidor Consul único,
     pasarela) y el resto `worker`; un fichero de clúster y `scripts/node.sh` iguales en todas.
+21. Paquete del laboratorio: el repo y un fichero por imagen con su SHA-256, servido desde el
+    portátil (o en un USB); cada máquina descarga con `fetch.sh` solo lo de su tipo.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -401,6 +419,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - Qué máquina del laboratorio es `infra` (`DECISIONS.md` #20): se decide con el inventario.
+- Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub
+  (`DECISIONS.md` #9 y #21). Para el primer miércoles basta un USB; resolverlo antes de la Fase 4.
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
   código importado, se añaden como tareas aquí.

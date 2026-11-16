@@ -5,7 +5,10 @@ the repository, in Git Bash on the Windows laptops and in bash on the Linux lab 
 design behind them is `DECISIONS.md` #20; how the pieces coordinate and fail is in
 [docs/coordination.md](docs/coordination.md).
 
-Benchmark and chaos commands are added here in Phase 4.
+The lab machines start empty and cannot clone the private repository. They get the code and the
+images from the **lab bundle** ([The lab bundle](#the-lab-bundle), `DECISIONS.md` #21). The first
+session follows [First lab session](#first-lab-session). Benchmark and chaos commands are added
+here in Phase 4.
 
 ## 1. The machines
 
@@ -82,8 +85,9 @@ means a wrong IP, a closed firewall or an isolating network: fix it before going
 
 ## 4. Bring the cluster up
 
-The images must already be on every machine: built from the repository on a laptop
-(`docker compose build`), or loaded from the image bundle in the lab (`DECISIONS.md` #11).
+The images must already be on every machine. On a laptop, build them from the repository
+(`docker compose build`). In the lab, `fetch.sh` loads them from the lab bundle
+([The lab bundle](#the-lab-bundle)), and every command below runs from `~/boogle`.
 
 The infra machine starts first:
 
@@ -153,3 +157,176 @@ cp deploy/cluster/single-host.example.hosts deploy/cluster/single-host.hosts
 Then edit `deploy/cluster/single-host.hosts` to put your LAN IP on every line, and run
 `scripts/node.sh up infra`, `up w1` and `up w2` with that file. Stop the local `docker compose`
 stack first: it uses the same host ports.
+
+## The lab bundle
+
+Built on the load-generator laptop from one git ref. In the lab that ref is the session's
+`lab-YYYY-MM-DD` tag (`DECISIONS.md` #17). The images are built from the archived source of that
+ref, not from the working tree, so the bundle is exactly what the tag says. Building also retags
+the laptop's own `boogle-engine/*:latest` images.
+
+```bash
+scripts/bundle.sh build lab-2026-11-18
+scripts/bundle.sh serve lab-2026-11-18
+```
+
+- `build` creates `dist/lab-2026-11-18/`:
+  - `source.tar.gz`, the repository;
+  - one `images/<name>.tar.gz` per image;
+  - `fetch.sh`;
+  - `manifest.txt`, with the commit and, for each file, the kinds of machine that need it and its
+    SHA-256.
+
+  A worker machine downloads about 105 MB; the infra machine about 450 MB (MongoDB is most of it).
+- `serve` publishes the folder on port 8090 (`BUNDLE_PORT`) with an nginx container. On Windows,
+  open that port and the book mirror's (8080) once, in a PowerShell run as administrator:
+
+  ```powershell
+  New-NetFirewallRule -DisplayName "Boogle bundle and mirror" -Direction Inbound -Protocol TCP -LocalPort 8080,8090 -Action Allow
+  ```
+
+On each lab machine:
+
+```bash
+curl -fsSO http://<laptop-ip>:8090/fetch.sh
+bash fetch.sh http://<laptop-ip>:8090 worker
+```
+
+The last argument is the machine's kind: `none`, `infra` or `worker`. `none` only unpacks the code.
+
+`fetch.sh` does four things:
+1. It checks every file against the manifest.
+2. It unpacks the repository into `~/boogle`.
+3. It copies `lab.hosts` if the bundle has one.
+4. It loads only the images the machine's kind needs.
+
+Running it again fetches only what changed. If Docker is missing or needs `sudo`, it still unpacks
+the code and exits with status 3.
+
+To publish a new `lab.hosts` once the IPs are known, write `deploy/cluster/lab.hosts` on the laptop
+and copy it into the bundle:
+
+```bash
+scripts/bundle.sh hosts lab-2026-11-18
+```
+
+Then run `fetch.sh` again on every machine.
+
+**If the network between the laptop and the lab fails,** copy `dist/lab-2026-11-18/` to a USB
+stick and give `fetch.sh` the folder instead of the URL:
+
+```bash
+bash /media/<user>/<stick>/lab-2026-11-18/fetch.sh /media/<user>/<stick>/lab-2026-11-18 worker
+```
+
+`scripts/bundle.sh stop` stops serving.
+
+## First lab session
+
+The goal is in three levels. Each one is attempted only if the previous one worked.
+
+### Before leaving home (Integrador)
+
+1. Tag the `main` commit that will be deployed and push the tag (`DECISIONS.md` #17):
+
+   ```bash
+   git tag -a lab-2026-11-18 -m "lab deployment"
+   ```
+
+   ```bash
+   git push origin lab-2026-11-18
+   ```
+
+2. Build the bundle on the load-generator laptop:
+
+   ```bash
+   scripts/bundle.sh build lab-2026-11-18
+   ```
+
+3. Copy `dist/lab-2026-11-18/` to a USB stick as well.
+4. Check that the corpus mirror is complete (`corpus/README.md`).
+5. Bring the laptop charger and an Ethernet cable or adapter.
+
+### Level 1: inventory (closes the Phase 0 lab check)
+
+1. Boot every lab machine into Linux and open a terminal.
+2. On the laptop, start serving the bundle (`scripts/bundle.sh serve lab-2026-11-18`) and note the
+   laptop's LAN IP (`ipconfig`). If the laptop is on Wi-Fi and the lab machines cannot reach it, try
+   the cable, then the USB stick.
+3. On each machine:
+
+   ```bash
+   curl -fsSO http://<laptop-ip>:8090/fetch.sh
+   ```
+
+   ```bash
+   bash fetch.sh http://<laptop-ip>:8090 none
+   ```
+
+   ```bash
+   ~/boogle/scripts/lab_inventory.sh
+   ```
+
+   Copy the last line into `docs/cluster/inventory.md`, which explains the rest of the columns.
+4. Reboot one machine and check whether Docker is still installed (`DECISIONS.md` #9).
+
+If no machine has a usable Docker, the session ends here: record the exact errors in the inventory
+and in the `PLAN.md` Inbox.
+
+### Level 2: the cluster (closes the Phase 1 "done when")
+
+1. Choose the infra machine. On the laptop, write `deploy/cluster/lab.hosts` (start from
+   `example.hosts`): the infra machine, at least 3 workers with `ingestion,indexing,search`, and
+   `MIRROR_URL=http://<laptop-ip>:8080`.
+2. Publish the cluster file in the bundle:
+
+   ```bash
+   scripts/bundle.sh hosts lab-2026-11-18
+   ```
+
+3. Start the book mirror on the laptop:
+
+   ```bash
+   go run ./cmd/corpus serve -addr :8080
+   ```
+
+4. On each machine, run `fetch.sh` again with its kind:
+
+   ```bash
+   bash fetch.sh http://<laptop-ip>:8090 infra
+   ```
+
+   (`worker` on the worker machines.) Then `cd ~/boogle`.
+5. On every machine, check the network:
+
+   ```bash
+   scripts/net_check.sh deploy/cluster/lab.hosts
+   ```
+
+6. Follow sections 4 to 6 of this runbook: `node.sh up` on the infra machine, then on each worker;
+   check with `node.sh status`.
+7. Ingest the smoke corpus and search through the gateway, from the infra machine:
+
+   ```bash
+   scripts/node.sh control infra deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+   These are the 20 books of the smoke set (`corpus/README.md`). Each book crosses physical
+   machines: one worker ingests it, possibly another indexes it, and any search instance serves it.
+   `grep "book_id=<id> "` in each worker's logs (`docker logs boogle-<machine>-worker-1`) shows
+   which node did each step.
+8. Interchangeable workers: change one worker's roles in `lab.hosts` (for example to `search`
+   only), publish it again with `bundle.sh hosts`, run `fetch.sh` and `node.sh up` on that machine,
+   and show that its roles changed in `node.sh status`.
+
+### Level 3: if time is left
+
+- `scripts/trace_discovery.sh` on the infra machine, with `NODE` and the three actions set for
+  the lab (see the script's header).
+- Time to load the base corpus (1,000 books) on the cluster.
+
+### Before leaving
+
+Everything on the lab machines is lost at the next reboot (`DECISIONS.md` #9). Copy the logs, the
+results and the inventory to the laptop (USB stick or by hand), commit them from the laptop, and
+commit `deploy/cluster/lab.hosts` with the session's tag.
