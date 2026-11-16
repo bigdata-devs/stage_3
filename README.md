@@ -32,7 +32,8 @@ the full map with driving and driven ports is in
 | `cmd/corpus`, `corpus/` | Corpus tool and the fixed list of books with their checksums ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
-| `scripts/` | End-to-end and API validation scripts, corpus load measurement |
+| `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`), cluster files (`cluster/`), gateway image and Garage configuration |
+| `scripts/` | Multi-machine deployment (`node.sh`, `net_check.sh`), end-to-end and API validation scripts, discovery trace, corpus load measurement |
 | `test/load/` | k6 load benchmarks, corpus seeder, resource samplers |
 
 ## Prerequisites
@@ -88,6 +89,22 @@ whose readiness check passes in Consul, whatever their number ([`docs/discovery.
 The Ingestion and Indexing APIs publish on 7001 and 7002 for operators. Each role also serves its
 Swagger UI at `/swagger/<role>/index.html`; the gateway publishes only the search one
 (`http://localhost:7003/swagger/search/index.html`). The Consul UI is at `http://localhost:8500`.
+
+## Running on several machines
+
+One machine runs the support infrastructure (MongoDB, Garage, the Consul server, the gateway); every
+other machine runs a Consul client agent and one worker with the roles its line of the cluster file
+names. Every machine runs the same command with its own name:
+
+```bash
+scripts/net_check.sh deploy/cluster/lab.hosts              # every machine reachable on the cluster ports
+scripts/node.sh up infra deploy/cluster/lab.hosts          # on the infrastructure machine, first
+scripts/node.sh up lab-2 deploy/cluster/lab.hosts          # on each worker machine, with its name
+scripts/node.sh status infra deploy/cluster/lab.hosts      # Consul members and the search routing pool
+```
+
+The cluster file format, the ports to open in the Windows firewall and the full procedure are in
+[`RUNBOOK.md`](RUNBOOK.md).
 
 ## Configuration
 
@@ -232,7 +249,8 @@ annotation and regenerating the specification in the same commit. The consolidat
 inventory with audiences, examples, CORS policy and caller rules is
 [`docs/api_inventory.md`](docs/api_inventory.md).
 
-Further documentation: [`docs/coordination.md`](docs/coordination.md) (coordination model and
+Further documentation: [`RUNBOOK.md`](RUNBOOK.md) (multi-machine deployment),
+[`docs/coordination.md`](docs/coordination.md) (coordination model and
 failure behavior), [`docs/discovery.md`](docs/discovery.md) (discovery, readiness and the gateway),
 [`docs/control.md`](docs/control.md) (Control Module runbook),
 [`docs/mongodb.md`](docs/mongodb.md) (datamart design) and

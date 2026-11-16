@@ -1,0 +1,13 @@
+# Rehearsal of the cluster scripts on ONE computer (DECISIONS.md #20): the infra machine and two
+# workers share this computer's LAN IP, so the workers move their HTTP port (port=) and their
+# Consul gossip port (serf=) out of the way. It proves the scripts, the LAN addressing and the
+# registration path; it never counts as distinct physical hosts (assignment §2.1).
+# Copy it to single-host.hosts, put this computer's LAN IP on every line, and run:
+#   scripts/node.sh up infra deploy/cluster/single-host.hosts
+#   scripts/node.sh up w1 deploy/cluster/single-host.hosts
+#   scripts/node.sh up w2 deploy/cluster/single-host.hosts
+
+# name    lan_ip          kind    roles                        options
+infra     192.168.1.10    infra   -
+w1        192.168.1.10    worker  ingestion,indexing,search    port=7010 serf=8311
+w2        192.168.1.10    worker  search                       port=7020 serf=8321

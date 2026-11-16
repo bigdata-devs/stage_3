@@ -1,0 +1,15 @@
+# Cluster file read by scripts/node.sh and scripts/net_check.sh (DECISIONS.md #20).
+# Copy it to lab.hosts (the default) or laptops.hosts and fill in the real LAN IPs from
+# docs/cluster/inventory.md. The lab.hosts of each lab session is committed with the lab-YYYY-MM-DD
+# tag: it is the record of which machine ran which roles.
+#
+# Cluster-wide settings: the book mirror on the load-generator laptop (DECISIONS.md #8). Without
+# MIRROR_URL the ingestion role downloads from gutenberg.pglaf.org.
+MIRROR_URL=http://192.168.1.50:8080
+
+# name    lan_ip          kind    roles
+infra     192.168.1.10    infra   -
+lab-2     192.168.1.11    worker  ingestion,indexing,search
+lab-3     192.168.1.12    worker  ingestion,indexing,search
+lab-4     192.168.1.13    worker  ingestion,indexing,search
+lab-5     192.168.1.14    worker  ingestion,indexing,search

@@ -524,10 +524,8 @@ que una entrada nueva de este fichero diga lo contrario.
     §1).
   - **DNS de Docker como hasta ahora:** solo funciona dentro de una máquina y no sabe nada de
     readiness.
-- **Pendiente:** número de servidores Consul y en qué máquinas. Con 3 aguanta 1 caída; las pruebas
-  de caos tiran 2 o 3 máquinas, así que los servidores van en máquinas fuera del plan de fallos o
-  son 5. Se decide con el inventario, junto con la separación entre infraestructura de soporte y
-  trabajadores. El despliegue de Consul en varias máquinas está sin probar.
+- **Pendiente (resuelto en #20):** número de servidores Consul y en qué máquinas. Uno, en la
+  máquina de infraestructura, fuera del plan de fallos.
 
 ---
 
@@ -561,6 +559,56 @@ que una entrada nueva de este fichero diga lo contrario.
   - **Poner el ID a mano en cada línea:** se olvida en la siguiente línea que alguien añada.
   - **Trazas distribuidas (OpenTelemetry):** pide un colector y un visor más en el clúster para lo
     que aquí resuelve `grep`.
+
+## #20 — Despliegue en varias máquinas: una máquina de infraestructura y el resto trabajadoras
+
+- **Fecha:** 2026-11-16. **Aprobada por:** Tomás. Resuelve el pendiente de #18. Comandos en
+  `RUNBOOK.md`.
+- **Decisión:**
+  1. **Dos tipos de máquina.** Una sola máquina `infra` lleva la infraestructura de soporte:
+     MongoDB, Garage, el servidor Consul y la pasarela (`deploy/compose.infra.yml`). Todas las
+     demás son `worker`: un agente cliente de Consul y un `cmd/worker` con los oficios que diga su
+     configuración (`deploy/compose.worker.yml`). El portátil generador de carga (espejo de libros,
+     paquete de imágenes, k6) no entra en el clúster.
+  2. **La máquina `infra` queda fuera del plan de fallos.** Las pruebas de caos de la Fase 4
+     tumban máquinas `worker`; el informe dice qué piezas de soporte quedaron fuera y por qué.
+  3. **Un solo servidor Consul**, en la máquina `infra` (`-server -bootstrap-expect 1`), y un
+     agente cliente por máquina trabajadora con `-retry-join` al servidor. Todos se anuncian con la
+     IP de la LAN y publican el puerto de gossip 8301 (tcp y udp); el servidor publica además 8300.
+     La API HTTP (8500) y `/routing` de la pasarela quedan en el loopback de cada máquina.
+  4. **Un fichero de clúster** (`deploy/cluster/*.hosts`): una línea por máquina con nombre, IP de
+     la LAN, tipo y oficios, más ajustes del clúster en líneas `CLAVE=valor` (`MIRROR_URL`). Es
+     también la tabla máquina × oficio: cambiar el oficio de una máquina es editar su línea y
+     volver a arrancarla, sin tocar código (enunciado §2.2). El `lab.hosts` de cada sesión de
+     laboratorio se sube con su etiqueta `lab-AAAA-MM-DD` (#17); los de ensayo personales
+     (`laptops.hosts`, `single-host.hosts`) no se suben.
+  5. **Un solo script por máquina**, igual en Git Bash y en Linux:
+     `scripts/node.sh up|down|status|env|control <máquina> [fichero]`. Lee la línea de su máquina,
+     elige el compose de su tipo y le pasa la IP, los oficios y la IP de `infra`; `up` espera a que
+     todo esté sano. `scripts/net_check.sh` prueba desde cada máquina los puertos TCP de todas las
+     demás (abierto; rechazado = la red llega; sin respuesta = IP, cortafuegos o red que aísla).
+  6. **Un trabajador por máquina, en el puerto 7000**, con los tres oficios por defecto. Las
+     opciones `port=` y `serf=` de una línea solo sirven para ensayar varias "máquinas" en un mismo
+     ordenador (`deploy/cluster/single-host.example.hosts`), que nunca cuenta como hosts físicos
+     distintos.
+- **Por qué:** MongoDB y Garage son todavía instancias únicas (`docs/coordination.md`); si vivieran
+  en una máquina que se apaga, cada prueba de caos tumbaría el sistema entero y no mediría a los
+  trabajadores. Con el único servidor Consul en una máquina que no se apaga basta uno; con 3 o 5 en
+  máquinas trabajadoras, tumbar 2 o 3 deja a Consul sin mayoría y el listín se congela. Un fichero
+  y un script iguales en todas las máquinas evitan configurar cada una a mano cada miércoles (#9).
+  Ensayado en un portátil con la IP de la LAN (infra y dos trabajadores): los tres agentes `alive`,
+  dos libros ingeridos e indexados por el clúster, búsquedas por la pasarela repartidas entre los
+  dos trabajadores, y al parar uno sale del enrutado sin ninguna búsqueda fallida.
+- **Alternativas descartadas:**
+  - **Repartir la infraestructura entre las máquinas trabajadoras:** más realista, pero una caída
+    de esa máquina mezcla el fallo del trabajador con el del estado; replicar el estado es trabajo
+    de los diseños (Fases 2-3).
+  - **3 o 5 servidores Consul:** solo hacen falta si la máquina de infraestructura entra en el plan
+    de fallos.
+  - **Un compose por máquina escrito a mano:** cinco ficheros casi iguales que hay que mantener a la
+    vez.
+- **Pendiente:** ensayarlo en 2-3 portátiles (y antes, comprobar que se ven entre sí) y después en
+  el laboratorio, donde se decide qué máquina es `infra`.
 
 ---
 

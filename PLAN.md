@@ -12,21 +12,21 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1, subtarea 15:** despliegue en varias máquinas. Antes de escribir nada, proponer a Tomás
-el reparto por máquina y cómo se arranca cada una con un solo script que funcione igual en Git
-Bash (portátiles) y en Linux (laboratorio): qué máquina lleva la infraestructura de soporte
-(MongoDB, Garage, servidores Consul, pasarela) y cuáles los trabajadores; un fichero de
-configuración por máquina con su IP de la LAN, su `-node` y sus oficios; el agente Consul de cada
-máquina (puertos 8300, 8301 tcp/udp y 8500 publicados, `-advertise` y `-retry-join`); cuántos
-servidores Consul y dónde (`DECISIONS.md` #18, pendiente); y los puertos que hay que abrir en el
-cortafuegos de Windows. Ensayarlo en 2-3 portátiles (antes, comprobar que se ven entre sí: tarea
-pendiente de la Fase 0) hasta que un libro viaje de ingestion a search por 3 máquinas. Rama
-`feat/multi-host-deploy`. Junto con la subtarea 8 (paquete de imágenes y primera etiqueta
-`lab-AAAA-MM-DD`), es lo que falta para el primer miércoles de laboratorio.
+**Fase 1, subtarea 8:** script del paquete de imágenes (`DECISIONS.md` #11), para llegar al primer
+miércoles con todo listo. Construir en el portátil todas las imágenes que usan
+`deploy/compose.infra.yml` y `deploy/compose.worker.yml` (las nuestras y las de terceros), un
+`docker save` con el commit en el nombre, servirlo por HTTP desde el portátil generador de carga y
+un comando que cada máquina ejecute para descargarlo y hacer `docker load`, igual en Git Bash y en
+Linux. Proponer el diseño a Tomás antes de escribirlo. Rama `feat/image-bundle`.
+
+**En paralelo, sin código (Tomás con 1-2 compañeros):** ensayar el despliegue de la subtarea 15 en
+2-3 portátiles siguiendo `RUNBOOK.md`: abrir los puertos del cortafuegos, `scripts/net_check.sh`,
+`scripts/node.sh up` en cada uno, y un libro que viaje por 3 máquinas. Si eduroam no deja que se
+vean, probar con un router propio. Lo que falle va al Inbox con la salida exacta.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-16.
-**Último commit (asunto):** `docs: describe the coordination model and how each piece fails`
+**Último commit (asunto):** `feat: deploy the cluster on several machines from one cluster file`
 
 ---
 
@@ -134,8 +134,8 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (13 de 15 subtareas hechas; quedan la 8 y la 15, las dos para el primer
-despliegue en el laboratorio).
+Estado: 🔲 en curso (14 de 15 subtareas hechas; queda la 8, y el ensayo en portátiles y en el
+laboratorio que pide el "Hecho cuando").
 
 - [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
       (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
@@ -235,9 +235,15 @@ despliegue en el laboratorio).
       parado 13 s a mitad de una ingesta, la tarea se reintenta y el libro se indexa. Límite
       anotado: una caída de Garage más larga que los reintentos (~30 s de espera) deja la tarea en
       `failed` hasta `control -retry-failed`. Enlazado desde `docs/architecture.md` y el README.
-- [ ] Subtarea 15: despliegue en varias máquinas (un script por máquina, agente Consul en cada una,
-      servidores Consul y pasarela fuera del plan de fallos), ensayado en portátiles. Detalle en
-      "Tarea inmediata".
+- [x] Despliegue en varias máquinas (2026-11-16, `DECISIONS.md` #20): una máquina `infra`
+      (MongoDB, Garage, servidor Consul único, pasarela; fuera del plan de fallos) y el resto
+      `worker` (agente cliente de Consul + `cmd/worker`). `deploy/compose.infra.yml`,
+      `deploy/compose.worker.yml`, ficheros de clúster `deploy/cluster/*.hosts` (una línea por
+      máquina: nombre, IP, tipo, oficios), `scripts/node.sh` y `scripts/net_check.sh`, y
+      `RUNBOOK.md` con los puertos del cortafuegos de Windows. Ensayado en un portátil con la IP de
+      la LAN (infra + dos trabajadores): agentes `alive`, dos libros por el clúster, búsquedas
+      repartidas y un trabajador parado sale del enrutado sin búsquedas fallidas.
+- [ ] Ensayo en 2-3 portátiles con `RUNBOOK.md` (sin código; ver "Tarea inmediata").
 
 **Hecho cuando:** un libro viaja de ingestion a search pasando por al menos 3 máquinas físicas
 distintas, con logs trazables por task ID, y un mismo worker ha ejecutado los tres oficios cambiando
@@ -367,6 +373,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     y enruta a las instancias listas.
 19. IDs de tarea y de petición en el `context` (`internal/logctx`) hasta cada línea de log hecha
     con `slog.*Context`; nunca un logger por los puertos.
+20. Varias máquinas: una `infra` fuera del plan de fallos (MongoDB, Garage, servidor Consul único,
+    pasarela) y el resto `worker`; un fichero de clúster y `scripts/node.sh` iguales en todas.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -374,9 +382,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
-- Servidores Consul: cuántos (3 aguantan 1 caída, 5 aguantan 2) y en qué máquinas, para que las
-  pruebas de caos de 2-3 máquinas no dejen a Consul sin mayoría (`DECISIONS.md` #18). Se decide
-  con el inventario del laboratorio.
+- Qué máquina del laboratorio es `infra` (`DECISIONS.md` #20): se decide con el inventario.
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
   código importado, se añaden como tareas aquí.

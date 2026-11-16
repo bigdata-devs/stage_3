@@ -1,0 +1,61 @@
+# Worker machine of a multi-machine cluster (DECISIONS.md #20): a Consul client agent and one
+# boogle-engine worker running the roles its line of the cluster file names. The worker reaches
+# MongoDB and Garage on the infrastructure machine (deploy/compose.infra.yml) and registers each
+# role in the local agent with this machine's LAN IP and published port, never a container address.
+# Started by scripts/node.sh, never by hand: it sets NODE, NODE_IP, ROLES, WORKER_PORT, SERF_PORT,
+# INFRA_IP, INFRA_SERF_PORT and MIRROR_URL from the cluster file.
+#   scripts/node.sh up lab-2 deploy/cluster/lab.hosts
+
+services:
+  # Client agent: joins the server on the infrastructure machine and runs the readiness checks of
+  # this machine's roles. Only its gossip port (tcp and udp) is published; the worker reaches its
+  # HTTP API inside this compose project.
+  consul:
+    image: hashicorp/consul:2.0.4
+    restart: unless-stopped
+    command: ["agent", "-node", "${NODE:?}", "-advertise", "${NODE_IP:?}",
+              "-serf-lan-port", "${SERF_PORT:-8301}",
+              "-retry-join", "${INFRA_IP:?}:${INFRA_SERF_PORT:-8301}",
+              "-client", "0.0.0.0", "-log-level", "warn"]
+    ports:
+      - "${SERF_PORT:-8301}:${SERF_PORT:-8301}/tcp"
+      - "${SERF_PORT:-8301}:${SERF_PORT:-8301}/udp"
+    volumes:
+      - consul-data:/consul/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8500/v1/status/leader | grep -q :"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
+  worker:
+    build:
+      context: .
+      args:
+        SERVICE: worker
+    image: boogle-engine/worker:latest
+    restart: unless-stopped
+    ports:
+      - "${WORKER_PORT:-7000}:7000"
+    command: ["-roles", "${ROLES:?}", "-node", "${NODE:?}", "-addr", ":7000",
+              "-consul", "http://consul:8500", "-advertise", "${NODE_IP:?}:${WORKER_PORT:-7000}",
+              "-object-store", "http://${INFRA_IP:?}:${GARAGE_PORT:-3900}",
+              "-base-url", "${MIRROR_URL:-https://gutenberg.pglaf.org/cache/epub}"]
+    environment:
+      OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
+      OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+      MONGO_URI: "mongodb://${INFRA_IP:?}:${MONGO_PORT:-27017}"
+      MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
+      CORS_ALLOWED_ORIGIN: "${CORS_ALLOWED_ORIGIN:-*}"
+    depends_on:
+      consul:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7000/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+volumes:
+  consul-data:

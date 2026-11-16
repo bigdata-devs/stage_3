@@ -1,0 +1,115 @@
+# Support infrastructure machine of a multi-machine cluster (DECISIONS.md #20): MongoDB (datamart
+# and task list), Garage (book store), the Consul server and the search gateway. This machine stays
+# outside the fault plan; the worker machines (deploy/compose.worker.yml) are the ones the chaos
+# tests stop. Started by scripts/node.sh, never by hand: it sets NODE, NODE_IP and SERF_PORT from
+# the cluster file (deploy/cluster/*.hosts) and runs compose with the repository as project
+# directory, so the paths below and the repository's .env work as in docker-compose.yml.
+#   scripts/node.sh up infra deploy/cluster/lab.hosts
+
+x-object-store-credentials: &object-store-credentials
+  OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
+  OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+
+services:
+  # The cluster's only Consul server. Every worker machine runs a client agent that joins it with
+  # -retry-join. It advertises the machine's LAN IP; the server RPC port (8300) and the gossip port
+  # (SERF_PORT, tcp and udp) are published on the LAN, the HTTP API and UI only on the loopback.
+  consul:
+    image: hashicorp/consul:2.0.4
+    restart: unless-stopped
+    command: ["agent", "-server", "-bootstrap-expect", "1", "-ui", "-node", "${NODE:?}",
+              "-advertise", "${NODE_IP:?}", "-serf-lan-port", "${SERF_PORT:-8301}",
+              "-client", "0.0.0.0", "-log-level", "warn"]
+    ports:
+      - "8300:8300"
+      - "${SERF_PORT:-8301}:${SERF_PORT:-8301}/tcp"
+      - "${SERF_PORT:-8301}:${SERF_PORT:-8301}/udp"
+      - "127.0.0.1:${CONSUL_PORT:-8500}:8500"
+    volumes:
+      - consul-data:/consul/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8500/v1/status/leader | grep -q :"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+  garage:
+    image: dxflrs/garage:v2.5.0
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    ports:
+      - "${GARAGE_PORT:-3900}:3900"
+    environment:
+      GARAGE_RPC_SECRET: "${GARAGE_RPC_SECRET:-00000000000000000000000000000000000000000000000000000000000b0091}"
+      GARAGE_DEFAULT_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
+      GARAGE_DEFAULT_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+      GARAGE_DEFAULT_BUCKET: "boogle-datalake"
+    volumes:
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - garage-data:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 5s
+
+  # The only public entry: routes searches to the boogle-search instances of every machine that
+  # pass their readiness check (deploy/gateway, DECISIONS.md #18).
+  nginx:
+    build:
+      context: ./deploy/gateway
+    image: boogle-engine/gateway:latest
+    restart: unless-stopped
+    ports:
+      - "${SEARCH_PORT:-7003}:7003"
+      - "127.0.0.1:${GATEWAY_ADMIN_PORT:-8081}:8081"
+    environment:
+      CONSUL_HTTP_ADDR: "consul:8500"
+    depends_on:
+      consul:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 5s
+
+  # On demand: scripts/node.sh control <flags>. INGESTION_URL (only used by -discover) is the first
+  # ingestion worker of the cluster file.
+  control:
+    build:
+      context: .
+      args:
+        SERVICE: control
+    image: boogle-engine/control:latest
+    profiles: ["tools"]
+    environment:
+      MONGO_URI: "mongodb://mongo:27017"
+      MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
+      INGESTION_URL: "${INGESTION_URL:-}"
+      SEARCH_URL: "http://nginx:7003"
+      <<: *object-store-credentials
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  consul-data:
+  garage-data:
+  mongo-data:

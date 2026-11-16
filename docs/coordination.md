@@ -26,7 +26,7 @@ state or its routing, and the workers never coordinate with each other except th
 | `cmd/control` | operator tool | submits ingest tasks and waits for them; never calls a worker to do work | on demand, anywhere |
 | **MongoDB** | support infrastructure | the datamart (inverted index, book metadata, index version pointer) **and** the task list | 1 |
 | **Garage** (S3) | support infrastructure | the book store (datalake): book parts plus a `complete/<id>` marker with their SHA-256 | 1 node, 1 copy |
-| **Consul** | support infrastructure | registry of every worker role, runs their readiness checks | 1 agent in compose; one agent per machine in the lab (servers pending) |
+| **Consul** | support infrastructure | registry of every worker role, runs their readiness checks | 1 agent in compose; on several machines, 1 server on the infrastructure machine and 1 client agent per worker machine (`DECISIONS.md` #20) |
 | **Gateway** (nginx + consul-template) | support infrastructure | the only public entry; routes searches to the ready search instances | 1 |
 
 ## The life of a book
@@ -107,7 +107,7 @@ infrastructure**, each piece is still one instance:
 |---|---|---|---|
 | MongoDB | one instance; losing it stops searches and task claims until it returns | replica set (and, if Design B uses it, sharding) | `PLAN.md` Phases 2-3, `DECISIONS.md` #3 |
 | Garage | one node, one copy; a long outage fails tasks until `-retry-failed` | three nodes with three copies and a stated failure limit | `DECISIONS.md` #14, design deployments |
-| Consul | one development agent | one agent per lab machine, with 3 or 5 servers placed so the chaos tests keep a majority | `DECISIONS.md` #18, machine inventory |
+| Consul | one server, on the infrastructure machine, kept outside the fault plan | nothing for the chaos tests; more servers only if the infrastructure machine itself enters the fault plan | `DECISIONS.md` #20 |
 | Gateway | one | run on a machine outside the fault plan, or a second gateway with a client-side fallback | lab deployment |
 
 Until those land, the chaos tests of Phase 4 stop **worker** machines, and the report states which
