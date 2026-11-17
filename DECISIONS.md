@@ -99,6 +99,8 @@ que una entrada nueva de este fichero diga lo contrario.
   que cada servicio se anuncia se pasa por configuración, nunca se deduce del entorno.
 - **Pendiente:** si Docker está instalado en el Linux del laboratorio y con qué permisos, y si las
   máquinas se ven entre sí por red (se comprueba el primer miércoles, `PLAN.md` Fase 0).
+  Adelanto del 2026-11-17, en otro laboratorio: Docker se usa sin `sudo`, y una máquina llega al
+  portátil por la wifi eduroam.
 
 ## #7 — Corpus: lista fija con checksums y tres montones
 

@@ -268,7 +268,8 @@ The goal is in three levels. Each one is attempted only if the previous one work
    ```
 
    Copy the last line into `docs/cluster/inventory.md`, which explains the rest of the columns.
-4. Reboot one machine and check whether Docker is still installed (`DECISIONS.md` #9).
+4. Leave the reboot check (`DECISIONS.md` #9) for the end of the session: see
+   [Before leaving](#before-leaving).
 
 If no machine has a usable Docker, the session ends here: record the exact errors in the inventory
 and in the `PLAN.md` Inbox.
@@ -330,3 +331,6 @@ and in the `PLAN.md` Inbox.
 Everything on the lab machines is lost at the next reboot (`DECISIONS.md` #9). Copy the logs, the
 results and the inventory to the laptop (USB stick or by hand), commit them from the laptop, and
 commit `deploy/cluster/lab.hosts` with the session's tag.
+
+Only then, reboot one machine into Linux and check whether Docker is still installed
+(`docker info`), and record the answer in the inventory (`DECISIONS.md` #9).

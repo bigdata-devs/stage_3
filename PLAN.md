@@ -15,30 +15,29 @@ se hace.
 **Primer miércoles de laboratorio (2026-11-18): preparar y ejecutar.** Ya no queda código de la
 Fase 1; falta probarla en máquinas de verdad.
 
-1. **Antes del miércoles, Tomás:** preguntar al profesor o al técnico si el Linux del laboratorio
-   tiene Docker y `docker compose`, y si se puede usar sin `sudo`.
-2. **Martes, Tomás con 1-2 compañeros (sin código):** ensayar en 2-3 portátiles todo lo del
-   miércoles con `RUNBOOK.md`:
-   - abrir los puertos del cortafuegos;
-   - `scripts/bundle.sh build main` y `serve`;
-   - `fetch.sh` en los otros portátiles;
-   - `net_check.sh`, `node.sh up` y un libro que viaje por 3 máquinas.
-
-   Si eduroam no deja que se vean, probar con un router propio. Lo que falle va al Inbox con la
-   salida exacta.
-3. **Miércoles:** seguir `RUNBOOK.md`, "First lab session", por niveles:
+1. [x] **Docker y red, comprobado el 2026-11-17** por Tomás en otro laboratorio (no el de los
+   miércoles), arrancando en Linux: `docker info` responde sin `sudo`, y una máquina del
+   laboratorio descargó el manifiesto del paquete del portátil (puerto 8090) con el portátil en
+   la wifi eduroam. El miércoles se repite esa prueba lo primero, porque el laboratorio cambia.
+2. [ ] **Ensayo en portátiles: no se hizo** (no hubo tiempo). Consecuencia: el despliegue en
+   varias máquinas se prueba por primera vez el miércoles; lo que falle va al Inbox con la salida
+   exacta y se arregla para el siguiente miércoles.
+3. **Miércoles (2 horas):** seguir `RUNBOOK.md`, "First lab session", por niveles:
    - nivel 1: inventario en `docs/cluster/inventory.md`, que cierra la comprobación de la Fase 0;
    - nivel 2: el clúster y los libros por 3 máquinas, que cierra el "Hecho cuando" de la Fase 1;
    - nivel 3: la traza de discovery y el tiempo de carga de la base.
 
-   Antes de desplegar: la etiqueta `lab-2026-11-18` y `scripts/bundle.sh build lab-2026-11-18`.
+   Ya preparado el 2026-11-17: la etiqueta `lab-2026-11-18` (sobre `7a715c5`, el código del
+   paquete), `dist/lab-2026-11-18/` construido en el portátil de Tomás, el espejo de libros
+   verificado (1.220 libros) y un borrador sin IPs de `deploy/cluster/lab.hosts` (sin subir).
+   Falta copiar `dist/lab-2026-11-18/` a un USB.
 4. **Después (Integrador):** procesar el Inbox y el inventario, subir `lab.hosts` y los resultados,
    y hacer la revisión de fin de la Fase 1 contra el enunciado (`CLAUDE.md` §5.5) antes de
    cerrarla.
 
 **Integrador en este momento:** Tomás.
-**Última actualización:** 2026-11-16.
-**Último commit (asunto):** `feat: build and fetch the lab bundle of code and images`
+**Última actualización:** 2026-11-17.
+**Último commit (asunto):** `docs: record the lab checks of 2026-11-17 and prepare the first session`
 
 ---
 
@@ -123,7 +122,9 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
       desde un portátil por red (lo necesitan la copia de los libros, #8, y el paquete de
       imágenes, #11), qué puertos están abiertos, y CPU/RAM de cada una. Ya se sabe que las
       máquinas tienen internet por cable de red (visto por Tomás); falta saber si el portátil, por
-      wifi, las ve. Resultado en `docs/cluster/inventory.md`.
+      wifi, las ve. Resultado en `docs/cluster/inventory.md`. Adelantado el 2026-11-17 en otro
+      laboratorio: Docker sin `sudo` sí, y una máquina llega al portátil por eduroam (puerto 8090);
+      falta el resto en el laboratorio de los miércoles.
 - [ ] Probar la conectividad entre portátiles fuera del laboratorio (eduroam suele bloquear el
       tráfico entre dispositivos; alternativa: router propio).
 - [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por
@@ -415,7 +416,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 
 ## Preguntas abiertas / pendientes
 
-- Docker (instalado, permisos) y red de las máquinas del laboratorio en Linux.
+- Red entre las máquinas del laboratorio en Linux (Docker sin `sudo` y portátil alcanzable por
+  eduroam ya vistos el 2026-11-17 en otro laboratorio; confirmar en el de los miércoles).
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - Qué máquina del laboratorio es `infra` (`DECISIONS.md` #20): se decide con el inventario.
