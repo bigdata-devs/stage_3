@@ -120,7 +120,7 @@ scripts/node.sh status infra deploy/cluster/lab.hosts
 From the infra machine, submit books and wait for them:
 
 ```bash
-scripts/node.sh control infra deploy/cluster/lab.hosts -- -ids 11,84
+scripts/node.sh control <infra machine> deploy/cluster/lab.hosts -- -ids 11,84
 ```
 
 Search through the gateway from any machine. `X-Served-By` names the worker that answered:
@@ -309,7 +309,7 @@ and in the `PLAN.md` Inbox.
 7. Ingest the smoke corpus and search through the gateway, from the infra machine:
 
    ```bash
-   scripts/node.sh control infra deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   scripts/node.sh control <infra machine> deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
    ```
 
    These are the 20 books of the smoke set (`corpus/README.md`). Each book crosses physical
@@ -328,9 +328,12 @@ and in the `PLAN.md` Inbox.
 
 ### Before leaving
 
-Everything on the lab machines is lost at the next reboot (`DECISIONS.md` #9). Copy the logs, the
-results and the inventory to the laptop (USB stick or by hand), commit them from the laptop, and
-commit `deploy/cluster/lab.hosts` with the session's tag.
+Plan as if everything on the lab machines were lost at the next reboot (`DECISIONS.md` #9). Copy
+the logs, the results and the inventory to the laptop, commit them from the laptop, and commit
+`deploy/cluster/lab.hosts` with the session's tag. The laptop cannot open connections into the lab
+network, so the machines have to send their files to the laptop, not the other way round: on
+2026-11-18 each machine uploaded them with `curl -T` to a temporary receiver on the laptop
+(`results/lab-2026-11-18-phase1/README.md`). A script for this is pending (`PLAN.md`).
 
 Only then, reboot one machine into Linux and check whether Docker is still installed
 (`docker info`), and record the answer in the inventory (`DECISIONS.md` #9).

@@ -100,7 +100,9 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Pendiente:** si Docker está instalado en el Linux del laboratorio y con qué permisos, y si las
   máquinas se ven entre sí por red (se comprueba el primer miércoles, `PLAN.md` Fase 0).
   Adelanto del 2026-11-17, en otro laboratorio: Docker se usa sin `sudo`, y una máquina llega al
-  portátil por la wifi eduroam.
+  portátil por la wifi eduroam. **Resuelto el 2026-11-18** (`docs/cluster/inventory.md`): las
+  cinco máquinas tienen Fedora 44 con Docker 29.6.2 y compose 5.3.1, se usan sin `sudo` y se ven
+  entre sí. Llegan al portátil por eduroam, pero el portátil no llega a ellas.
 
 ## #7 — Corpus: lista fija con checksums y tres montones
 
@@ -215,6 +217,14 @@ que una entrada nueva de este fichero diga lo contrario.
      de red, o reinicio (nodo vacío). El reinicio sirve además como evidencia de que un trabajador
      nuevo obtiene los datos que necesita sin copiarlos a mano (enunciado §2.3).
 - **Cómo se llevan las imágenes al laboratorio:** decidido en #11.
+- **Observado el 2026-11-18** (`docs/cluster/inventory.md`): `pc-1416`, apagada y encendida,
+  conservó Docker y la carpeta `~/boogle`. Es una sola observación, en una máquina, y no se sabe
+  si el borrado ocurre en otro momento (de noche, al cambiar de sistema, entre grupos). Por eso:
+  - las reglas 1 a 4 siguen igual: se planifica como si cada miércoles empezara vacío, y que no
+    lo esté solo ahorra tiempo (`fetch.sh` no vuelve a descargar lo que ya tiene);
+  - la regla 5 cambia: **un reinicio no garantiza un nodo vacío**. Para la caída "nodo vacío"
+    hay que vaciarlo a propósito (contenedores, volúmenes e imágenes) y registrarlo así;
+  - se vuelve a comprobar en cada sesión y se anota en el inventario.
 
 ## #10 — Herramienta del corpus fuera de los servicios
 
@@ -665,8 +675,10 @@ descarga solo las de su tipo.)*
   - **Servir con `cmd/corpus serve`:** mezclaría la herramienta del corpus con el despliegue;
     nginx ya está en el portátil, porque es la base de la pasarela.
 - **Pendiente:** cómo sacar del laboratorio los resultados y los logs de cada máquina (#9, regla
-  3). Las máquinas no pueden subir a GitHub. Se resuelve antes de la Fase 4; para la primera
-  sesión basta con un USB.
+  3). Las máquinas no pueden subir a GitHub. Se resuelve antes de la Fase 4. El 2026-11-18 se
+  hizo a mano: cada máquina subió sus ficheros con `curl -T` a un receptor HTTP provisional en el
+  portátil. Hacerlo al revés no es posible, porque el portátil no puede abrir conexiones hacia
+  el laboratorio. Falta convertirlo en un script del repo.
 
 ---
 
