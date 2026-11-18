@@ -17,18 +17,26 @@ siguiente, en este orden:
 
 1. **Huecos de la Fase 1 que bloquean la próxima sesión de laboratorio** (Fase 2, primeras
    casillas):
-   - por qué la pasarela no dejó líneas de acceso en `docker logs` en el laboratorio;
-   - el script para sacar los resultados del laboratorio. Las máquinas envían y el portátil
-     recibe, porque al revés no hay conexión.
+   - ~~por qué faltaban líneas de acceso de la pasarela~~ (hecho el 2026-11-18);
+   - el script para sacar los resultados del laboratorio: las máquinas envían y el portátil
+     recibe, porque al revés no hay conexión;
+   - el fichero de resultados esperados de las búsquedas.
 2. **Decisión de grupo antes de medir:** dónde corre el generador de carga, ya que el portátil no
    llega al clúster (ver Preguntas abiertas).
-3. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir `internal/indexpublisher`.
+3. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
+   `internal/indexpublisher`. Debe incluir **dónde vive cada dato**:
+   - los libros (Garage) y el índice;
+   - la lista de tareas (MongoDB);
+   - qué queda en una sola máquina, y si es un cuello de botella o un punto único de fallo.
+
+   El profesor insistió en ello el 2026-11-18. El enunciado lo pide por diseño (§2.3) y lo mide en
+   el uso de recursos de cada nodo (§4.2).
 4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-18.
-**Último commit (asunto):** `docs: record the first lab session and close phase 1`
+**Último commit (asunto):** `fix: write every gateway access line without buffering`
 
 ---
 
@@ -154,9 +162,14 @@ abiertas.
 Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 
 - [ ] Huecos de la revisión de la Fase 1 (antes de la próxima sesión de laboratorio):
-  - [ ] Averiguar por qué la pasarela no dejó líneas de acceso en `docker logs` en el
-        laboratorio, aunque en docker-compose sí unía su `request_id` con el del trabajador.
-        Arreglarlo.
+  - [x] Líneas de acceso de la pasarela (2026-11-18):
+        - en el laboratorio están las 8 búsquedas de las 13:42, pero faltan las 18 de las
+          13:16-13:20, que fueron anteriores a las recargas de las 13:32;
+        - la causa más probable es el log con búfer (`buffer=64k flush=1s`); en el portátil no se
+          reproduce;
+        - ahora el log no tiene búfer (`deploy/gateway/nginx.conf`); probado en docker-compose con
+          una recarga justo después de 5 búsquedas, y las 5 líneas están;
+        - entra en el paquete de la próxima sesión.
   - [ ] Script para sacar los resultados del laboratorio. Un receptor en el portátil y un envío
         desde cada máquina, porque el portátil no puede conectarse a ellas. Guarda también la
         salida del control en un fichero. Sustituye al receptor provisional del 2026-11-18
