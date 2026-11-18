@@ -1,0 +1,8 @@
+time=2026-11-18T13:33:01.755Z level=INFO msg="mongodb indexes ready" node=pc-1416 roles=search index_version=1 building=0
+time=2026-11-18T13:33:01.755Z level=INFO msg="[WORKER] datamart connected" node=pc-1416 roles=search datamart="mongodb database \"boogle\""
+time=2026-11-18T13:33:01.756Z level=INFO msg="[SEARCH] role ready" node=pc-1416 roles=search cors_allowed_origins=*
+time=2026-11-18T13:33:01.756Z level=INFO msg="[DISCOVERY] enabled" node=pc-1416 roles=search registry="consul agent http://consul:8500" advertise=10.22.146.80:7000
+time=2026-11-18T13:33:01.756Z level=INFO msg="[WORKER] listening" node=pc-1416 roles=search address=:7000
+time=2026-11-18T13:33:01.773Z level=INFO msg="[DISCOVERY] registered" node=pc-1416 roles=search service=boogle-search service_id=boogle-search-pc-1416 address=10.22.146.80:7000 check=/health/ready/search
+time=2026-11-18T13:42:59.228Z level=INFO msg="[HTTP] request" node=pc-1416 roles=search request_id=c86c823897ed695d6cfbe85c9a17104c method=GET path=/search status=200 duration_ms=1
+time=2026-11-18T13:42:59.252Z level=INFO msg="[HTTP] request" node=pc-1416 roles=search request_id=eed3215754e2799b0a0e159c2d9b155f method=GET path=/search status=200 duration_ms=1

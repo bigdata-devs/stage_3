@@ -1,0 +1,25 @@
+==> Starting Consul agent...
+               Version: '2.0.4'
+            Build Date: '2026-09-09 17:52:35 +0000 UTC'
+               Node ID: '07406f26-209e-3eb6-696d-7a26de4d4caf'
+             Node name: 'pc-1416'
+            Datacenter: 'dc1' (Segment: '')
+                Server: false (Bootstrap: false)
+           Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: -1, DNS: 8600)
+          Cluster Addr: 10.22.146.80 (LAN: 8301, WAN: 8302)
+     Gossip Encryption: false
+      Auto-Encrypt-TLS: false
+           ACL Enabled: false
+    ACL Default Policy: allow
+             HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+              gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+      Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+
+==> Log data will now stream in as it occurs:
+
+2026-11-18T13:10:53.310Z [WARN]  agent.router.manager: No servers available
+2026-11-18T13:10:53.310Z [ERROR] agent.anti_entropy: failed to sync remote state: error="No known Consul servers"
+2026-11-18T13:10:55.979Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-ingestion-pc-1416 from=172.18.0.3:60200 error="unknown service ID: boogle-ingestion-pc-1416"
+2026-11-18T13:10:55.993Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-indexing-pc-1416 from=172.18.0.3:60200 error="unknown service ID: boogle-indexing-pc-1416"
+2026-11-18T13:10:56.006Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-search-pc-1416 from=172.18.0.3:60200 error="unknown service ID: boogle-search-pc-1416"
+2026-11-18T13:33:01.757Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-search-pc-1416 from=172.18.0.3:48678 error="unknown service ID: boogle-search-pc-1416"

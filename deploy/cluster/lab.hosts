@@ -1,0 +1,13 @@
+# Cluster file of the lab session of 2026-11-18 (tag lab-2026-11-18; DECISIONS.md #20).
+# Machine names are the lab hostnames (docs/cluster/inventory.md). The infra machine is the one
+# with different hardware, so the four workers are identical.
+MIRROR_URL=http://10.195.15.75:8080
+
+# name     lan_ip          kind    roles
+pc-1427    10.22.146.91    infra   -
+pc-1424    10.22.146.88    worker  ingestion,indexing,search
+pc-1423    10.22.146.87    worker  ingestion,indexing,search
+pc-1415    10.22.146.79    worker  ingestion,indexing,search
+# pc-1416 ran ingestion,indexing,search for the smoke set; changed to search only afterwards
+# (RUNBOOK "First lab session", level 2 step 8: interchangeable workers).
+pc-1416    10.22.146.80    worker  search

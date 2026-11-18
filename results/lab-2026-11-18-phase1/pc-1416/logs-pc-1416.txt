@@ -1,0 +1,52 @@
+time=2026-11-18T13:10:55.975Z level=INFO msg="mongodb indexes ready" node=pc-1416 roles=ingestion,indexing,search index_version=1 building=0
+time=2026-11-18T13:10:55.975Z level=INFO msg="[WORKER] datamart connected" node=pc-1416 roles=ingestion,indexing,search datamart="mongodb database \"boogle\""
+time=2026-11-18T13:10:55.976Z level=INFO msg="[INGESTION] role ready" node=pc-1416 roles=ingestion,indexing,search datalake="http://10.22.146.91:3900 s3://boogle-datalake" download_workers=8 ingest_timeout=2m0s source=http://10.195.15.75:8080
+time=2026-11-18T13:10:55.977Z level=INFO msg="[INDEXING] role ready" node=pc-1416 roles=ingestion,indexing,search datalake="http://10.22.146.91:3900 s3://boogle-datalake" rebuild_timeout=10m0s max_concurrent_updates=8
+time=2026-11-18T13:10:55.977Z level=INFO msg="[SEARCH] role ready" node=pc-1416 roles=ingestion,indexing,search cors_allowed_origins=*
+time=2026-11-18T13:10:55.977Z level=INFO msg="[DISCOVERY] enabled" node=pc-1416 roles=ingestion,indexing,search registry="consul agent http://consul:8500" advertise=10.22.146.80:7000
+time=2026-11-18T13:10:55.978Z level=INFO msg="[WORKER] listening" node=pc-1416 roles=ingestion,indexing,search address=:7000
+time=2026-11-18T13:10:55.993Z level=INFO msg="[DISCOVERY] registered" node=pc-1416 roles=ingestion,indexing,search service=boogle-ingestion service_id=boogle-ingestion-pc-1416 address=10.22.146.80:7000 check=/health/ready/ingestion
+time=2026-11-18T13:10:56.006Z level=INFO msg="[DISCOVERY] registered" node=pc-1416 roles=ingestion,indexing,search service=boogle-indexing service_id=boogle-indexing-pc-1416 address=10.22.146.80:7000 check=/health/ready/indexing
+time=2026-11-18T13:10:56.019Z level=INFO msg="[DISCOVERY] registered" node=pc-1416 roles=ingestion,indexing,search service=boogle-search service_id=boogle-search-pc-1416 address=10.22.146.80:7000 check=/health/ready/search
+time=2026-11-18T13:15:09.655Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1080 book_id=1080 token=1 attempt=1
+time=2026-11-18T13:15:09.655Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1260 book_id=1260 token=1 attempt=1
+time=2026-11-18T13:15:09.655Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1355 book_id=1355 token=1 attempt=1
+time=2026-11-18T13:15:09.656Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1661 book_id=1661 token=1 attempt=1
+time=2026-11-18T13:15:09.656Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:2701 book_id=2701 token=1 attempt=1
+time=2026-11-18T13:15:09.786Z level=INFO msg="[INGESTION] book stored" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1080 token=1 attempt=1 book_id=1080 path=s3://boogle-datalake/books/1080/
+time=2026-11-18T13:15:09.787Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1080 book_id=1080 token=1 attempt=1 duration=132ms
+time=2026-11-18T13:15:09.938Z level=INFO msg="[INGESTION] book stored" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:2701 token=1 attempt=1 book_id=2701 path=s3://boogle-datalake/books/2701/
+time=2026-11-18T13:15:09.940Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:2701 book_id=2701 token=1 attempt=1 duration=283ms
+time=2026-11-18T13:15:10.033Z level=INFO msg="[INGESTION] book stored" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1260 token=1 attempt=1 book_id=1260 path=s3://boogle-datalake/books/1260/
+time=2026-11-18T13:15:10.034Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1260 book_id=1260 token=1 attempt=1 duration=379ms
+time=2026-11-18T13:15:10.156Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:1080 book_id=1080 token=1 attempt=1
+time=2026-11-18T13:15:10.156Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:1952 book_id=1952 token=1 attempt=1
+time=2026-11-18T13:15:10.156Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:2701 book_id=2701 token=1 attempt=1
+time=2026-11-18T13:15:10.156Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:1342 book_id=1342 token=1 attempt=1
+time=2026-11-18T13:15:10.156Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:84 book_id=84 token=1 attempt=1
+time=2026-11-18T13:15:10.156Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:46 book_id=46 token=1 attempt=1
+time=2026-11-18T13:15:10.212Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:1080 book_id=1080 token=1 attempt=1 duration=55ms
+time=2026-11-18T13:15:10.212Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:844 book_id=844 token=1 attempt=1
+time=2026-11-18T13:15:10.239Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:1952 book_id=1952 token=1 attempt=1 duration=83ms
+time=2026-11-18T13:15:10.240Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:26 book_id=26 token=1 attempt=1
+time=2026-11-18T13:15:10.256Z level=INFO msg="[INGESTION] book stored" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1355 token=1 attempt=1 book_id=1355 path=s3://boogle-datalake/books/1355/
+time=2026-11-18T13:15:10.258Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1355 book_id=1355 token=1 attempt=1 duration=602ms
+time=2026-11-18T13:15:10.279Z level=INFO msg="[INGESTION] book stored" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1661 token=1 attempt=1 book_id=1661 path=s3://boogle-datalake/books/1661/
+time=2026-11-18T13:15:10.282Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=ingest:1661 book_id=1661 token=1 attempt=1 duration=625ms
+time=2026-11-18T13:15:10.407Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:844 book_id=844 token=1 attempt=1 duration=194ms
+time=2026-11-18T13:15:10.408Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:1355 book_id=1355 token=1 attempt=1
+time=2026-11-18T13:15:10.516Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:46 book_id=46 token=1 attempt=1 duration=357ms
+time=2026-11-18T13:15:10.516Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:1661 book_id=1661 token=1 attempt=1
+time=2026-11-18T13:15:10.658Z level=INFO msg="[TASKS] task claimed" node=pc-1416 roles=ingestion,indexing,search task_id=index:17489 book_id=17489 token=1 attempt=1
+time=2026-11-18T13:15:10.706Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:84 book_id=84 token=1 attempt=1 duration=549ms
+time=2026-11-18T13:15:10.744Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:1342 book_id=1342 token=1 attempt=1 duration=588ms
+time=2026-11-18T13:15:10.755Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:1355 book_id=1355 token=1 attempt=1 duration=346ms
+time=2026-11-18T13:15:10.863Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:26 book_id=26 token=1 attempt=1 duration=622ms
+time=2026-11-18T13:15:10.956Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:1661 book_id=1661 token=1 attempt=1 duration=439ms
+time=2026-11-18T13:15:11.096Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:17489 book_id=17489 token=1 attempt=1 duration=437ms
+time=2026-11-18T13:15:11.110Z level=INFO msg="[TASKS] task done" node=pc-1416 roles=ingestion,indexing,search task_id=index:2701 book_id=2701 token=1 attempt=1 duration=953ms
+time=2026-11-18T13:16:09.890Z level=INFO msg="[HTTP] request" node=pc-1416 roles=ingestion,indexing,search request_id=2700bac1e040a4a2638323ddfe744cd0 method=GET path=/search status=200 duration_ms=2
+time=2026-11-18T13:16:45.079Z level=INFO msg="[HTTP] request" node=pc-1416 roles=ingestion,indexing,search request_id=b3fa14e2790e9e0951f366cfb4c962c9 method=GET path=/search status=200 duration_ms=1
+time=2026-11-18T13:17:05.000Z level=INFO msg="[HTTP] request" node=pc-1416 roles=ingestion,indexing,search request_id=31d024688e43cdc383b81889c1d97f09 method=GET path=/search status=200 duration_ms=1
+time=2026-11-18T13:17:06.488Z level=INFO msg="[HTTP] request" node=pc-1416 roles=ingestion,indexing,search request_id=5ac85665118304f69a5a75028effa569 method=GET path=/search status=200 duration_ms=1
+time=2026-11-18T13:20:35.715Z level=INFO msg="[HTTP] request" node=pc-1416 roles=ingestion,indexing,search request_id=f9c3134a1d00abb25a53158679097682 method=GET path=/search status=200 duration_ms=1

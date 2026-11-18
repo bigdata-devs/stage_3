@@ -12,41 +12,32 @@ se hace.
 
 ## Tarea inmediata
 
-**Primer miércoles de laboratorio (2026-11-18): preparar y ejecutar.** Ya no queda código de la
-Fase 1; falta probarla en máquinas de verdad.
+**Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). Lo
+siguiente, en este orden:
 
-1. [x] **Docker y red, comprobado el 2026-11-17** por Tomás en otro laboratorio (no el de los
-   miércoles), arrancando en Linux: `docker info` responde sin `sudo`, y una máquina del
-   laboratorio descargó el manifiesto del paquete del portátil (puerto 8090) con el portátil en
-   la wifi eduroam. El miércoles se repite esa prueba lo primero, porque el laboratorio cambia.
-2. [ ] **Ensayo en portátiles: no se hizo** (no hubo tiempo). Consecuencia: el despliegue en
-   varias máquinas se prueba por primera vez el miércoles; lo que falle va al Inbox con la salida
-   exacta y se arregla para el siguiente miércoles.
-3. **Miércoles (2 horas):** seguir `RUNBOOK.md`, "First lab session", por niveles:
-   - nivel 1: inventario en `docs/cluster/inventory.md`, que cierra la comprobación de la Fase 0;
-   - nivel 2: el clúster y los libros por 3 máquinas, que cierra el "Hecho cuando" de la Fase 1;
-   - nivel 3: la traza de discovery y el tiempo de carga de la base.
-
-   Ya preparado el 2026-11-17: la etiqueta `lab-2026-11-18` (sobre `7a715c5`, el código del
-   paquete), `dist/lab-2026-11-18/` construido en el portátil de Tomás, el espejo de libros
-   verificado (1.220 libros) y un borrador sin IPs de `deploy/cluster/lab.hosts` (sin subir).
-   Falta copiar `dist/lab-2026-11-18/` a un USB.
-4. **Después (Integrador):** procesar el Inbox y el inventario, subir `lab.hosts` y los resultados,
-   y hacer la revisión de fin de la Fase 1 contra el enunciado (`CLAUDE.md` §5.5) antes de
-   cerrarla.
+1. **Huecos de la Fase 1 que bloquean la próxima sesión de laboratorio** (Fase 2, primeras
+   casillas):
+   - por qué la pasarela no dejó líneas de acceso en `docker logs` en el laboratorio;
+   - el script para sacar los resultados del laboratorio. Las máquinas envían y el portátil
+     recibe, porque al revés no hay conexión.
+2. **Decisión de grupo antes de medir:** dónde corre el generador de carga, ya que el portátil no
+   llega al clúster (ver Preguntas abiertas).
+3. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir `internal/indexpublisher`.
+4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+   la Fase 3.
 
 **Integrador en este momento:** Tomás.
-**Última actualización:** 2026-11-17.
-**Último commit (asunto):** `docs: record the lab checks of 2026-11-17 and prepare the first session`
+**Última actualización:** 2026-11-18.
+**Último commit (asunto):** `docs: record the first lab session and close phase 1`
 
 ---
 
 ## Resumen de una línea
 
-Fase 0 (decidir y preparar) en curso. Fase 1 en curso: la base del Stage 2 ya está importada y
-adaptada a las rutas del Stage 3, y el corpus está cerrado (herramienta, selección, archivo y
-tamaños). Hechos el índice nuevo, el worker único con oficios por configuración, el almacén
-compartido de libros (Garage) y la lista de tareas compartida en MongoDB.
+Fase 0 (decidir y preparar) en curso: faltan la matriz de requisitos de Auditoría y la decisión
+del Diseño B. **Fase 1 cerrada el 2026-11-18:** la base común funciona en 5 ordenadores del
+laboratorio (1 infra y 4 trabajadores), con 32 libros que pasan de unas máquinas a otras y un
+trabajador que cambia de oficio solo con configuración. Siguiente: Fase 2 (Diseño A).
 
 ---
 
@@ -117,14 +108,18 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
       tests que necesitan MongoDB se saltaron porque no había servidor.
 - [x] Roles por sorteo: Laboratorio Alejandro y Carlos, Auditoría Aythami (`DECISIONS.md` #1).
 - [x] Sistema operativo del laboratorio: se arranca en Linux (`DECISIONS.md` #6).
-- [ ] **Primer miércoles de laboratorio** (Alejandro y Carlos), arrancando en Linux: si Docker está
+- [x] **Primer miércoles de laboratorio** (2026-11-18), arrancando en Linux: si Docker está
       instalado y se puede usar sin pedir permisos especiales, si las máquinas se ven entre sí y
       desde un portátil por red (lo necesitan la copia de los libros, #8, y el paquete de
       imágenes, #11), qué puertos están abiertos, y CPU/RAM de cada una. Ya se sabe que las
       máquinas tienen internet por cable de red (visto por Tomás); falta saber si el portátil, por
       wifi, las ve. Resultado en `docs/cluster/inventory.md`. Adelantado el 2026-11-17 en otro
-      laboratorio: Docker sin `sudo` sí, y una máquina llega al portátil por eduroam (puerto 8090);
-      falta el resto en el laboratorio de los miércoles.
+      laboratorio: Docker sin `sudo` sí, y una máquina llega al portátil por eduroam (puerto 8090).
+      **Hecho el 2026-11-18:**
+      - las 5 máquinas tienen Fedora 44 y Docker sin `sudo`;
+      - se ven entre sí y llegan al portátil por eduroam, pero el portátil no llega a ellas;
+      - una máquina conservó el disco al reiniciar (`DECISIONS.md` #9);
+      - todo está apuntado en `docs/cluster/inventory.md`.
 - [ ] Probar la conectividad entre portátiles fuera del laboratorio (eduroam suele bloquear el
       tráfico entre dispositivos; alternativa: router propio).
 - [ ] Auditoría crea `docs/requirements_matrix.md` a partir de `CLAUDE.md` §3.2 (una fila por
@@ -150,131 +145,25 @@ repartidos (hecho), corpus decidido (hecho, tamaños congelados en la Fase 1), m
 comprobadas, `docs/requirements_matrix.md` creado, y Diseño B decidido y registrado.
 
 ### Fase 1 — Base común (necesaria para los dos diseños)
-Estado: 🔲 en curso (15 de 15 subtareas de código hechas; faltan el ensayo en portátiles, la
-sesión de laboratorio que pide el "Hecho cuando" y la revisión de fin de fase).
-
-- [x] Adaptar al Stage 3 los ficheros importados que apuntan a rutas del Stage 2 no importadas
-      (2026-11-14). README con título Stage 3, aviso "work in progress" y enlaces a
-      `docs/assignment/`, `PLAN.md`, `DECISIONS.md` y `CLAUDE.md`; quitadas las referencias a
-      `docs/evidence/`, `docs/figures/`, `generate_charts.py` y `replicas_and_threads.md`. Los
-      scripts de `test/load/` escriben **por defecto** en `test/load/results/` (borrador local,
-      ignorado por git). Las ejecuciones oficiales les pasarán `results/<run_id>/` explícitamente:
-      eso lo hará el arnés de benchmarks (Fase 4). Se mantienen en `.gitignore` los restos de LaTeX
-      de `docs/report/`, porque el informe del Stage 3 irá ahí. Ningún `.go` cambió.
-- [x] Herramienta del corpus (`DECISIONS.md` #7, #8 y #10), hecha el 2026-11-14.
-      `go run ./cmd/corpus select|fetch|verify|serve`; procedimiento en `corpus/README.md`.
-      Probada con el montón humo: 20 libros descargados, verificados y servidos con el mismo
-      SHA-256.
-- [x] Selección completa del corpus, hecha el 2026-11-14 en el portátil de Tomás (unas 2,5 h en
-      total con el relanzamiento). 1.220 libros, 485.359.717 bytes: humo 20 (10,2 MB), base 1.000
-      (398,7 MB), actualización 200 (76,4 MB). Se saltaron 7 candidatos que daban 404 en el mirror
-      (1049, 1062, 1185, 1202, 10836, 15791, 33132); ninguno por falta de marcadores. `corpus verify`: la copia coincide byte a byte con el manifiesto.
-      `corpus/manifest.csv` y `corpus/selection.json` están en git; los libros no.
-- [x] Archivo canónico `boogle-corpus-mirror.tar.gz` (180 MB, comprobado desempaquetándolo y con
-      `corpus verify`) subido el 2026-11-14 a la carpeta `Boogle` del Drive de Tomás. Tamaño y
-      SHA-256 en `corpus/README.md`. Carpeta compartida con Javier, Alejandro y Carlos.
-- [x] Carga de la base medida y tamaños congelados (2026-11-14, `DECISIONS.md` #7): 1.000 libros
-      en 5 min 52 s, 0 fallos, índice de 200 MB, en el portátil de Tomás. Nuevos
-      `scripts/measure_corpus_load.sh` y `deploy/compose.local-mirror.yml` (Ingestion descarga de
-      la copia local). Repetir la medida el primer día que se cargue la base en el laboratorio.
-- [x] Decidido cómo llegan las imágenes de Docker al laboratorio vacío (2026-11-14,
-      `DECISIONS.md` #11): un paquete `docker save` con todas las imágenes, nuestras y de
-      terceros, servido por HTTP desde el portátil generador de carga. Descartado GHCR porque el
-      repo es privado y habría que hacer `docker login` en cada nodo cada miércoles.
-- [x] Paquete del laboratorio (2026-11-16, `DECISIONS.md` #21, amplía #11):
-      `scripts/bundle.sh` (build, hosts, serve, stop) crea `dist/<ref>/` con el repo de ese ref,
-      un fichero por imagen y un manifiesto con SHA-256. `fetch.sh` lo descarga por HTTP o desde
-      un USB y carga solo las imágenes del tipo de máquina. `scripts/lab_inventory.sh` imprime la
-      fila del inventario sin necesitar Docker. Plantilla `docs/cluster/inventory.md` y sección
-      "First lab session" en `RUNBOOK.md`. Probado desde `main` y desde un contenedor Linux. La
-      primera etiqueta `lab-2026-11-18` se crea el día del despliegue (#17).
-- [x] Formato del índice cambiado (2026-11-14, `DECISIONS.md` #12, herencia H6 y H7): un documento
-      por pareja (palabra, libro) en `postings_v<n>`, versiones en colecciones propias y un
-      puntero en `index_versions`; durante una reconstrucción se escribe en las dos versiones.
-      Solo cambió el adaptador `internal/mongodb`, salvo que el núcleo de indexing ahora lista el
-      datalake en la primera llamada a `NextBook`. 108 tests contra MongoDB 7, ninguno saltado.
-      Prueba manual con el montón humo: búsqueda, AND de varias palabras y una reconstrucción que
-      publica la versión 2 y conserva la 1. Carga de la base: de 5 min 52 s a 1 min 25 s (índice
-      de 200 a 351 MB). `docs/mongodb.md`, `docs/architecture.md` y `docs/api_inventory.md`
-      actualizados; la API pública no cambia.
-- [x] Un mismo worker capaz de los tres oficios (2026-11-14, `DECISIONS.md` #13): `cmd/worker`
-      con `-roles ingestion,indexing,search` y `-node` en cada línea de log; se borraron
-      `cmd/ingestion`, `cmd/indexing` y `cmd/search`. Una sola imagen, `boogle-engine/worker`; el
-      docker-compose mantiene los tres servicios en 7001–7003 con distinto `-roles`. Swagger pasa
-      a `/swagger/<oficio>/`. Tests con MongoDB real y pila de docker-compose probada de punta a
-      punta. README, `docs/` y scripts actualizados. Falta, en las fases siguientes, la evidencia
-      de un mismo trabajador ejecutando los tres oficios en el laboratorio (matriz nodo×tarea).
-- [x] Almacén compartido (2026-11-14, `DECISIONS.md` #14): MinIO ya no se mantiene, así que se
-      usa Garage (`dxflrs/garage:v2.5.0`, S3). Adaptador `internal/objectstore` con etiqueta
-      `complete/<id>` (SHA-256 de cada parte) escrita la última; los puertos del datalake reciben
-      `ctx` y `StoredBook` guarda una ubicación genérica. El worker lo usa con `-object-store`; sin
-      él, sigue la carpeta local. docker-compose: servicio `garage` de un nodo, sin volumen
-      `datalake`. Tests contra Garage real y montón humo cargado de punta a punta. Falta, al
-      montar cada diseño, Garage en varios nodos con 3 copias y su límite de fallos.
-- [x] Lista de tareas compartida (2026-11-14, `DECISIONS.md` #16, herencia H8, H9 y H10):
-      colección `tasks` en MongoDB con lease de 30 s, fencing token y hora del servidor. Núcleo
-      `internal/tasks` (bucles que reclaman, renuevan, encadenan `index` tras `ingest` y reintentan
-      con espera creciente) y adaptador `mongodb.TaskQueue`. Los oficios de ingesta e indexación
-      tiran de la lista (flags `-task-attempts` y `-task-backoff`) y todos los oficios se conectan
-      a MongoDB. El Control Module solo apunta y vigila (`-wait-timeout`); se borraron su
-      orquestador, `internal/localstate` y el cliente de la API de indexación, y el "replay" del
-      núcleo de indexación. Un libro que no coincide con su etiqueta es fallo permanente. Tests con
-      MongoDB y Garage reales (0 saltados); `scripts/e2e_control.sh` (con `BASE_URL` para la copia
-      local) y `scripts/e2e_compose.sh` pasan, este último apuntando un libro con la ingesta
-      parada; montón humo cargado por docker-compose en 2 s. Docs y Swagger actualizados. En
-      docker-compose el dueño de cada tarea es el nombre del contenedor: en el laboratorio, pasar
-      `-node` con el nombre de la máquina.
-- [x] Descubrimiento y readiness (2026-11-15, `DECISIONS.md` #18, herencia H11): cada oficio se
-      apunta en Consul con `-consul` y `-advertise` (IP de la máquina y puerto publicado en el
-      laboratorio) y Consul llama a `/health/ready/<oficio>` cada 2 s; search está listo si lee la
-      versión publicada del índice. Paquetes `internal/health`, `internal/discovery` e
-      `internal/consul`. Pasarela `boogle-engine/gateway` (nginx + consul-template, en
-      `deploy/gateway`, sustituye a `deploy/nginx`): solo publica la API de búsqueda, sin
-      traducción de rutas; 503 si no hay instancia lista. `X-Request-ID` y `X-Served-By` en cada
-      respuesta y línea `[HTTP] request` en el trabajador. `scripts/trace_discovery.sh` traza
-      entrada, caída (`docker kill`) y vuelta. En docker-compose: las tres fases sin ninguna
-      búsqueda fallida, unos 2-3 s de propagación cada una; con MongoDB parado las instancias de
-      search salen solas y vuelven; un `docker stop` se borra antes de cerrar. Tests unitarios y
-      con MongoDB real (0 saltados) y `scripts/e2e_compose.sh` pasan. Nuevo `docs/discovery.md`.
-      Falta en el laboratorio: Consul en varias máquinas (sin probar) y decidir cuántos servidores
-      y dónde (ver Preguntas abiertas). Las trazas oficiales, una por diseño, van en las Fases 2 y
-      3.
-- [x] ID de nodo y de tarea en todos los logs relevantes (2026-11-15, `DECISIONS.md` #19): paquete
-      `internal/logctx`; el runner cuelga `task_id`, `book_id`, `token` y `attempt` del `context`
-      y el middleware HTTP `request_id`; los logs de núcleos, adaptadores y manejadores usan
-      `slog.*Context`. La descarga compartida de ingestion conserva los IDs de quien la empezó
-      (`context.WithoutCancel`). Regla para los siguientes cambios en `CLAUDE.md` §3.2. Probado
-      en docker-compose con un libro real: `grep "book_id=11 "` sigue `ingest:11` y `index:11`
-      en nodos distintos, y el `request_id` de la búsqueda une la línea de la pasarela con la de
-      la instancia. Tests (0 saltados con MongoDB y Garage) y los dos e2e pasan.
-- [x] Modelo de coordinación documentado (2026-11-16): nuevo `docs/coordination.md` con la tabla
-      de infraestructura de soporte frente a trabajadores, la vida de un libro y qué pasa cuando
-      falla cada pieza (trabajador, MongoDB, Garage, Consul, pasarela, Control), con su evidencia.
-      Comprobado en docker-compose: Consul parado 23 s sin ninguna búsqueda fallida (la pasarela
-      conserva la última lista); Consul vacío, los trabajadores se reapuntan en ~11 s; Garage
-      parado 13 s a mitad de una ingesta, la tarea se reintenta y el libro se indexa. Límite
-      anotado: una caída de Garage más larga que los reintentos (~30 s de espera) deja la tarea en
-      `failed` hasta `control -retry-failed`. Enlazado desde `docs/architecture.md` y el README.
-- [x] Despliegue en varias máquinas (2026-11-16, `DECISIONS.md` #20): una máquina `infra`
-      (MongoDB, Garage, servidor Consul único, pasarela; fuera del plan de fallos) y el resto
-      `worker` (agente cliente de Consul + `cmd/worker`). `deploy/compose.infra.yml`,
-      `deploy/compose.worker.yml`, ficheros de clúster `deploy/cluster/*.hosts` (una línea por
-      máquina: nombre, IP, tipo, oficios), `scripts/node.sh` y `scripts/net_check.sh`, y
-      `RUNBOOK.md` con los puertos del cortafuegos de Windows. Ensayado en un portátil con la IP de
-      la LAN (infra + dos trabajadores): agentes `alive`, dos libros por el clúster, búsquedas
-      repartidas y un trabajador parado sale del enrutado sin búsquedas fallidas.
-- [ ] Ensayo en 2-3 portátiles con `RUNBOOK.md` (sin código; ver "Tarea inmediata").
-- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
-      y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
-      tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
-
-**Hecho cuando:** un libro viaja de ingestion a search pasando por al menos 3 máquinas físicas
-distintas, con logs trazables por task ID, y un mismo worker ha ejecutado los tres oficios cambiando
-solo su configuración.
+Estado: ✅ hecha (2026-11-18). Detalle de las 17 casillas y de la revisión de fin de fase en
+`docs/plan_archive.md`. Evidencia del "Hecho cuando": `results/lab-2026-11-18-phase1/`. Los huecos
+de la revisión están como tareas en la Fase 2 (las primeras casillas), en la Fase 4 y en Preguntas
+abiertas.
 
 ### Fase 2 — Diseño A: copias locales completas
-Estado: 🔲 pendiente (bloqueada por Fase 1).
+Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 
+- [ ] Huecos de la revisión de la Fase 1 (antes de la próxima sesión de laboratorio):
+  - [ ] Averiguar por qué la pasarela no dejó líneas de acceso en `docker logs` en el
+        laboratorio, aunque en docker-compose sí unía su `request_id` con el del trabajador.
+        Arreglarlo.
+  - [ ] Script para sacar los resultados del laboratorio. Un receptor en el portátil y un envío
+        desde cada máquina, porque el portátil no puede conectarse a ellas. Guarda también la
+        salida del control en un fichero. Sustituye al receptor provisional del 2026-11-18
+        (`DECISIONS.md` #21, Pendiente).
+  - [ ] Fichero de resultados esperados para un conjunto fijo de consultas sobre el montón humo,
+        y una comprobación que lo compare con lo que devuelve la pasarela. Se adelanta aquí desde
+        la Fase 4: ya hace falta para demostrar el §2.1 en el Diseño A.
 - [ ] `internal/indexpublisher`: construcción y publicación de versiones completas del índice.
 - [ ] Cada réplica de Search sirve desde su copia local, resolviendo la versión vigente; su
       readiness depende de tener la versión publicada.
@@ -416,13 +305,19 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 
 ## Preguntas abiertas / pendientes
 
-- Red entre las máquinas del laboratorio en Linux (Docker sin `sudo` y portátil alcanzable por
-  eduroam ya vistos el 2026-11-17 en otro laboratorio; confirmar en el de los miércoles).
+- **Dónde corre el generador de carga** (k6) y los scripts de caos. El portátil no puede abrir
+  conexiones hacia el laboratorio (2026-11-18), así que no llega a la pasarela. Opciones:
+  - una sexta máquina del laboratorio, que no comparta ordenador con los servicios;
+  - conectar el portátil por cable a la red del laboratorio, si existe esa opción;
+  - un router propio.
+
+  Decidir antes de la Fase 4 y apuntarlo en `DECISIONS.md`.
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
-- Qué máquina del laboratorio es `infra` (`DECISIONS.md` #20): se decide con el inventario.
+- ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las
+  cuatro trabajadoras sean iguales (`docs/cluster/inventory.md`).
 - Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub
-  (`DECISIONS.md` #9 y #21). Para el primer miércoles basta un USB; resolverlo antes de la Fase 4.
+  (`DECISIONS.md` #9 y #21): las máquinas envían y el portátil recibe; falta el script (Fase 2).
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
   código importado, se añaden como tareas aquí.
@@ -440,4 +335,9 @@ los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un 
 *(Cuando una fase se cierre, resumir aquí en 1–2 líneas y recortar su detalle de "Fases", para que
 el fichero no crezca sin límite; ver `CLAUDE.md` §5.6.)*
 
-- (todavía ninguna fase cerrada)
+- **Fase 1 (2026-11-13 → 2026-11-18):**
+  - qué se hizo: worker único con oficios por configuración, lista de tareas con lease en MongoDB,
+    libros en Garage, Consul y una pasarela por readiness, e IDs de tarea y nodo en los logs;
+  - cómo se comprobó: desplegada en 5 ordenadores del laboratorio con `node.sh` y el paquete
+    (`lab-2026-11-18`);
+  - detalle: `docs/plan_archive.md`.

@@ -1,0 +1,74 @@
+2026-11-18T13:09:23.660Z [INFO] consul-template v0.43.1 (8e6aee4)
+2026-11-18T13:09:23.660Z [INFO] (runner) creating new runner (dry: false, once: false)
+2026-11-18T13:09:23.660Z [INFO] (runner) creating watcher
+2026-11-18T13:09:23.660Z [INFO] (runner) starting
+2026-11-18T13:09:23.663Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:09:23.663Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:09:23.663Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:09:23Z [GATEWAY] routing membership search_replicas=[]
+2026-11-18T13:09:23.664Z [INFO] (child) spawning: nginx -g daemon off;
+2026/11/18 13:09:23 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+nginx: [warn] 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:10:05.499Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:10:05.499Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:10:05.499Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:10:05Z [GATEWAY] routing membership search_replicas=[10.22.146.88:7000]
+2026-11-18T13:10:05.500Z [INFO] (child) reloading process
+2026/11/18 13:10:05 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:10:23.606Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:10:23.606Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:10:23.606Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:10:23Z [GATEWAY] routing membership search_replicas=[10.22.146.87:7000 10.22.146.88:7000]
+2026-11-18T13:10:23.607Z [INFO] (child) reloading process
+2026/11/18 13:10:23 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:10:56.939Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:10:56.939Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:10:56.939Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:10:56Z [GATEWAY] routing membership search_replicas=[10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-11-18T13:10:56.940Z [INFO] (child) reloading process
+2026/11/18 13:10:56 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:11:45.346Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:11:45.346Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:11:45.346Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:11:45Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-11-18T13:11:45.347Z [INFO] (child) reloading process
+2026/11/18 13:11:45 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:16:09+00:00 request_id=2825559edb4b289854cb88434cc0996d "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-11-18T13:16:09+00:00 request_id=2700bac1e040a4a2638323ddfe744cd0 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.003 upstream_time=0.003
+2026-11-18T13:16:28+00:00 request_id=30b060d05ca6d0b4dac7813670cb0a73 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.003 upstream_time=0.003
+2026-11-18T13:16:32+00:00 request_id=c52ae2771ea63d941210f59cc450f11d "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.003 upstream_time=0.003
+2026-11-18T13:16:40+00:00 request_id=dd48272d1a6396fecbe63c12b1666c54 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.003 upstream_time=0.003
+2026-11-18T13:16:45+00:00 request_id=b3fa14e2790e9e0951f366cfb4c962c9 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.003
+2026-11-18T13:16:55+00:00 request_id=08b8882cad03e9b05289c3b77e83f514 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-11-18T13:16:57+00:00 request_id=041e5fc21b9a598d552a9fb7ba5eb505 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:03+00:00 request_id=925c7f1fb9fe44a196dba2910c2c03ab "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.003 upstream_time=0.003
+2026-11-18T13:17:05+00:00 request_id=31d024688e43cdc383b81889c1d97f09 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:05+00:00 request_id=8110958a73df7f299daa16c5ff012ddf "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:05+00:00 request_id=fe7d2dcbc29a04b9b393641ee3d2c775 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:06+00:00 request_id=f152b745af613e00e62f4ffadf154bbe "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:06+00:00 request_id=5ac85665118304f69a5a75028effa569 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:06+00:00 request_id=79a46ebbf8a77157ce3b864f5668847d "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.003 upstream_time=0.003
+2026-11-18T13:17:12+00:00 request_id=c9c45152e89d80bf55a18647fecfb3cf "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-11-18T13:17:19+00:00 request_id=eed29512505b4aacb028ce499808f5b6 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.003 upstream_time=0.003
+2026-11-18T13:20:35+00:00 request_id=f9c3134a1d00abb25a53158679097682 "GET /search?q=alice HTTP/1.1" 200 417 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-11-18T13:20:35+00:00 request_id=ed6cec66d6419faa7cb71edd0e5b4752 "\x16\x03\x01\x07G\x01\x00\x07C\x03\x03\xCF\x86\xF6K\xA4\xB5\xFA?\x12\x9C\x068\x92\x10" 400 150 upstream=- served_by=- request_time=0.000 upstream_time=-
+2026-11-18T13:32:56.760Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:32:56.761Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:32:56.761Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:32:56.762Z [INFO] (child) reloading process
+2026-11-18T13:32:56Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026/11/18 13:32:56 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:33:03.448Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:33:03.448Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-11-18T13:33:03.448Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-11-18T13:33:03Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-11-18T13:33:03.449Z [INFO] (child) reloading process
+2026/11/18 13:33:03 [warn] 23#23: 4096 worker_connections exceed open file resource limit: 1024
+2026-11-18T13:42:59+00:00 request_id=41217cefd2b7067d82f7aebf5708c628 "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.003 upstream_time=0.003
+2026-11-18T13:42:59+00:00 request_id=c86c823897ed695d6cfbe85c9a17104c "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.003
+2026-11-18T13:42:59+00:00 request_id=edcdb1e3836df11e5595b6b5b62611dc "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.003 upstream_time=0.003
+2026-11-18T13:42:59+00:00 request_id=2877999f194d090c0cee1fa930999086 "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.003 upstream_time=0.002
+2026-11-18T13:42:59+00:00 request_id=77d6d0076419258d0edb3b182e32d2a5 "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.003 upstream_time=0.003
+2026-11-18T13:42:59+00:00 request_id=eed3215754e2799b0a0e159c2d9b155f "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-11-18T13:42:59+00:00 request_id=14c0d7efb63e9a65e4d816c2349e6310 "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-11-18T13:42:59+00:00 request_id=58dda958449ae1615fd17e8dbef8d30c "GET /search?q=alice HTTP/1.1" 200 1063 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002

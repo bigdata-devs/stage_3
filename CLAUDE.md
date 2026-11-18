@@ -92,12 +92,19 @@ a wired lab network or a dedicated router if it does not.
   happen there. Lab time is scarce: every Wednesday must arrive with scripts already rehearsed.
   They dual-boot Windows or Linux; **the team always boots Linux** there (`DECISIONS.md` #6), so
   the official environment is native Docker Engine on Linux.
-- **Lab disks are wiped on every reboot** (`DECISIONS.md` #9). Design for it: every Wednesday
+- **Assume lab disks are wiped on every reboot** (`DECISIONS.md` #9; on 2026-11-18 one machine
+  kept its disk through a power cycle, a single observation). Design for it: every Wednesday
   starts from an empty cluster, so each design must come up from prebuilt images with one script;
   loading the base corpus counts against lab time; every run exports its `results/<run_id>/` off
   the lab machine as soon as it ends; nothing that must survive a session (corpus mirror, results,
-  configuration not in the repo) ever lives only on a lab machine. A reboot used as a fault is an
-  "empty replacement node", a different fault type from a process stop or a network disconnect.
+  configuration not in the repo) ever lives only on a lab machine. An "empty replacement node"
+  is a different fault type from a process stop or a network disconnect; since a reboot may keep
+  the disk, the node is emptied on purpose for that fault.
+- **The lab network is one-way for the laptop** (2026-11-18, `docs/cluster/inventory.md`): lab
+  machines reach the laptop (bundle, mirror, uploads), but the laptop cannot open connections
+  into the lab network. Anything that must leave the lab is sent by the lab machines; anything
+  that must call the cluster (load generator, chaos scripts) runs on a lab machine or is reached
+  from one.
 - **The corpus mirror** that crawlers download from during benchmarks runs on the load-generator
   laptop, never on a lab node, and is never fault-injected (`DECISIONS.md` #8). Automated
   downloads from Gutenberg go to the official mirror `gutenberg.pglaf.org`, never to
@@ -117,8 +124,9 @@ Stage 2 benchmark protocol already hit the UTF-16 problem).
 **Rehearse on Windows, measure on Linux:** every script and deployment configuration must run
 unchanged on both the Windows laptops (Git Bash + Docker Desktop) and the Linux lab machines (bash +
 Docker Engine). The address each service advertises is always passed in by configuration, never
-derived from the environment. Whether Docker is installed on the lab Linux, and with which
-permissions, is unknown until checked on the first Wednesday — do not assume it.
+derived from the environment. The lab machines checked on 2026-11-18 run Fedora Linux 44 with
+Docker 29.6.2 and compose 5.3.1, usable without `sudo` (`docs/cluster/inventory.md`); re-check
+each session, since the machines are shared.
 
 **Two distributed designs (mandatory, must differ architecturally — not just in replica count):**
 - **Design A — full local index copies:** every Search instance holds a complete copy of the
@@ -138,10 +146,10 @@ permissions, is unknown until checked on the first Wednesday — do not assume i
 - **Code** (identifiers, file/folder names, log messages, error strings, commit messages, PR
   descriptions, committed documentation such as `README.md`, `docs/`, `api/`, the final report):
   **strictly English**, continuing the Stage 2 convention.
-- **Internal working documents** `CONTEXT.md`, `PLAN.md`, `DECISIONS.md` and
-  `docs/cluster/inventory.md`: **Spanish**, the team's working language — these are not graded
-  deliverables, they exist so the five teammates (and whichever of them is chatting with the
-  agent) can read them quickly. If this split is wrong, say so and it will be changed — it is a
+- **Internal working documents** `CONTEXT.md`, `PLAN.md` (and its archive of closed phases,
+  `docs/plan_archive.md`), `DECISIONS.md` and `docs/cluster/inventory.md`: **Spanish**, the
+  team's working language — these are not graded deliverables, they exist so the five teammates
+  (and whichever of them is chatting with the agent) can read them quickly. If this split is wrong, say so and it will be changed — it is a
   deliberate deviation from a generic "one language for everything" template, not an oversight.
 - **Chat conversation:** whatever language the person at the keyboard uses. Do not switch an
   entire reply to English just because a file reference happens to be English.
@@ -372,6 +380,7 @@ stage_3/
 │   ├── assignment/              # copy of the graded statement (.md + original .pdf)
 │   ├── architecture.md
 │   ├── cluster/inventory.md     # real nodes: name, IP, CPU, RAM, OS, current role
+│   ├── plan_archive.md          # detail of closed PLAN.md phases (Spanish)
 │   ├── requirements_matrix.md   # requirement → evidence, owned by Auditoría
 │   ├── report/                  # final PDF/LaTeX report
 │   └── figures/
