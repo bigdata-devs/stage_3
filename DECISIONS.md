@@ -157,7 +157,8 @@ que una entrada nueva de este fichero diga lo contrario.
   2. **Copia local (mirror):** un servidor web sencillo sirve esos ficheros con la misma forma de
      URL que Gutenberg (`<base>/<id>/pg<id>.txt`). Vive en el portátil que genera la carga, al que
      nunca se le provocan caídas, y se declara como **infraestructura de soporte** y como
-     dependencia que el clúster conserva (enunciado §2.3).
+     dependencia que el clúster conserva (enunciado §2.3). **Corregido por #22:** vive en el sexto
+     ordenador del laboratorio, que tampoco sufre caídas.
   3. **Los crawlers descargan igual que siempre** (HTTP, separar portada y texto, guardar en el
      almacén compartido); solo cambia la dirección, con la opción `-base-url` que ya tiene
      `cmd/ingestion` (hoy el rol de ingesta de `cmd/worker`, #13). Sin cambios de código.
@@ -702,10 +703,23 @@ descarga solo las de su tipo.)*
   - **El portátil por cable:** no se sabe si hay tomas ni si la red lo admite. Además, mediría
     desde un hardware distinto cada vez.
   - **Un router propio:** cambiaría la red del laboratorio, que es la que pide el enunciado.
+- **Ampliación (2026-11-18, aprobada por Tomás): el espejo de libros (#8) también va en este
+  ordenador.**
+  - **Por qué:** desde el portátil, los libros viajan por la wifi eduroam, compartida y más lenta
+    que el cable. En un benchmark de ingesta se mediría esa wifi y no a los trabajadores. Desde el
+    sexto ordenador viajan por la red cableada del laboratorio.
+  - **¿Será un cuello de botella?** Se espera que no. Servir ficheros es barato: la base entera son
+    unos 400 MB y la carga más rápida medida (1 min 25 s, #12) pide unos 40 Mbit/s de media, muy
+    por debajo de una red cableada. k6 y el espejo casi no coinciden, porque los benchmarks de
+    ingesta y los de búsqueda se miden por separado.
+  - **Se mide, no se supone:** el uso de CPU y de red de este ordenador entra en los recursos por
+    nodo de cada ejecución (enunciado §4.2). Si se acerca a su límite, se ve en los datos.
+  - **Mientras no esté hecho:** el portátil sigue sirviendo el espejo, y sirve para las sesiones
+    que no miden ingesta.
 - **Pendiente:**
-  - qué ordenador es, cada sesión, en el inventario;
-  - si el espejo de libros (#8) pasa también a este ordenador (ver `PLAN.md`, Preguntas
-    abiertas).
+  - qué ordenador es, cada sesión, en el inventario, con la velocidad de su enlace de red;
+  - cómo llegan los libros a ese ordenador cada sesión y cómo se sirven allí, sin Go instalado
+    (`PLAN.md`, Fase 4).
 
 ---
 

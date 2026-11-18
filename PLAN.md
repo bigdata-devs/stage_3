@@ -21,8 +21,8 @@ siguiente, en este orden:
    - el script para sacar los resultados del laboratorio: las máquinas envían y el portátil
      recibe, porque al revés no hay conexión;
    - el fichero de resultados esperados de las búsquedas.
-2. ~~Dónde corre el generador de carga~~: en un sexto ordenador del laboratorio
-   (`DECISIONS.md` #22). Queda una pregunta abierta: si el espejo de libros va también ahí.
+2. ~~Dónde corren el generador de carga y el espejo de libros~~: los dos en un sexto ordenador
+   del laboratorio (`DECISIONS.md` #22).
 3. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
    `internal/indexpublisher`. Debe incluir **dónde vive cada dato**:
    - los libros (Garage) y el índice;
@@ -36,7 +36,7 @@ siguiente, en este orden:
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-18.
-**Último commit (asunto):** `docs: run the load generator on a sixth lab computer`
+**Último commit (asunto):** `docs: serve the book mirror from the load-generator computer`
 
 ---
 
@@ -211,6 +211,10 @@ Estado: 🔲 pendiente (bloqueada por Fase 1 y por la decisión `DECISIONS.md` #
 ### Fase 4 — Experimentos
 Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
 
+- [ ] Preparar el sexto ordenador (`DECISIONS.md` #22): proponer cómo le llegan los libros cada
+      sesión (por ejemplo, el archivo del corpus dentro del paquete) y cómo los sirve sin Go, y un
+      tipo de máquina propio en el fichero de clúster. El inventario apunta además la velocidad de
+      su enlace de red.
 - [ ] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación.
 - [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
       índice (fichero de resultados esperados) antes de comparar velocidad.
@@ -322,9 +326,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 
 - ~~Dónde corre el generador de carga~~: en un sexto ordenador del laboratorio (`DECISIONS.md`
   #22).
-- **Si el espejo de libros pasa al sexto ordenador** (#8, #22). Ahora lo sirve el portátil por la
-  wifi eduroam: en un benchmark de ingesta, la velocidad de esa wifi podría ser el cuello de
-  botella en lugar de los trabajadores. Decidir antes de la Fase 4.
+- ~~Si el espejo de libros pasa al sexto ordenador~~: sí (`DECISIONS.md` #22).
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las
