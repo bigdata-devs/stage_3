@@ -14,18 +14,10 @@ se hace.
 
 **Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). Los huecos
 de su revisión están cerrados; el último, sacar los resultados del laboratorio, el 2026-11-18
-(`scripts/collect.sh`, `DECISIONS.md` #24). Lo siguiente, en este orden:
+(`scripts/collect.sh`, `DECISIONS.md` #24). El paquete ya se construye en el portátil de Javier
+(2026-11-18, `DECISIONS.md` #21). Lo siguiente, en este orden:
 
-1. **`scripts/bundle.sh build` falla en el portátil de Javier**, que hace de base mientras tenga el
-   turno (visto el 2026-11-18, al ensayar `collect.sh`):
-   - Docker Desktop guarda las imágenes en el almacén containerd;
-   - `docker save --platform linux/amd64` no encuentra esa plataforma en `hashicorp/consul:2.0.4`,
-     aunque `docker image ls --tree` la muestra descargada;
-   - el resto de imágenes se guardan bien.
-
-   Bloquea la próxima sesión de laboratorio si el paquete sale de ese portátil. Mientras tanto,
-   puede construirlo el portátil de Tomás.
-2. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
+1. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
    `internal/indexpublisher`. Debe incluir **dónde vive cada dato**:
    - los libros (Garage) y el índice;
    - la lista de tareas (MongoDB);
@@ -33,12 +25,12 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 
    El profesor insistió en ello el 2026-11-18. El enunciado lo pide por diseño (§2.3) y lo mide en
    el uso de recursos de cada nodo (§4.2).
-3. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+2. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-11-18.
-**Último commit (asunto):** `feat: collect lab results through the bundle server`
+**Último commit (asunto):** `docs: explain the incomplete image error of the lab bundle`
 
 ---
 
@@ -181,9 +173,9 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
         - `node.sh control` guarda su salida en un fichero;
         - probado sin Docker y ensayado en Windows con Docker Desktop (`DECISIONS.md` #24); se
           usa en la próxima sesión (`RUNBOOK.md`, sección 7).
-  - [ ] `scripts/bundle.sh build` con el almacén containerd de Docker Desktop: falla al guardar
-        `hashicorp/consul:2.0.4` (ver "Tarea inmediata"). Hay que arreglarlo antes de la próxima
-        sesión si el paquete sale del portátil de Javier.
+  - [x] `scripts/bundle.sh build` en el portátil de Javier (2026-11-18, `DECISIONS.md` #21): la
+        copia local de `hashicorp/consul:2.0.4` estaba incompleta. Se arregló borrándola, y el
+        error y su arreglo quedan en `RUNBOOK.md` ("The lab bundle").
   - [x] Resultados esperados (2026-11-18, `DECISIONS.md` #23):
         - 29 consultas fijas en `corpus/queries.txt`;
         - `corpus expect` calcula sus respuestas desde el espejo, sin el clúster

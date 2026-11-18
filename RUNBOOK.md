@@ -281,6 +281,20 @@ bash /media/<user>/<stick>/lab-2026-11-18/fetch.sh /media/<user>/<stick>/lab-202
 
 `scripts/bundle.sh stop` stops serving.
 
+**If `build` stops at `saving <image>` with `does not provide the specified platform (linux/amd64)`,**
+the laptop's copy of that third-party image is incomplete. It can still run containers, but it
+lacks the downloaded layers that `docker save` exports, and `docker pull` reports it as up to date
+without fetching them (seen on 2026-11-18 with `hashicorp/consul:2.0.4`, `DECISIONS.md` #21). Stop
+anything that uses the image, remove it and build again, so that `build` downloads a complete copy:
+
+```bash
+docker image rm hashicorp/consul:2.0.4
+scripts/bundle.sh build lab-2026-11-18
+```
+
+Never save that image without `--platform` to work around it: the file comes out with no layers
+(about 1 KB), and `docker load` accepts it without any error.
+
 ## First lab session
 
 The goal is in three levels. Each one is attempted only if the previous one worked.
