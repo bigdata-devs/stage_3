@@ -682,6 +682,21 @@ descarga solo las de su tipo.)*
   portátil. Hacerlo al revés no es posible, porque el portátil no puede abrir conexiones hacia
   el laboratorio. Falta convertirlo en un script del repo. **Resuelto en #24** (2026-11-18):
   `scripts/collect.sh`.
+- **Observado el 2026-11-18, en el portátil de Javier** (Docker Desktop 29.9.3, almacén de imágenes
+  containerd):
+  - `bundle.sh build` se paraba al guardar `hashicorp/consul:2.0.4` con *does not provide the
+    specified platform (linux/amd64)*;
+  - la copia local estaba incompleta: servía para arrancar contenedores, pero le faltaban las capas
+    descargadas, que son lo que exporta `docker save`;
+  - `docker pull` la daba por actualizada, y `docker save` sin `--platform` dejaba un fichero de
+    1,4 KB sin capas, que `docker load` aceptaba sin error;
+  - se arregló borrando la imagen (`docker image rm`): la descarga nueva salió completa y el paquete
+    se construyó entero (447 MB);
+  - no se sabe cómo llegó incompleta, porque ya estaba en ese Docker antes del primer `build`.
+
+  **Decisión:** solo se documenta, en `RUNBOOK.md` ("The lab bundle"). Que `bundle.sh` borre y
+  vuelva a descargar la imagen por su cuenta se descartó: podría tocar imágenes que estén usando
+  contenedores del ensayo, y solo se ha visto una vez.
 
 ## #22 — El generador de carga es un sexto ordenador del laboratorio
 
