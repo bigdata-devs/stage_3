@@ -85,7 +85,8 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Decisión:** las ejecuciones oficiales (benchmarks, caos) y el vídeo se hacen en las ~5
   máquinas del laboratorio de los miércoles. Los portátiles del equipo (Windows + Docker Desktop)
   sirven para desarrollar y ensayar el despliegue multi-máquina, y uno de ellos puede ser el
-  generador de carga en el laboratorio.
+  generador de carga en el laboratorio. **Corregido por #22:** el generador de carga es un sexto
+  ordenador del laboratorio, porque el portátil no llega al clúster.
 - **Alternativa considerada:** hacerlo todo con los portátiles del equipo.
 - **Por qué se descartó:** el enunciado liga la evidencia al laboratorio y al hardware asignado
   ("lab deployment", "deploy each design on the lab machines", "a laboratory demonstration using
@@ -679,6 +680,32 @@ descarga solo las de su tipo.)*
   hizo a mano: cada máquina subió sus ficheros con `curl -T` a un receptor HTTP provisional en el
   portátil. Hacerlo al revés no es posible, porque el portátil no puede abrir conexiones hacia
   el laboratorio. Falta convertirlo en un script del repo.
+
+## #22 — El generador de carga es un sexto ordenador del laboratorio
+
+- **Fecha:** 2026-11-18. **Decidida por:** Tomás (grupo). Corrige #6 en lo que toca al generador de
+  carga.
+- **Decisión:** el generador de carga (k6) y los scripts que provocan las caídas corren en un
+  **sexto ordenador del laboratorio**. Sigue estas reglas:
+  - no ejecuta ningún servicio del clúster;
+  - nunca se le provoca una caída;
+  - en el fichero de clúster aparece como máquina aparte.
+
+  El portátil sigue sirviendo el paquete (#21), y el resto del laboratorio le envía los
+  resultados.
+- **Por qué:**
+  - El 2026-11-18 se vio que el portátil, en eduroam, no puede abrir conexiones hacia el
+    laboratorio (`docs/cluster/inventory.md`). Por eso no llegaría a la pasarela.
+  - Un ordenador del laboratorio está en la misma red cableada que el clúster y no comparte
+    máquina con los servicios que mide, como pide la herencia H13.
+- **Alternativas descartadas:**
+  - **El portátil por cable:** no se sabe si hay tomas ni si la red lo admite. Además, mediría
+    desde un hardware distinto cada vez.
+  - **Un router propio:** cambiaría la red del laboratorio, que es la que pide el enunciado.
+- **Pendiente:**
+  - qué ordenador es, cada sesión, en el inventario;
+  - si el espejo de libros (#8) pasa también a este ordenador (ver `PLAN.md`, Preguntas
+    abiertas).
 
 ---
 

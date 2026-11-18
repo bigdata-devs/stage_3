@@ -110,8 +110,9 @@ a wired lab network or a dedicated router if it does not.
   downloads from Gutenberg go to the official mirror `gutenberg.pglaf.org`, never to
   `www.gutenberg.org` (robot policy; `DECISIONS.md` #8); see `corpus/README.md`.
 - **The five team laptops (all Windows with Docker Desktop)** are for development and for
-  rehearsing the multi-host deployment between Wednesdays, and can be a sixth node (e.g. the load
-  generator, so it never shares a host with the services it measures).
+  rehearsing the multi-host deployment between Wednesdays. The load generator (k6) and the chaos
+  scripts run on a sixth lab computer instead, which runs no service and is never fault-injected
+  (`DECISIONS.md` #22): a laptop on eduroam cannot reach the cluster.
 
 **Windows + Docker Desktop constraints the code and deployment must respect:** containers run
 inside a WSL2 VM, so a container's own IP is not reachable from other machines. Cross-host traffic
