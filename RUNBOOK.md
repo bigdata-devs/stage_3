@@ -22,6 +22,7 @@ The **cluster file** (`deploy/cluster/*.hosts`) has one line per machine:
 
 ```
 MIRROR_URL=http://192.168.1.50:8080
+RESULTS_URL=http://192.168.1.50:8090/upload
 # name    lan_ip          kind    roles
 infra     192.168.1.10    infra   -
 lab-2     192.168.1.11    worker  ingestion,indexing,search
@@ -34,6 +35,8 @@ lab-2     192.168.1.11    worker  ingestion,indexing,search
   session's `lab-YYYY-MM-DD` tag, as the record of which machine ran which roles.
 - `MIRROR_URL` points the ingestion role at the book mirror on the load-generator laptop
   (`DECISIONS.md` #8). Without it, ingestion downloads from `gutenberg.pglaf.org`.
+- `RESULTS_URL` is where each machine sends its results at the end of a run: the laptop's bundle
+  server ([section 7](#7-take-the-results-off-the-lab), `DECISIONS.md` #24).
 
 Start from `deploy/cluster/example.hosts`:
 
@@ -139,7 +142,53 @@ scripts/node.sh control <infra machine> deploy/cluster/lab.hosts -- -check-queri
 Other flags of `control` (`-from/-to`, `-discover`, `-retry-failed`) are in
 [docs/control.md](docs/control.md).
 
-## 7. Stop
+Every `node.sh control` also saves its output in `dist/control/control-<UTC time>.txt` on the infra
+machine. `collect.sh send` takes it off the lab with the rest of the run (section 7).
+
+## 7. Take the results off the lab
+
+Do it at the end of every run, **before** `node.sh down`, which removes the containers and their
+logs. The laptop cannot open connections into the lab network, so each machine sends its own files
+to the laptop (`DECISIONS.md` #24):
+
+- the laptop must be serving the bundle (`scripts/bundle.sh serve`), because the same server
+  receives the files;
+- the cluster file must have `RESULTS_URL=http://<laptop-ip>:8090/upload`.
+
+Choose an ID for the run, such as `lab-2026-11-25-smoke`, and run this on every machine of the
+run, each one with its own name:
+
+```bash
+scripts/collect.sh send lab-2026-11-25-smoke lab-2 deploy/cluster/lab.hosts
+```
+
+`send` gathers these files into `dist/outbox/<run_id>/<machine>/`:
+
+- the `docker logs` of every container of the machine;
+- `status.txt` (`node.sh status`) and `collect.txt` (run, machine, bundle tag and commit);
+- the files other scripts left in that machine's `results/<run_id>/`, such as the discovery trace;
+- on the infra machine, every `node.sh control` output saved since the last `send`;
+- `SHA256SUMS`, with the checksum of each of those files.
+
+Then it uploads them to the laptop, `SHA256SUMS` last. The local copy stays: if the upload fails,
+run `send` again, or copy the folder to a USB stick.
+
+On the laptop, once every machine has sent:
+
+```bash
+scripts/collect.sh accept lab-2026-11-25-smoke
+```
+
+`accept` checks each machine's files against its `SHA256SUMS`. Then it moves them from
+`dist/incoming/` to `results/<run_id>/<machine>/`. It moves nothing if a check fails or if one of
+those folders already exists in `results/`, because a run folder is never overwritten. Then write
+`results/<run_id>/README.md` (`results/lab-2026-11-18-phase1/README.md` is an example) and commit
+the folder.
+
+**From a USB stick:** copy each machine's `dist/outbox/<run_id>/<machine>/` into the laptop's
+`dist/incoming/<run_id>/`, then run `accept` as above.
+
+## 8. Stop
 
 On each machine (workers first, infra last):
 
@@ -185,8 +234,12 @@ scripts/bundle.sh serve lab-2026-11-18
     SHA-256.
 
   A worker machine downloads about 105 MB; the infra machine about 450 MB (MongoDB is most of it).
-- `serve` publishes the folder on port 8090 (`BUNDLE_PORT`) with an nginx container. On Windows,
-  open that port and the book mirror's (8080) once, in a PowerShell run as administrator:
+- `serve` publishes the folder on port 8090 (`BUNDLE_PORT`) with an nginx container
+  (`deploy/bundle/default.conf`). While it runs, the same server receives the results that
+  `collect.sh send` uploads into `dist/incoming/` ([section 7](#7-take-the-results-off-the-lab)).
+  It accepts nothing else: uploads only under `/upload/`, which cannot be listed or downloaded.
+  On Windows, open that port and the book mirror's (8080) once, in a PowerShell run as
+  administrator:
 
   ```powershell
   New-NetFirewallRule -DisplayName "Boogle bundle and mirror" -Direction Inbound -Protocol TCP -LocalPort 8080,8090 -Action Allow
@@ -284,8 +337,8 @@ and in the `PLAN.md` Inbox.
 ### Level 2: the cluster (closes the Phase 1 "done when")
 
 1. Choose the infra machine. On the laptop, write `deploy/cluster/lab.hosts` (start from
-   `example.hosts`): the infra machine, at least 3 workers with `ingestion,indexing,search`, and
-   `MIRROR_URL=http://<laptop-ip>:8080`.
+   `example.hosts`): the infra machine, at least 3 workers with `ingestion,indexing,search`,
+   `MIRROR_URL=http://<laptop-ip>:8080` and `RESULTS_URL=http://<laptop-ip>:8090/upload`.
 2. Publish the cluster file in the bundle:
 
    ```bash
@@ -331,6 +384,8 @@ and in the `PLAN.md` Inbox.
 8. Interchangeable workers: change one worker's roles in `lab.hosts` (for example to `search`
    only), publish it again with `bundle.sh hosts`, run `fetch.sh` and `node.sh up` on that machine,
    and show that its roles changed in `node.sh status`.
+9. Take the results off the lab ([section 7](#7-take-the-results-off-the-lab)): `collect.sh send`
+   on every machine, then `collect.sh accept` on the laptop.
 
 ### Level 3: if time is left
 
@@ -340,12 +395,11 @@ and in the `PLAN.md` Inbox.
 
 ### Before leaving
 
-Plan as if everything on the lab machines were lost at the next reboot (`DECISIONS.md` #9). Copy
-the logs, the results and the inventory to the laptop, commit them from the laptop, and commit
-`deploy/cluster/lab.hosts` with the session's tag. The laptop cannot open connections into the lab
-network, so the machines have to send their files to the laptop, not the other way round: on
-2026-11-18 each machine uploaded them with `curl -T` to a temporary receiver on the laptop
-(`results/lab-2026-11-18-phase1/README.md`). A script for this is pending (`PLAN.md`).
+Plan as if everything on the lab machines were lost at the next reboot (`DECISIONS.md` #9). Take
+each run's results off the lab as soon as the run ends ([section 7](#7-take-the-results-off-the-lab)),
+before `node.sh down`. Commit them from the laptop with the inventory, and commit
+`deploy/cluster/lab.hosts` with the session's tag. Stop serving the bundle (`scripts/bundle.sh
+stop`) only after the last `accept`.
 
 Only then, reboot one machine into Linux and check whether Docker is still installed
 (`docker info`), and record the answer in the inventory (`DECISIONS.md` #9).

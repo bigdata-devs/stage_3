@@ -377,6 +377,7 @@ stage_3/
 │   ├── compose.infra.yml        # common base, one machine: MongoDB, Garage, Consul server, gateway (DECISIONS #20)
 │   ├── compose.worker.yml       # common base, every other machine: Consul client agent + worker (DECISIONS #20)
 │   ├── cluster/                 # cluster files: one line per machine (name, LAN IP, kind, roles); lab.hosts per lab session
+│   ├── bundle/                  # nginx of the lab bundle server: serves dist/<ref>/, receives results into dist/incoming/ (DECISIONS #24)
 │   ├── garage/                  # configuration of the shared book store (DECISIONS #14)
 │   └── gateway/                 # search gateway image: nginx + consul-template (DECISIONS #18)
 ├── docs/
@@ -390,6 +391,7 @@ stage_3/
 ├── corpus/                      # manifest.csv, selection.json, queries.txt, expected/ committed; mirror/, cache/ ignored
 ├── scripts/
 ├── dist/<ref>/                  # lab bundle built by scripts/bundle.sh (source + images + fetch.sh); ignored (DECISIONS #21)
+├── dist/{control,outbox,incoming}/  # results on their way off the lab (scripts/collect.sh); ignored (DECISIONS #24)
 ├── test/load/results/
 └── results/<run_id>/            # raw benchmark/chaos output, one folder per run, never overwritten
 ```

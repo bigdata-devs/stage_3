@@ -12,19 +12,20 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). Lo
-siguiente, en este orden:
+**Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). Los huecos
+de su revisión están cerrados; el último, sacar los resultados del laboratorio, el 2026-11-18
+(`scripts/collect.sh`, `DECISIONS.md` #24). Lo siguiente, en este orden:
 
-1. **Huecos de la Fase 1 que bloquean la próxima sesión de laboratorio** (Fase 2, primeras
-   casillas):
-   - ~~por qué faltaban líneas de acceso de la pasarela~~ (hecho el 2026-11-18);
-   - el script para sacar los resultados del laboratorio: las máquinas envían y el portátil
-     recibe, porque al revés no hay conexión;
-   - ~~el fichero de resultados esperados de las búsquedas~~ (hecho el 2026-11-18,
-     `DECISIONS.md` #23).
-2. ~~Dónde corren el generador de carga y el espejo de libros~~: los dos en un sexto ordenador
-   del laboratorio (`DECISIONS.md` #22).
-3. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
+1. **`scripts/bundle.sh build` falla en el portátil de Javier**, que hace de base mientras tenga el
+   turno (visto el 2026-11-18, al ensayar `collect.sh`):
+   - Docker Desktop guarda las imágenes en el almacén containerd;
+   - `docker save --platform linux/amd64` no encuentra esa plataforma en `hashicorp/consul:2.0.4`,
+     aunque `docker image ls --tree` la muestra descargada;
+   - el resto de imágenes se guardan bien.
+
+   Bloquea la próxima sesión de laboratorio si el paquete sale de ese portátil. Mientras tanto,
+   puede construirlo el portátil de Tomás.
+2. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
    `internal/indexpublisher`. Debe incluir **dónde vive cada dato**:
    - los libros (Garage) y el índice;
    - la lista de tareas (MongoDB);
@@ -32,12 +33,12 @@ siguiente, en este orden:
 
    El profesor insistió en ello el 2026-11-18. El enunciado lo pide por diseño (§2.3) y lo mide en
    el uso de recursos de cada nodo (§4.2).
-4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+3. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
-**Integrador en este momento:** Tomás.
+**Integrador en este momento:** Javier.
 **Última actualización:** 2026-11-18.
-**Último commit (asunto):** `feat: check search answers against expected results`
+**Último commit (asunto):** `feat: collect lab results through the bundle server`
 
 ---
 
@@ -171,10 +172,18 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
         - ahora el log no tiene búfer (`deploy/gateway/nginx.conf`); probado en docker-compose con
           una recarga justo después de 5 búsquedas, y las 5 líneas están;
         - entra en el paquete de la próxima sesión.
-  - [ ] Script para sacar los resultados del laboratorio. Un receptor en el portátil y un envío
-        desde cada máquina, porque el portátil no puede conectarse a ellas. Guarda también la
-        salida del control en un fichero. Sustituye al receptor provisional del 2026-11-18
-        (`DECISIONS.md` #21, Pendiente).
+  - [x] Script para sacar los resultados del laboratorio (2026-11-18, `DECISIONS.md` #24):
+        - `scripts/collect.sh send`, en cada máquina, reúne sus logs, su estado, lo que otros
+          scripts dejaron en su `results/<run_id>/` y, en la infra, las salidas del control; lo
+          sube al servidor del paquete del portátil;
+        - `scripts/collect.sh accept`, en el portátil, comprueba las sumas y lo pasa a
+          `results/<run_id>/`, sin pisar nunca una ejecución;
+        - `node.sh control` guarda su salida en un fichero;
+        - probado sin Docker y ensayado en Windows con Docker Desktop (`DECISIONS.md` #24); se
+          usa en la próxima sesión (`RUNBOOK.md`, sección 7).
+  - [ ] `scripts/bundle.sh build` con el almacén containerd de Docker Desktop: falla al guardar
+        `hashicorp/consul:2.0.4` (ver "Tarea inmediata"). Hay que arreglarlo antes de la próxima
+        sesión si el paquete sale del portátil de Javier.
   - [x] Resultados esperados (2026-11-18, `DECISIONS.md` #23):
         - 29 consultas fijas en `corpus/queries.txt`;
         - `corpus expect` calcula sus respuestas desde el espejo, sin el clúster
@@ -242,7 +251,8 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
 - [ ] Disponibilidad e integridad medidas y reportadas **por separado** (IDs de documento,
       checksums, versiones de índice; trabajo perdido, duplicado u obsoleto).
 - [ ] Cada ejecución en `results/<run_id>/` con config, logs, salida de k6, CPU/RAM/red por nodo y
-      hora exacta y tipo de cada caída provocada, copiada fuera del laboratorio al terminar.
+      hora exacta y tipo de cada caída provocada, copiada fuera del laboratorio al terminar
+      (`scripts/collect.sh`, `DECISIONS.md` #24).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
@@ -326,6 +336,10 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     portátil (o en un USB); cada máquina descarga con `fetch.sh` solo lo de su tipo.
 22. Generador de carga (k6) y scripts de caos en un sexto ordenador del laboratorio, sin servicios
     y sin caídas.
+23. Resultados esperados de las consultas calculados desde el espejo, sin el clúster, y comprobados
+    por la pasarela con `control -check-queries`.
+24. Resultados fuera del laboratorio: cada máquina los sube con `scripts/collect.sh send` al
+    servidor del paquete, y el portátil los acepta en `results/` comprobando las sumas.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -337,8 +351,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las
   cuatro trabajadoras sean iguales (`docs/cluster/inventory.md`).
-- Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub
-  (`DECISIONS.md` #9 y #21): las máquinas envían y el portátil recibe; falta el script (Fase 2).
+- ~~Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub~~:
+  `scripts/collect.sh` (`DECISIONS.md` #24).
 - Fecha de entrega (más de 3 semanas).
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
   código importado, se añaden como tareas aquí.
