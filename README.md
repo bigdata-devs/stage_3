@@ -28,8 +28,8 @@ the full map with driving and driven ports is in
 | Path | Contents |
 |---|---|
 | `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
-| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control` (use cases and ports) and adapters `mongodb`, `objectstore`, `datalake`, `crawler`, `api/*` |
-| `cmd/corpus`, `corpus/` | Corpus tool and the fixed list of books with their checksums ([`corpus/README.md`](corpus/README.md)) |
+| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control`, `oracle` (use cases and ports) and adapters `mongodb`, `objectstore`, `datalake`, `crawler`, `api/*` |
+| `cmd/corpus`, `corpus/` | Corpus tool, the fixed list of books with their checksums, and the fixed queries with their expected results ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
 | `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`), cluster files (`cluster/`), gateway image and Garage configuration |

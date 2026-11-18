@@ -1,0 +1,958 @@
+{
+  "sets": [
+    "smoke"
+  ],
+  "books": [
+    11,
+    26,
+    43,
+    46,
+    74,
+    76,
+    84,
+    98,
+    201,
+    521,
+    844,
+    1080,
+    1260,
+    1342,
+    1355,
+    1400,
+    1661,
+    17489,
+    1952,
+    2701
+  ],
+  "limit": 20,
+  "queries": [
+    {
+      "query": "alice",
+      "terms": [
+        "alice"
+      ],
+      "total": 3,
+      "results": [
+        {
+          "book_id": 11,
+          "score": 400
+        },
+        {
+          "book_id": 1661,
+          "score": 12
+        },
+        {
+          "book_id": 1260,
+          "score": 3
+        }
+      ]
+    },
+    {
+      "query": "whale",
+      "terms": [
+        "whale"
+      ],
+      "total": 3,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 1240
+        },
+        {
+          "book_id": 84,
+          "score": 3
+        },
+        {
+          "book_id": 76,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "frankenstein",
+      "terms": [
+        "frankenstein"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 84,
+          "score": 28
+        }
+      ]
+    },
+    {
+      "query": "scrooge",
+      "terms": [
+        "scrooge"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 46,
+          "score": 362
+        }
+      ]
+    },
+    {
+      "query": "holmes",
+      "terms": [
+        "holmes"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 1661,
+          "score": 463
+        }
+      ]
+    },
+    {
+      "query": "monster",
+      "terms": [
+        "monster"
+      ],
+      "total": 10,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 49
+        },
+        {
+          "book_id": 84,
+          "score": 31
+        },
+        {
+          "book_id": 1400,
+          "score": 5
+        },
+        {
+          "book_id": 26,
+          "score": 4
+        },
+        {
+          "book_id": 1260,
+          "score": 4
+        },
+        {
+          "book_id": 201,
+          "score": 2
+        },
+        {
+          "book_id": 521,
+          "score": 2
+        },
+        {
+          "book_id": 74,
+          "score": 1
+        },
+        {
+          "book_id": 98,
+          "score": 1
+        },
+        {
+          "book_id": 844,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "island",
+      "terms": [
+        "island"
+      ],
+      "total": 14,
+      "results": [
+        {
+          "book_id": 521,
+          "score": 187
+        },
+        {
+          "book_id": 76,
+          "score": 43
+        },
+        {
+          "book_id": 2701,
+          "score": 33
+        },
+        {
+          "book_id": 74,
+          "score": 16
+        },
+        {
+          "book_id": 84,
+          "score": 5
+        },
+        {
+          "book_id": 26,
+          "score": 2
+        },
+        {
+          "book_id": 98,
+          "score": 2
+        },
+        {
+          "book_id": 1260,
+          "score": 2
+        },
+        {
+          "book_id": 1400,
+          "score": 2
+        },
+        {
+          "book_id": 1661,
+          "score": 2
+        },
+        {
+          "book_id": 46,
+          "score": 1
+        },
+        {
+          "book_id": 201,
+          "score": 1
+        },
+        {
+          "book_id": 1080,
+          "score": 1
+        },
+        {
+          "book_id": 1355,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "ghost",
+      "terms": [
+        "ghost"
+      ],
+      "total": 10,
+      "results": [
+        {
+          "book_id": 46,
+          "score": 96
+        },
+        {
+          "book_id": 1400,
+          "score": 17
+        },
+        {
+          "book_id": 98,
+          "score": 16
+        },
+        {
+          "book_id": 2701,
+          "score": 13
+        },
+        {
+          "book_id": 1260,
+          "score": 10
+        },
+        {
+          "book_id": 74,
+          "score": 5
+        },
+        {
+          "book_id": 76,
+          "score": 3
+        },
+        {
+          "book_id": 1355,
+          "score": 2
+        },
+        {
+          "book_id": 43,
+          "score": 1
+        },
+        {
+          "book_id": 1661,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "love",
+      "terms": [
+        "love"
+      ],
+      "total": 18,
+      "results": [
+        {
+          "book_id": 1260,
+          "score": 153
+        },
+        {
+          "book_id": 26,
+          "score": 104
+        },
+        {
+          "book_id": 1342,
+          "score": 102
+        },
+        {
+          "book_id": 1400,
+          "score": 60
+        },
+        {
+          "book_id": 84,
+          "score": 59
+        },
+        {
+          "book_id": 98,
+          "score": 56
+        },
+        {
+          "book_id": 2701,
+          "score": 24
+        },
+        {
+          "book_id": 844,
+          "score": 23
+        },
+        {
+          "book_id": 1661,
+          "score": 18
+        },
+        {
+          "book_id": 74,
+          "score": 11
+        },
+        {
+          "book_id": 76,
+          "score": 9
+        },
+        {
+          "book_id": 1355,
+          "score": 9
+        },
+        {
+          "book_id": 46,
+          "score": 8
+        },
+        {
+          "book_id": 521,
+          "score": 8
+        },
+        {
+          "book_id": 11,
+          "score": 3
+        },
+        {
+          "book_id": 43,
+          "score": 3
+        },
+        {
+          "book_id": 201,
+          "score": 3
+        },
+        {
+          "book_id": 1080,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "house",
+      "terms": [
+        "house"
+      ],
+      "total": 19,
+      "results": [
+        {
+          "book_id": 1400,
+          "score": 185
+        },
+        {
+          "book_id": 1260,
+          "score": 182
+        },
+        {
+          "book_id": 1661,
+          "score": 120
+        },
+        {
+          "book_id": 1342,
+          "score": 110
+        },
+        {
+          "book_id": 98,
+          "score": 107
+        },
+        {
+          "book_id": 76,
+          "score": 96
+        },
+        {
+          "book_id": 74,
+          "score": 70
+        },
+        {
+          "book_id": 2701,
+          "score": 44
+        },
+        {
+          "book_id": 84,
+          "score": 40
+        },
+        {
+          "book_id": 43,
+          "score": 38
+        },
+        {
+          "book_id": 521,
+          "score": 38
+        },
+        {
+          "book_id": 46,
+          "score": 31
+        },
+        {
+          "book_id": 844,
+          "score": 23
+        },
+        {
+          "book_id": 11,
+          "score": 18
+        },
+        {
+          "book_id": 201,
+          "score": 16
+        },
+        {
+          "book_id": 26,
+          "score": 9
+        },
+        {
+          "book_id": 1952,
+          "score": 9
+        },
+        {
+          "book_id": 1355,
+          "score": 8
+        },
+        {
+          "book_id": 1080,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "sherlock holmes",
+      "terms": [
+        "sherlock",
+        "holmes"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 1661,
+          "score": 561
+        }
+      ]
+    },
+    {
+      "query": "captain ahab",
+      "terms": [
+        "captain",
+        "ahab"
+      ],
+      "total": 2,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 846
+        },
+        {
+          "book_id": 1260,
+          "score": 6
+        }
+      ]
+    },
+    {
+      "query": "elizabeth darcy",
+      "terms": [
+        "elizabeth",
+        "darcy"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 1342,
+          "score": 1077
+        }
+      ]
+    },
+    {
+      "query": "jane rochester",
+      "terms": [
+        "jane",
+        "rochester"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 1260,
+          "score": 713
+        }
+      ]
+    },
+    {
+      "query": "ship sea captain",
+      "terms": [
+        "ship",
+        "sea",
+        "captain"
+      ],
+      "total": 10,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 1303
+        },
+        {
+          "book_id": 521,
+          "score": 542
+        },
+        {
+          "book_id": 84,
+          "score": 47
+        },
+        {
+          "book_id": 98,
+          "score": 46
+        },
+        {
+          "book_id": 1400,
+          "score": 35
+        },
+        {
+          "book_id": 1355,
+          "score": 32
+        },
+        {
+          "book_id": 1260,
+          "score": 28
+        },
+        {
+          "book_id": 76,
+          "score": 20
+        },
+        {
+          "book_id": 1661,
+          "score": 17
+        },
+        {
+          "book_id": 74,
+          "score": 7
+        }
+      ]
+    },
+    {
+      "query": "christmas spirit",
+      "terms": [
+        "christmas",
+        "spirit"
+      ],
+      "total": 8,
+      "results": [
+        {
+          "book_id": 46,
+          "score": 178
+        },
+        {
+          "book_id": 1260,
+          "score": 55
+        },
+        {
+          "book_id": 1400,
+          "score": 25
+        },
+        {
+          "book_id": 2701,
+          "score": 25
+        },
+        {
+          "book_id": 1342,
+          "score": 17
+        },
+        {
+          "book_id": 98,
+          "score": 16
+        },
+        {
+          "book_id": 1661,
+          "score": 11
+        },
+        {
+          "book_id": 76,
+          "score": 8
+        }
+      ]
+    },
+    {
+      "query": "river raft",
+      "terms": [
+        "river",
+        "raft"
+      ],
+      "total": 4,
+      "results": [
+        {
+          "book_id": 76,
+          "score": 260
+        },
+        {
+          "book_id": 521,
+          "score": 45
+        },
+        {
+          "book_id": 74,
+          "score": 39
+        },
+        {
+          "book_id": 84,
+          "score": 15
+        }
+      ]
+    },
+    {
+      "query": "dark night storm",
+      "terms": [
+        "dark",
+        "night",
+        "storm"
+      ],
+      "total": 14,
+      "results": [
+        {
+          "book_id": 1260,
+          "score": 328
+        },
+        {
+          "book_id": 98,
+          "score": 324
+        },
+        {
+          "book_id": 1400,
+          "score": 285
+        },
+        {
+          "book_id": 2701,
+          "score": 242
+        },
+        {
+          "book_id": 76,
+          "score": 216
+        },
+        {
+          "book_id": 1661,
+          "score": 160
+        },
+        {
+          "book_id": 26,
+          "score": 159
+        },
+        {
+          "book_id": 521,
+          "score": 138
+        },
+        {
+          "book_id": 84,
+          "score": 131
+        },
+        {
+          "book_id": 74,
+          "score": 130
+        },
+        {
+          "book_id": 46,
+          "score": 57
+        },
+        {
+          "book_id": 1355,
+          "score": 54
+        },
+        {
+          "book_id": 43,
+          "score": 40
+        },
+        {
+          "book_id": 1342,
+          "score": 39
+        }
+      ]
+    },
+    {
+      "query": "king queen",
+      "terms": [
+        "king",
+        "queen"
+      ],
+      "total": 11,
+      "results": [
+        {
+          "book_id": 76,
+          "score": 164
+        },
+        {
+          "book_id": 11,
+          "score": 139
+        },
+        {
+          "book_id": 2701,
+          "score": 83
+        },
+        {
+          "book_id": 26,
+          "score": 52
+        },
+        {
+          "book_id": 98,
+          "score": 42
+        },
+        {
+          "book_id": 1661,
+          "score": 28
+        },
+        {
+          "book_id": 1400,
+          "score": 19
+        },
+        {
+          "book_id": 1260,
+          "score": 6
+        },
+        {
+          "book_id": 84,
+          "score": 4
+        },
+        {
+          "book_id": 1355,
+          "score": 4
+        },
+        {
+          "book_id": 74,
+          "score": 3
+        }
+      ]
+    },
+    {
+      "query": "dimensions square",
+      "terms": [
+        "dimensions",
+        "square"
+      ],
+      "total": 5,
+      "results": [
+        {
+          "book_id": 201,
+          "score": 118
+        },
+        {
+          "book_id": 2701,
+          "score": 18
+        },
+        {
+          "book_id": 1260,
+          "score": 15
+        },
+        {
+          "book_id": 98,
+          "score": 5
+        },
+        {
+          "book_id": 26,
+          "score": 4
+        }
+      ]
+    },
+    {
+      "query": "Moby-Dick",
+      "terms": [
+        "moby",
+        "dick"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 172
+        }
+      ]
+    },
+    {
+      "query": "SHERLOCK Holmes",
+      "terms": [
+        "sherlock",
+        "holmes"
+      ],
+      "total": 1,
+      "results": [
+        {
+          "book_id": 1661,
+          "score": 561
+        }
+      ]
+    },
+    {
+      "query": "pride 1813 prejudice",
+      "terms": [
+        "pride",
+        "prejudice"
+      ],
+      "total": 6,
+      "results": [
+        {
+          "book_id": 1342,
+          "score": 68
+        },
+        {
+          "book_id": 1260,
+          "score": 25
+        },
+        {
+          "book_id": 1400,
+          "score": 12
+        },
+        {
+          "book_id": 84,
+          "score": 8
+        },
+        {
+          "book_id": 1661,
+          "score": 6
+        },
+        {
+          "book_id": 521,
+          "score": 3
+        }
+      ]
+    },
+    {
+      "query": "whale whale whale",
+      "terms": [
+        "whale"
+      ],
+      "total": 3,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 1240
+        },
+        {
+          "book_id": 84,
+          "score": 3
+        },
+        {
+          "book_id": 76,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "the whale",
+      "terms": [
+        "whale"
+      ],
+      "total": 3,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 1240
+        },
+        {
+          "book_id": 84,
+          "score": 3
+        },
+        {
+          "book_id": 76,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "chapter xii",
+      "terms": [
+        "chapter"
+      ],
+      "total": 13,
+      "results": [
+        {
+          "book_id": 2701,
+          "score": 308
+        },
+        {
+          "book_id": 1400,
+          "score": 122
+        },
+        {
+          "book_id": 98,
+          "score": 90
+        },
+        {
+          "book_id": 1342,
+          "score": 89
+        },
+        {
+          "book_id": 76,
+          "score": 86
+        },
+        {
+          "book_id": 74,
+          "score": 72
+        },
+        {
+          "book_id": 84,
+          "score": 48
+        },
+        {
+          "book_id": 1260,
+          "score": 45
+        },
+        {
+          "book_id": 521,
+          "score": 40
+        },
+        {
+          "book_id": 1355,
+          "score": 39
+        },
+        {
+          "book_id": 11,
+          "score": 24
+        },
+        {
+          "book_id": 844,
+          "score": 1
+        },
+        {
+          "book_id": 1661,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "query": "zzzzqx",
+      "terms": [
+        "zzzzqx"
+      ],
+      "total": 0,
+      "results": []
+    },
+    {
+      "query": "whale zzzzqx",
+      "terms": [
+        "whale",
+        "zzzzqx"
+      ],
+      "total": 0,
+      "results": []
+    },
+    {
+      "query": "the and of",
+      "terms": [],
+      "total": 0,
+      "results": []
+    }
+  ]
+}

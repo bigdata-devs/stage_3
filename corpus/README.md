@@ -69,10 +69,31 @@ go run ./cmd/corpus select    # rebuild the manifest from the catalog (resumes: 
 go run ./cmd/corpus fetch     # without the archive: download every manifest book mirror/ lacks, checking each checksum
 go run ./cmd/corpus verify    # check mirror/ against the manifest, offline; exit status 1 on any difference
 go run ./cmd/corpus serve -addr :8080    # serve mirror/ over HTTP; GET /healthz answers 200
+go run ./cmd/corpus expect -set smoke   # expected answers of queries.txt for a set, into expected/smoke.json
 ```
 
 `fetch` lists the books the mirror now serves with different bytes, or no longer serves; for those,
 only the team archive has the exact file.
+
+## Expected query results
+
+`queries.txt` is a fixed list of search queries, and `expected/<sets>.json` holds the answer each
+one must get once those sets are indexed: the total and the ordered book IDs of the first page
+(limit 20, the search API default). `expect` computes them without the cluster, from the books of
+`mirror/` (each one checked against its checksum), with the same tokenizer as the services and
+the ranking of the search API: books that contain every query word, by the sum of their
+frequencies, highest first, ties by lowest book ID (`DECISIONS.md` #23).
+
+```bash
+go run ./cmd/corpus expect -set smoke            # -> expected/smoke.json
+go run ./cmd/corpus expect -set base             # -> expected/base.json
+go run ./cmd/corpus expect -set smoke,base       # both sets indexed together -> expected/smoke+base.json
+```
+
+Both files are committed and copied into the images at `/usr/share/boogle/expected`, so the lab
+needs no Go. `control -check-queries` compares them with the gateway's answers
+([docs/control.md](../docs/control.md#query-check-mode)). Changing `queries.txt`, the tokenizer,
+the ranking or the manifest means regenerating them in the same commit.
 
 ## Using the local mirror
 

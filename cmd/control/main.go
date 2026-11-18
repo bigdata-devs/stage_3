@@ -16,6 +16,7 @@ import (
 	"boogle-engine/internal/logctx"
 	"boogle-engine/internal/models"
 	"boogle-engine/internal/mongodb"
+	"boogle-engine/internal/oracle"
 )
 
 const pollInterval = time.Second
@@ -39,6 +40,9 @@ func run(arguments []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if config.checkQueries != "" {
+		return checkQueries(ctx, config)
+	}
 	client, err := connectDatamart(ctx)
 	if err != nil {
 		return err
@@ -77,6 +81,30 @@ func verifyIndexed(ctx context.Context, config controlConfig, board mongodb.Task
 	}
 	_, err = verifier.Verify(ctx)
 	return err
+}
+
+func checkQueries(ctx context.Context, config controlConfig) error {
+	expectations, err := readExpectations(config.checkQueries)
+	if err != nil {
+		return err
+	}
+	checker, err := control.NewQueryChecker(httpclient.NewSearchClient(config.searchURL, config.requestTimeout))
+	if err != nil {
+		return err
+	}
+	slog.Info("[CONTROL] checking queries", "file", config.checkQueries, "queries", len(expectations.Queries),
+		"search_url", config.searchURL)
+	_, err = checker.Check(ctx, expectations)
+	return err
+}
+
+func readExpectations(path string) (oracle.Expectations, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return oracle.Expectations{}, err
+	}
+	defer file.Close()
+	return oracle.ReadExpectations(file)
 }
 
 func gatherCandidates(ctx context.Context, config controlConfig, board mongodb.TaskQueue) ([]models.BookID, error) {

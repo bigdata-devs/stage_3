@@ -20,7 +20,8 @@ siguiente, en este orden:
    - ~~por qué faltaban líneas de acceso de la pasarela~~ (hecho el 2026-11-18);
    - el script para sacar los resultados del laboratorio: las máquinas envían y el portátil
      recibe, porque al revés no hay conexión;
-   - el fichero de resultados esperados de las búsquedas.
+   - ~~el fichero de resultados esperados de las búsquedas~~ (hecho el 2026-11-18,
+     `DECISIONS.md` #23).
 2. ~~Dónde corren el generador de carga y el espejo de libros~~: los dos en un sexto ordenador
    del laboratorio (`DECISIONS.md` #22).
 3. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
@@ -36,7 +37,7 @@ siguiente, en este orden:
 
 **Integrador en este momento:** Tomás.
 **Última actualización:** 2026-11-18.
-**Último commit (asunto):** `docs: serve the book mirror from the load-generator computer`
+**Último commit (asunto):** `feat: check search answers against expected results`
 
 ---
 
@@ -174,9 +175,13 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
         desde cada máquina, porque el portátil no puede conectarse a ellas. Guarda también la
         salida del control en un fichero. Sustituye al receptor provisional del 2026-11-18
         (`DECISIONS.md` #21, Pendiente).
-  - [ ] Fichero de resultados esperados para un conjunto fijo de consultas sobre el montón humo,
-        y una comprobación que lo compare con lo que devuelve la pasarela. Se adelanta aquí desde
-        la Fase 4: ya hace falta para demostrar el §2.1 en el Diseño A.
+  - [x] Resultados esperados (2026-11-18, `DECISIONS.md` #23):
+        - 29 consultas fijas en `corpus/queries.txt`;
+        - `corpus expect` calcula sus respuestas desde el espejo, sin el clúster
+          (`corpus/expected/smoke.json` y `base.json`);
+        - `control -check-queries` las compara con la pasarela;
+        - probado en el ensayo de un solo ordenador: 29 de 29 con el montón humo;
+        - se ejecuta en la próxima sesión de laboratorio (`RUNBOOK.md`, paso 7).
 - [ ] `internal/indexpublisher`: construcción y publicación de versiones completas del índice.
 - [ ] Cada réplica de Search sirve desde su copia local, resolviendo la versión vigente; su
       readiness depende de tener la versión publicada.
@@ -217,7 +222,8 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       su enlace de red.
 - [ ] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación.
 - [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
-      índice (fichero de resultados esperados) antes de comparar velocidad.
+      índice antes de comparar velocidad: `control -check-queries` con el fichero del montón cargado
+      (`DECISIONS.md` #23).
 - [ ] Benchmarks pareados con la disciplina del Stage 2 (herencia H12) corrigiendo sus debilidades
       (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
       métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
