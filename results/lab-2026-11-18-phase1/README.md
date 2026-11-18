@@ -127,9 +127,12 @@ does not show whether any of them failed. That trace is done per design in Phase
 - **Reboot.** One power cycle on one machine kept both Docker and the home folder
   (`DECISIONS.md` #9 updated). One observation only.
 - **Not captured:**
-  - The gateway's access lines: `pc-1427/boogle-pc-1427-nginx-1.txt` has no request line at all,
-    although the access log is configured to stdout (`deploy/gateway/nginx.conf`) and its request
-    IDs were seen in docker-compose (`PLAN.md`).
+  - Part of the gateway's access lines. `pc-1427/boogle-pc-1427-nginx-1.txt` has the 8 searches of
+    13:42:59, each with its `request_id`, `upstream` and `served_by`. It does not have the 18
+    searches the workers served between 13:16 and 13:20, before the gateway reloads of
+    13:32:56 and 13:33:03. The most likely cause is the buffered access log (`buffer=64k
+    flush=1s`): those lines were never written. The cause is not reproduced on the laptop. The
+    access log is unbuffered since then (`deploy/gateway/nginx.conf`).
   - The body of the search responses (`-o /dev/null`).
   - The control output, which is copied above by hand from the terminal.
 
