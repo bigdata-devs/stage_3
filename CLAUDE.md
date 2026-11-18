@@ -105,8 +105,9 @@ a wired lab network or a dedicated router if it does not.
   into the lab network. Anything that must leave the lab is sent by the lab machines; anything
   that must call the cluster (load generator, chaos scripts) runs on a lab machine or is reached
   from one.
-- **The corpus mirror** that crawlers download from during benchmarks runs on the load-generator
-  laptop, never on a lab node, and is never fault-injected (`DECISIONS.md` #8). Automated
+- **The corpus mirror** that crawlers download from during benchmarks runs on the sixth lab
+  computer, next to the load generator, never on a cluster node, and is never fault-injected
+  (`DECISIONS.md` #8, #22). Until that is set up, the laptop serves it. Automated
   downloads from Gutenberg go to the official mirror `gutenberg.pglaf.org`, never to
   `www.gutenberg.org` (robot policy; `DECISIONS.md` #8); see `corpus/README.md`.
 - **The five team laptops (all Windows with Docker Desktop)** are for development and for
