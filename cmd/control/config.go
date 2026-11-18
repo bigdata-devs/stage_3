@@ -26,6 +26,7 @@ type controlConfig struct {
 	discover       bool
 	retryFailed    bool
 	verify         bool
+	checkQueries   string
 	bookIDs        []models.BookID
 }
 
@@ -39,7 +40,7 @@ func parseConfig(arguments []string) (controlConfig, error) {
 	if config.requestTimeout <= 0 || config.waitTimeout <= 0 {
 		return controlConfig{}, fmt.Errorf("timeouts must be positive, got -timeout %s and -wait-timeout %s", config.requestTimeout, config.waitTimeout)
 	}
-	if config.verify {
+	if config.verify || config.checkQueries != "" {
 		return verifyConfig(*config)
 	}
 	bookIDs, err := selection.bookIDs(config.retryFailed)
@@ -53,7 +54,7 @@ func parseConfig(arguments []string) (controlConfig, error) {
 
 func verifyConfig(config controlConfig) (controlConfig, error) {
 	if config.searchURL == "" {
-		return controlConfig{}, errors.New("verify mode requires -search-url or SEARCH_URL")
+		return controlConfig{}, errors.New("-verify and -check-queries require -search-url or SEARCH_URL")
 	}
 	config.bookIDs = []models.BookID{}
 	return config, nil
@@ -64,13 +65,16 @@ func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	flags.StringVar(&config.ingestionURL, "ingestion-url", envOr("INGESTION_URL", defaultIngestionURL),
 		"base URL of an ingestion worker (env INGESTION_URL, only used by -discover)")
 	flags.StringVar(&config.searchURL, "search-url", envOr("SEARCH_URL", defaultSearchURL),
-		"base URL of a search worker (env SEARCH_URL, only used by -verify)")
+		"base URL of the search API (env SEARCH_URL, only used by -verify and -check-queries)")
 	flags.DurationVar(&config.requestTimeout, "timeout", defaultTimeout, "time limit of one HTTP call to a worker")
 	flags.DurationVar(&config.waitTimeout, "wait-timeout", defaultWaitTimeout,
 		"how long to wait for every book to be indexed or failed; the tasks go on without the control module")
 	flags.BoolVar(&config.retryFailed, "retry-failed", false, "offer every failed task again and wait for those books too")
 	flags.BoolVar(&config.verify, "verify", false,
 		"check that every book whose index task is done is published by search (requires -search-url)")
+	flags.StringVar(&config.checkQueries, "check-queries", "",
+		"expected-results file (corpus expect): send each query to -search-url and compare the answers; "+
+			"the images carry corpus/expected/ in /usr/share/boogle/expected")
 	return config
 }
 

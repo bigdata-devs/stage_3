@@ -1,0 +1,41 @@
+# Fixed query set (DECISIONS.md #23). One query per line, sent as the q parameter of GET /search;
+# lines starting with # and blank lines are ignored. `go run ./cmd/corpus expect` computes the
+# expected answer of each query for a set of corpus books; `control -check-queries` sends them
+# through the gateway and compares. Changing this file means regenerating corpus/expected/.
+#
+# Single words, rare and common
+alice
+whale
+frankenstein
+scrooge
+holmes
+monster
+island
+ghost
+love
+house
+# Several words, matched with AND
+sherlock holmes
+captain ahab
+elizabeth darcy
+jane rochester
+ship sea captain
+christmas spirit
+river raft
+dark night storm
+king queen
+dimensions square
+# Case, punctuation and digits split words exactly like book text
+Moby-Dick
+SHERLOCK Holmes
+pride 1813 prejudice
+# Repeated words count once
+whale whale whale
+# Stop words and Roman numerals are ignored
+the whale
+chapter xii
+# Matches nothing
+zzzzqx
+whale zzzzqx
+# Only stop words: valid, matches nothing
+the and of

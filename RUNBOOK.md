@@ -129,6 +129,13 @@ Search through the gateway from any machine. `X-Served-By` names the worker that
 curl -s -D - "http://<infra-ip>:7003/search?q=alice"
 ```
 
+Check that the answers are the expected ones (`DECISIONS.md` #23). The file must match the sets
+that are indexed (`smoke.json` for the smoke set alone); it exits with status 1 if any query differs:
+
+```bash
+scripts/node.sh control <infra machine> deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke.json
+```
+
 Other flags of `control` (`-from/-to`, `-discover`, `-retry-failed`) are in
 [docs/control.md](docs/control.md).
 
@@ -315,7 +322,12 @@ and in the `PLAN.md` Inbox.
    These are the 20 books of the smoke set (`corpus/README.md`). Each book crosses physical
    machines: one worker ingests it, possibly another indexes it, and any search instance serves it.
    `grep "book_id=<id> "` in each worker's logs (`docker logs boogle-<machine>-worker-1`) shows
-   which node did each step.
+   which node did each step. Then check the 29 expected answers (section 6); each `query matches`
+   line names the worker that answered in `served_by`:
+
+   ```bash
+   scripts/node.sh control <infra machine> deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke.json
+   ```
 8. Interchangeable workers: change one worker's roles in `lab.hosts` (for example to `search`
    only), publish it again with `bundle.sh hosts`, run `fetch.sh` and `node.sh up` on that machine,
    and show that its roles changed in `node.sh status`.

@@ -7,5 +7,6 @@ test/load/results
 cmd/*/results
 results
 corpus
+!corpus/expected
 docs/report
 *.log

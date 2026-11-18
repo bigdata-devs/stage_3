@@ -21,6 +21,21 @@ type SearchService interface {
 	IsPublished(ctx context.Context, bookID models.BookID) (bool, error)
 }
 
+// QueryAnswer is what the public search API returned for one query: the total match count, the
+// book IDs of the returned page in order, and the request ID and node named in the response
+// headers.
+type QueryAnswer struct {
+	Total     int
+	BookIDs   []models.BookID
+	RequestID string
+	ServedBy  string
+}
+
+// QuerySearcher sends one query to the public search API with the given result limit.
+type QuerySearcher interface {
+	SearchQuery(ctx context.Context, query string, limit int) (QueryAnswer, error)
+}
+
 type IndexedBookLister interface {
 	IndexedIDs(ctx context.Context) ([]models.BookID, error)
 }

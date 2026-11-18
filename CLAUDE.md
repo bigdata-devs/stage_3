@@ -356,7 +356,7 @@ stage_3/
 │   ├── ingestion/ ├── indexing/ └── search/
 ├── cmd/
 │   ├── worker/                  # NEW: one binary, role(s) chosen by config/flags
-│   ├── corpus/                  # corpus tool: select / fetch / verify / serve the mirror
+│   ├── corpus/                  # corpus tool: select / fetch / verify / serve the mirror / expect
 │   └── control/                 # submits ingest tasks to the shared task list and watches them (DECISIONS #16)
 ├── internal/
 │   ├── ingestion/ ├── indexing/ ├── search/ ├── control/      # cores, as in Stage 2
@@ -370,6 +370,7 @@ stage_3/
 │   ├── indexpublisher/          # Design A only: versioned full-copy publication adapter
 │   ├── crawler/ ├── indexer/ ├── models/                       # unchanged domain/adapters
 │   ├── corpus/ ├── bookmirror/  # corpus manifest + selection; on-disk mirror and its HTTP server
+│   ├── oracle/                  # expected query answers computed from the mirror, not the cluster (DECISIONS #23)
 │   └── api/<service>api/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
@@ -386,7 +387,7 @@ stage_3/
 │   ├── requirements_matrix.md   # requirement → evidence, owned by Auditoría
 │   ├── report/                  # final PDF/LaTeX report
 │   └── figures/
-├── corpus/                      # manifest.csv + selection.json committed; mirror/ and cache/ ignored
+├── corpus/                      # manifest.csv, selection.json, queries.txt, expected/ committed; mirror/, cache/ ignored
 ├── scripts/
 ├── dist/<ref>/                  # lab bundle built by scripts/bundle.sh (source + images + fetch.sh); ignored (DECISIONS #21)
 ├── test/load/results/

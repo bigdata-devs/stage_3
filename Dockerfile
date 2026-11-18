@@ -17,5 +17,6 @@ RUN apk add --no-cache ca-certificates \
     && mkdir -p /data/datalake /data/control \
     && chown -R boogle:boogle /data
 COPY --from=builder /out/boogle /usr/local/bin/boogle
+COPY --from=builder /src/corpus/expected /usr/share/boogle/expected
 USER boogle
 ENTRYPOINT ["/usr/local/bin/boogle"]

@@ -723,6 +723,53 @@ descarga solo las de su tipo.)*
 
 ---
 
+## #23 — Resultados esperados: un oráculo fuera de MongoDB y una comprobación por la pasarela
+
+- **Fecha:** 2026-11-18. **Decidida por:** Tomás (diseño aprobado en el chat).
+- **Decisión:** las respuestas esperadas de un conjunto fijo de consultas se calculan **sin el
+  clúster**, directamente desde los libros del espejo, y una comprobación las compara con lo que
+  devuelve la pasarela.
+  - **Consultas:** `corpus/queries.txt`, 29 consultas fijas. Incluyen palabras raras y comunes,
+    varias palabras (AND), mayúsculas y signos, palabras repetidas, palabras vacías y números
+    romanos, y consultas sin resultados.
+  - **Oráculo** (`internal/oracle`): un índice invertido en memoria. Lee cada libro del espejo,
+    comprueba su SHA-256 contra el manifiesto, lo separa con `crawler.SplitBookText` y lo trocea
+    con `indexer.ProcessText`, el mismo tokenizer del sistema (herencia H2). Para cada consulta:
+    - las palabras pasan por la misma normalización que la búsqueda: sin palabras vacías ni números
+      romanos, sin repetidas, como mucho 10;
+    - un libro sale solo si tiene **todas** las palabras (AND);
+    - orden: suma de frecuencias de mayor a menor y, si empatan, ID de libro de menor a mayor.
+  - **Fichero de resultados esperados:** `go run ./cmd/corpus expect -set smoke` escribe
+    `corpus/expected/smoke.json` con el total y los IDs ordenados de cada consulta (límite 20, el
+    de la API). `base.json` es lo mismo para el montón base. Los dos están en el repo y en las
+    imágenes (`/usr/share/boogle/expected`), así que en el laboratorio no hace falta Go.
+  - **Comprobación:** `control -check-queries <fichero>` manda cada consulta a la pasarela y compara
+    el total y la lista ordenada de IDs. Cada consulta deja una línea de log con `request_id` y
+    `served_by`, así que se sabe qué trabajador dio cada respuesta. Si alguna difiere, termina con
+    estado 1.
+- **Por qué:**
+  - El enunciado pide en el repo los resultados esperados de las consultas (§6.2), que las
+    búsquedas devuelvan lo esperado aunque los datos estén en otro nodo (§2.1) y comprobar la
+    equivalencia de los dos diseños sobre el mismo estado del índice antes de comparar velocidad
+    (§4.1).
+  - Si las respuestas esperadas salieran de MongoDB, un fallo del datamart quedaría copiado en el
+    fichero y nunca se vería. El oráculo comparte con el sistema solo el tokenizer, que H2 obliga a
+    compartir, y la regla de orden, que es parte del contrato de la API.
+  - Sirve igual para el Diseño A y el Diseño B: los dos se comparan contra el mismo fichero.
+- **Cuándo se ejecuta:** fuera de las ventanas de medida. Tras cargar un montón y antes de medir
+  (equivalencia, §4.1), y tras una caída para la integridad (§5.3). k6 solo mide; no comprueba
+  contenidos.
+- **Alternativas descartadas:**
+  - **Guardar a mano lo que devolvió el sistema un día:** confirmaría los errores que ya tuviera.
+  - **Comparar solo los totales:** no detecta un orden equivocado ni un libro cambiado por otro.
+- **Probado (2026-11-18):** en el ensayo en un solo ordenador (infra, w1 y w2), con el montón humo
+  cargado, `smoke.json` da 29 de 29 iguales; con `base.json` sobre ese mismo índice, 26 consultas
+  difieren y termina con estado 1, como debe.
+- **Si cambia:** `corpus/queries.txt`, el tokenizer, la regla de orden o el manifiesto obligan a
+  regenerar `corpus/expected/` en el mismo commit.
+
+---
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

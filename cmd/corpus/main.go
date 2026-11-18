@@ -18,6 +18,7 @@ commands:
   fetch    download into the mirror every manifest book it lacks, checking each checksum
   verify   check the mirror against the manifest without downloading anything
   serve    serve the mirror over HTTP with the Gutenberg cache URL layout
+  expect   compute the expected search results of corpus/queries.txt for some corpus sets
 
 run "corpus <command> -h" for the flags of a command`
 
@@ -50,6 +51,7 @@ func run(ctx context.Context, arguments []string) error {
 		"fetch":  runFetch,
 		"verify": runVerify,
 		"serve":  runServe,
+		"expect": runExpect,
 	}
 	command, found := commands[arguments[0]]
 	if !found {

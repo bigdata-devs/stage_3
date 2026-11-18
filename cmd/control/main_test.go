@@ -19,6 +19,20 @@ func TestParseConfigAcceptsVerifyWithoutBookIDs(t *testing.T) {
 	}
 }
 
+func TestParseConfigAcceptsCheckQueriesWithoutBookIDs(t *testing.T) {
+	config, err := parseConfig([]string{"-check-queries", "corpus/expected/smoke.json"})
+
+	if err != nil {
+		t.Fatalf("parseConfig: %v", err)
+	}
+	if config.checkQueries != "corpus/expected/smoke.json" || config.searchURL == "" || len(config.bookIDs) != 0 {
+		t.Fatalf("config = %+v, want query-check mode with a search URL and no candidates", config)
+	}
+	if _, err := parseConfig([]string{"-check-queries", "x.json", "-search-url", ""}); err == nil {
+		t.Fatal("parseConfig accepted -check-queries without a search URL")
+	}
+}
+
 func TestParseConfigRejectsVerifyWithoutSearchURL(t *testing.T) {
 	if _, err := parseConfig([]string{"-verify", "-search-url", ""}); err == nil {
 		t.Fatal("parseConfig accepted -verify without a search URL")
