@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Takes the results of a lab run off the lab machines (DECISIONS.md #24). The laptop cannot open
+# connections into the lab network, so each lab machine sends its own files, and the laptop
+# receives them in the bundle server (scripts/bundle.sh serve) and accepts them into results/.
+#
+#   scripts/collect.sh send   <run_id> <machine> [cluster-file]   on each lab machine, after a run
+#   scripts/collect.sh accept <run_id>                            on the laptop, once all have sent
+#
+# send gathers into dist/outbox/<run_id>/<machine>/ the docker logs of every container of the
+# machine, scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
+# scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh) and, on the infra
+# machine, the control outputs scripts/node.sh control saved since the last send. It writes
+# SHA256SUMS and uploads every file, SHA256SUMS last, to RESULTS_URL/<run_id>/<machine>/
+# (RESULTS_URL from the environment or the cluster file). The local copy stays: if the upload
+# fails, run send again, or copy the folder to the laptop's dist/incoming/<run_id>/ (USB stick).
+# accept checks every machine folder of dist/incoming/<run_id>/ against its SHA256SUMS and moves
+# it to results/<run_id>/<machine>/. It moves nothing if any folder fails the check or already
+# exists in results/: a run folder is never overwritten.
+# Works unchanged in Git Bash on Windows and in bash on Linux.
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+
+die() { echo "collect.sh: $*" >&2; exit 1; }
+
+usage() {
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  exit 2
+}
+
+check_name() {
+  [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "invalid $1 '$2': use letters, digits, '.', '_' and '-'"
+}
+
+kind_of() {
+  local settings
+  settings="$("$repo/scripts/node.sh" env "$1" "$2")" || exit 1
+  sed -n 's/^machine=[^ ]* kind=\([a-z]*\) .*/\1/p' <<<"$settings"
+}
+
+results_url_of() {
+  local key value="${RESULTS_URL:-}"
+  if [[ -z "$value" ]]; then
+    while read -r key _ || [[ -n "${key:-}" ]]; do
+      [[ "$key" == RESULTS_URL=* ]] && value="${key#RESULTS_URL=}"
+    done < "$1"
+  fi
+  value="${value%$'\r'}"
+  echo "${value%/}"
+}
+
+describe_source() {
+  if [[ -f "$repo/.bundle/manifest.txt" ]]; then
+    grep -E '^(ref|commit|built) ' "$repo/.bundle/manifest.txt"
+  elif (cd "$repo" && git rev-parse HEAD) >/dev/null 2>&1; then
+    echo "ref $(cd "$repo" && git describe --tags --always --dirty)"
+    echo "commit $(cd "$repo" && git rev-parse HEAD)"
+  else
+    echo "ref unknown"
+  fi
+}
+
+save_container_logs() {
+  local out="$1" machine="$2" container
+  while read -r container; do
+    [[ -n "$container" ]] || continue
+    docker logs "$container" > "$out/$container.txt" 2>&1 || echo "collect.sh: no logs for $container" >&2
+  done < <(docker ps -a --filter "label=com.docker.compose.project=boogle-${machine,,}" --format '{{.Names}}')
+}
+
+copy_local_results() {
+  local out="$1" saved
+  for saved in "$repo/results/$2"/*; do
+    [[ -e "$saved" ]] || continue
+    case "${saved##*/}" in
+      collect.txt|status.txt|SHA256SUMS) die "$saved: that name is reserved for the files collect.sh writes" ;;
+    esac
+    if [[ -f "$saved" ]]; then cp "$saved" "$out/"; else echo "collect.sh: $saved is not a file and is not sent" >&2; fi
+  done
+  return 0
+}
+
+move_control_outputs() {
+  local out="$1" saved
+  for saved in "$repo"/dist/control/control-*.txt; do
+    [[ -e "$saved" ]] && mv "$saved" "$out/"
+  done
+  return 0
+}
+
+listed_files() {
+  local folder="$1" file
+  for file in "$folder"/*; do
+    [[ -f "$file" && "${file##*/}" != SHA256SUMS ]] && echo "${file##*/}"
+  done
+  return 0
+}
+
+write_checksums() {
+  local out="$1" names
+  mapfile -t names < <(listed_files "$out")
+  (cd "$out" && sha256sum "${names[@]}") > "$out/SHA256SUMS"
+}
+
+gather() {
+  local out="$1" run_id="$2" machine="$3" file="$4" kind="$5"
+  mkdir -p "$out"
+  copy_local_results "$out" "$run_id"
+  {
+    echo "run $run_id"
+    echo "machine $machine"
+    echo "kind $kind"
+    echo "hostname $(hostname)"
+    echo "collected $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    describe_source
+  } > "$out/collect.txt"
+  save_container_logs "$out" "$machine"
+  "$repo/scripts/node.sh" status "$machine" "$file" > "$out/status.txt" 2>&1 || true
+  [[ "$kind" != infra ]] || move_control_outputs "$out"
+  write_checksums "$out"
+}
+
+upload() {
+  local out="$1" url="$2" names name
+  mapfile -t names < <(listed_files "$out")
+  for name in "${names[@]}" SHA256SUMS; do
+    (cd "$out" && curl -fsS --connect-timeout 5 --retry 2 -T "$name" "$url/$name") >/dev/null || return 1
+  done
+}
+
+send() {
+  local run_id="$1" machine="$2" file="$3" kind url out
+  check_name run_id "$run_id"
+  check_name machine "$machine"
+  command -v docker >/dev/null 2>&1 || die "docker is not available on this machine"
+  kind="$(kind_of "$machine" "$file")"
+  [[ -n "$kind" ]] || die "cannot tell the kind of machine '$machine' from scripts/node.sh env"
+  url="$(results_url_of "$file")"
+  out="$repo/dist/outbox/$run_id/$machine"
+  gather "$out" "$run_id" "$machine" "$file" "$kind"
+  echo "collected $(listed_files "$out" | wc -l | tr -d ' ') files in $out"
+  if [[ -z "$url" ]]; then
+    echo "collect.sh: RESULTS_URL is not set: copy $out to the laptop's dist/incoming/$run_id/" >&2
+    return 0
+  fi
+  upload "$out" "$url/$run_id/$machine" ||
+    die "upload to $url failed; the files stay in $out: run send again, or copy them to the laptop's dist/incoming/$run_id/"
+  echo "sent to $url/$run_id/$machine/"
+}
+
+check_received() {
+  local folder="$1" target="$2"
+  [[ ! -e "$target" ]] || die "$target already exists: a run folder is never overwritten (send again with another run_id)"
+  [[ -f "$folder/SHA256SUMS" ]] || die "$folder has no SHA256SUMS: has its machine finished sending?"
+  [[ "$(listed_files "$folder" | sort)" == "$(sed 's/^[0-9a-f]* [ *]//' "$folder/SHA256SUMS" | sort)" ]] ||
+    die "$folder has files that SHA256SUMS does not list, or misses some it lists"
+  (cd "$folder" && sha256sum --quiet -c SHA256SUMS) || die "$folder does not match its SHA256SUMS"
+}
+
+received_machines() {
+  local folder
+  for folder in "$1"/*/; do
+    [[ -d "$folder" ]] && basename "$folder"
+  done
+  return 0
+}
+
+accept() {
+  local run_id="$1" incoming results machines machine
+  check_name run_id "$run_id"
+  incoming="$repo/dist/incoming/$run_id"
+  results="$repo/results/$run_id"
+  mapfile -t machines < <(received_machines "$incoming")
+  [[ ${#machines[@]} -gt 0 ]] || die "nothing received for $run_id in $incoming"
+  for machine in "${machines[@]}"; do
+    check_received "$incoming/$machine" "$results/$machine"
+  done
+  mkdir -p "$results"
+  for machine in "${machines[@]}"; do
+    mv "$incoming/$machine" "$results/$machine"
+    echo "accepted $machine: $(listed_files "$results/$machine" | wc -l | tr -d ' ') files, checksums match"
+  done
+  rmdir "$incoming" 2>/dev/null || true
+  echo "results/$run_id is ready: write its README.md, then commit the folder"
+}
+
+main() {
+  [[ $# -ge 1 ]] || usage
+  case "$1" in
+    send)   [[ $# -eq 3 || $# -eq 4 ]] || usage; send "$2" "$3" "${4:-${CLUSTER_FILE:-$repo/deploy/cluster/lab.hosts}}" ;;
+    accept) [[ $# -eq 2 ]] || usage; accept "$2" ;;
+    *)      usage ;;
+  esac
+}
+
+main "$@"

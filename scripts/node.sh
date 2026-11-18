@@ -8,6 +8,8 @@
 #   scripts/node.sh env     <machine> [cluster-file]   print the resolved settings
 #   scripts/node.sh control <machine> [cluster-file] -- <control flags>   (infra machine only)
 #
+# control also saves its output in dist/control/control-<UTC time>.txt, which scripts/collect.sh
+# send takes off the lab with the rest of the run (DECISIONS.md #24).
 # The cluster file defaults to $CLUSTER_FILE or deploy/cluster/lab.hosts. Format, one machine per
 # line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL):
 #   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [port=N] [serf=N]
@@ -22,7 +24,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "node.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -129,10 +131,27 @@ show_status() {
   compose exec -T nginx wget -qO- http://127.0.0.1:8081/routing || true
 }
 
+control_output_path() {
+  local stamp path suffix=1
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  path="$repo/dist/control/control-$stamp.txt"
+  while [[ -e "$path" ]]; do
+    suffix=$((suffix + 1))
+    path="$repo/dist/control/control-$stamp-$suffix.txt"
+  done
+  echo "$path"
+}
+
 run_control() {
   [[ "$KIND" == infra ]] || die "control runs on the infra machine"
   [[ "${1:-}" == "--" ]] && shift
-  compose --profile tools run --rm control "$@"
+  local saved status=0
+  saved="$(control_output_path)"
+  mkdir -p "$(dirname "$saved")"
+  echo "# scripts/node.sh control $NODE -- $* (started $(date -u +%Y-%m-%dT%H:%M:%SZ))" > "$saved"
+  compose --profile tools run --rm -T control "$@" 2>&1 | tee -a "$saved" || status=$?
+  echo "node.sh: control output saved to $saved" >&2
+  return "$status"
 }
 
 main() {

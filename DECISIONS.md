@@ -211,7 +211,7 @@ que una entrada nueva de este fichero diga lo contrario.
      (de ahí el límite de #7).
   3. **Los resultados se sacan al momento:** cada ejecución copia su carpeta `results/<run_id>/` al
      portátil o a GitHub al terminar. Lo que quede en una máquina del laboratorio se pierde al
-     apagarla.
+     apagarla. Cómo se hace: #24.
   4. **Ningún dato que tenga que sobrevivir entre sesiones vive en el laboratorio:** ni la copia de
      los libros (va al portátil, #8), ni resultados, ni configuración que no esté en el repo.
   5. **Tipos de caída:** reiniciar una máquina equivale a sustituirla por una vacía, no a parar un
@@ -680,7 +680,8 @@ descarga solo las de su tipo.)*
   3). Las máquinas no pueden subir a GitHub. Se resuelve antes de la Fase 4. El 2026-11-18 se
   hizo a mano: cada máquina subió sus ficheros con `curl -T` a un receptor HTTP provisional en el
   portátil. Hacerlo al revés no es posible, porque el portátil no puede abrir conexiones hacia
-  el laboratorio. Falta convertirlo en un script del repo.
+  el laboratorio. Falta convertirlo en un script del repo. **Resuelto en #24** (2026-11-18):
+  `scripts/collect.sh`.
 
 ## #22 — El generador de carga es un sexto ordenador del laboratorio
 
@@ -767,6 +768,73 @@ descarga solo las de su tipo.)*
   difieren y termina con estado 1, como debe.
 - **Si cambia:** `corpus/queries.txt`, el tokenizer, la regla de orden o el manifiesto obligan a
   regenerar `corpus/expected/` en el mismo commit.
+
+---
+
+## #24 — Los resultados salen del laboratorio subidos al servidor del paquete
+
+- **Fecha:** 2026-11-18. **Decidida por:** Javier (Integrador), en el chat. Resuelve el pendiente
+  de #21 y la regla 3 de #9.
+- **Decisión:**
+  1. **Receptor.** El mismo nginx que sirve el paquete (`scripts/bundle.sh serve`, puerto 8090)
+     acepta `PUT` en `/upload/<run_id>/<máquina>/<fichero>` con el módulo WebDAV de la imagen
+     oficial (`deploy/bundle/default.conf`). Solo `PUT`: lo subido no se puede listar, descargar
+     ni borrar, y no se puede pisar el paquete. Se guarda en `dist/incoming/`, fuera de git.
+  2. **Envío.** `scripts/collect.sh send <run_id> <máquina>` se ejecuta en cada máquina al terminar
+     cada ejecución, antes de `node.sh down`, que borra los contenedores y sus logs. Reúne en
+     `dist/outbox/<run_id>/<máquina>/`:
+     - los `docker logs` de sus contenedores;
+     - `status.txt` (`node.sh status`) y `collect.txt` (ejecución, máquina, etiqueta y commit del
+       paquete, #17);
+     - los ficheros que otros scripts dejaron en su `results/<run_id>/`, como la traza de
+       descubrimiento;
+     - en la máquina `infra`, las salidas del control guardadas desde el último envío;
+     - `SHA256SUMS`, con la suma de cada fichero.
+
+     Luego lo sube todo con `curl -T`, `SHA256SUMS` el último, a `RESULTS_URL`: una línea del
+     fichero de clúster, como `MIRROR_URL`. La copia local se queda: si falla la subida, se repite
+     `send` o se lleva la carpeta en un USB.
+  3. **Salida del control.** `node.sh control` la guarda además en
+     `dist/control/control-<hora UTC>.txt`, con el comando en la primera línea, y conserva su
+     estado de salida (el 1 de `-check-queries` cuando una consulta difiere).
+  4. **Aceptar.** En el portátil, `scripts/collect.sh accept <run_id>` comprueba cada carpeta de
+     máquina contra su `SHA256SUMS`, sin ficheros de más ni de menos, y la mueve a
+     `results/<run_id>/<máquina>/`. Si alguna falla, o ya existe en `results/`, no mueve ninguna:
+     una carpeta de ejecución nunca se pisa. `SHA256SUMS` se commitea con la carpeta, como registro
+     de integridad.
+- **Por qué:**
+  - El portátil no puede abrir conexiones hacia el laboratorio (#21, #22), así que tienen que
+    enviar las máquinas. Y en ellas no hay credenciales de GitHub (#11).
+  - Al reutilizar el servidor del paquete no hace falta ni puerto, ni regla de cortafuegos, ni
+    contenedor nuevos. Además, las máquinas ya llegan a él, porque de ahí bajan el paquete.
+  - La parada en `incoming/` evita que una subida repetida, con el `run_id` de otra ejecución o de
+    cualquiera en la misma red, pise evidencia ya guardada. Las sumas demuestran que lo guardado es
+    lo que salió de cada máquina.
+- **Alternativas descartadas:**
+  - **Un receptor en Go** (`cmd/corpus receive` o un binario nuevo): más código que mantener, y
+    mezclaría la herramienta del corpus con el despliegue, como ya se descartó en #21.
+  - **Un receptor aparte en otro puerto:** otra regla de cortafuegos y otro contenedor para lo
+    mismo.
+  - **Subir directamente a `results/`:** más simple, pero una subida repetida o con un `run_id`
+    equivocado pisaría ficheros ya commiteados.
+  - **scp o rsync desde las máquinas:** pide un servidor SSH en el portátil Windows y credenciales
+    en máquinas compartidas.
+- **Riesgo aceptado:** mientras se sirve el paquete, cualquiera en la misma red puede subir ficheros
+  a `dist/incoming/`, de hasta 512 MB cada uno. No puede leer ni borrar nada, `accept` rechaza lo
+  que no cuadre con las sumas y el servidor se para al terminar (`bundle.sh stop`).
+- **Comprobado (2026-11-18):**
+  - **Sin Docker,** con la misma configuración en nginx 1.24, trabajadores sin privilegios y un
+    `docker` simulado. `accept` rechaza un fichero alterado, un fichero de más, una máquina sin
+    `SHA256SUMS` (sin mover las otras) y una carpeta que ya existe. El servidor rechaza GET,
+    DELETE, MKCOL y PROPFIND en `/upload/`, y PUT fuera de `/upload/`.
+  - **Ensayo en el portátil de Javier** (Windows, Git Bash, Docker Desktop; infra, `w1` y `w2` de
+    `single-host.hosts`):
+    - dos ejecuciones del control guardadas, la segunda con estado 1;
+    - envío desde las tres máquinas y `accept` con las sumas correctas (8, 4 y 4 ficheros);
+    - 403 al intentar descargar lo subido.
+  - **El ensayo encontró un fallo que solo pasa en Windows, ya corregido:** con la conversión de
+    rutas de Git Bash desactivada, el `curl` y el `git` de Windows no abrían las rutas `/c/...`.
+    Ahora se ejecutan desde la carpeta, con nombres relativos.
 
 ---
 

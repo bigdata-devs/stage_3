@@ -4,8 +4,11 @@
 # tag: it is the record of which machine ran which roles.
 #
 # Cluster-wide settings: the book mirror on the load-generator laptop (DECISIONS.md #8). Without
-# MIRROR_URL the ingestion role downloads from gutenberg.pglaf.org.
+# MIRROR_URL the ingestion role downloads from gutenberg.pglaf.org. RESULTS_URL is where
+# scripts/collect.sh send uploads each machine's results: the laptop's bundle server
+# (DECISIONS.md #24).
 MIRROR_URL=http://192.168.1.50:8080
+RESULTS_URL=http://192.168.1.50:8090/upload
 
 # name    lan_ip          kind    roles
 infra     192.168.1.10    infra   -

@@ -7,6 +7,10 @@
 #   scripts/node.sh up w1 deploy/cluster/single-host.hosts
 #   scripts/node.sh up w2 deploy/cluster/single-host.hosts
 
+# The laptop's bundle server receives the results of scripts/collect.sh (DECISIONS.md #24); here
+# it is this same computer, so this line also takes this computer's LAN IP.
+RESULTS_URL=http://192.168.1.10:8090/upload
+
 # name    lan_ip          kind    roles                        options
 infra     192.168.1.10    infra   -
 w1        192.168.1.10    worker  ingestion,indexing,search    port=7010 serf=8311

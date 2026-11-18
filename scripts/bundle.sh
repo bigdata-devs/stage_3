@@ -12,6 +12,8 @@
 # machine that need each file with its SHA-256. The images are built from the archived source,
 # never from the working tree, so the bundle is exactly the ref. Copy dist/<ref>/ to a USB stick
 # as the fallback when the network between the laptop and the lab fails.
+# While serving, the same server receives the results the lab machines send with
+# scripts/collect.sh send (PUT under /upload/) into dist/incoming/ (DECISIONS.md #24).
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,11 +30,14 @@ THIRD_PARTY_IMAGES=(
 die() { echo "bundle.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
 dist_of() {
+  case "$1" in
+    incoming|outbox|control) die "'$1' is reserved in dist/ for collected results (DECISIONS.md #24)" ;;
+  esac
   echo "$repo/dist/${1//\//-}"
 }
 
@@ -102,14 +107,21 @@ copy_hosts() {
 }
 
 serve() {
-  local dist
+  local dist incoming="$repo/dist/incoming"
   dist="$(dist_of "$1")"
   [[ -f "$dist/manifest.txt" ]] || die "no bundle for $1: run scripts/bundle.sh build $1"
+  mkdir -p "$incoming"
+  chmod 0777 "$incoming"
   docker rm -f "$server" >/dev/null 2>&1 || true
-  MSYS_NO_PATHCONV=1 docker run -d --name "$server" -p "$port:80" -v "$(host_path "$dist"):/usr/share/nginx/html:ro" nginx:1.28-alpine >/dev/null
+  MSYS_NO_PATHCONV=1 docker run -d --name "$server" -p "$port:80" \
+    -v "$(host_path "$dist"):/usr/share/nginx/html:ro" \
+    -v "$(host_path "$repo/deploy/bundle"):/etc/nginx/conf.d:ro" \
+    -v "$(host_path "$incoming"):/srv/upload" \
+    nginx:1.28-alpine >/dev/null
   echo "serving $dist on port $port. On each lab machine:"
   echo "  curl -fsSO http://<this laptop's LAN IP>:$port/fetch.sh"
   echo "  bash fetch.sh http://<this laptop's LAN IP>:$port <none|infra|worker>"
+  echo "receiving results into $incoming: RESULTS_URL=http://<this laptop's LAN IP>:$port/upload in the cluster file"
 }
 
 main() {
