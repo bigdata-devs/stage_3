@@ -70,8 +70,11 @@ Each check runs within an 800 ms budget, below the 1 s timeout Consul gives it.
 
 A worker that runs several roles registers one instance per role, each with its own check, so a
 failing book store takes its ingestion instance out of the pool without touching its search
-instance. Design A will replace the search `published_index` probe with "the required version is
-loaded locally"; the probe is one function per role (`cmd/worker/health.go`), so nothing else
+instance. Design A replaces the search `published_index` probe (`DECISIONS.md` #25): an
+instance is ready when it has a verified index version loaded in memory and does not know of a
+published version more than T seconds newer. If it cannot read the version pointer, it stays ready
+with the last version it knew, and every response names the version it served
+(`X-Index-Version`). The probe is one function per role (`cmd/worker/health.go`), so nothing else
 changes.
 
 On `SIGTERM` the worker turns every readiness answer into `503 draining`, deregisters its
