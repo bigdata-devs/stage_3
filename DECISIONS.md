@@ -381,6 +381,7 @@ descarga solo las de su tipo.)*
   - **SeaweedFS:** cumple, pero son varias piezas que montar (master, volúmenes y pasarela S3).
   - **Una carpeta compartida por red (NFS/SMB):** depende de una sola máquina y del sistema
     operativo, y Docker Desktop en Windows la complica.
+- **Número de nodos y colocación:** se decide en #26 (2026-11-25), igual para los dos diseños.
 - **Consecuencia para las caídas:** con 3 copias y el modo `consistent` (por defecto), Garage
   necesita 2 de las 3 máquinas que guardan un objeto para leerlo o escribirlo. Perder una no corta
   nada; perder dos de las tres sí, hasta que vuelvan. Hay que tenerlo en cuenta al declarar el
@@ -510,7 +511,7 @@ descarga solo las de su tipo.)*
      dos colecciones de la versión publicada. ingestion e indexing: MongoDB (la lista de tareas) y
      el almacén de libros. Consul la llama cada 2 s con 1 s de límite; una instancia nueva empieza
      en `critical` y una que lleva 1 min en `critical` se borra. El Diseño A cambiará solo la
-     comprobación de search ("tengo cargada la versión requerida").
+     comprobación de search ("tengo cargada la versión requerida"; cómo, en #25).
   3. **Pasarela.** Imagen `boogle-engine/gateway` (`deploy/gateway`): nginx con consul-template
      0.43.1 como supervisor. consul-template escribe en el upstream las instancias de
      `boogle-search` que pasan la comprobación, anota en el log la lista nueva y recarga nginx con
@@ -624,6 +625,9 @@ descarga solo las de su tipo.)*
     de fallos.
   - **Un compose por máquina escrito a mano:** cinco ficheros casi iguales que hay que mantener a la
     vez.
+- **Corregida por #26 (2026-11-25):** MongoDB y Garage dejan de vivir solo en la máquina `infra`:
+  los libros y la lista de tareas se replican en varias máquinas, en los dos diseños. Lo demás de
+  esta decisión sigue igual mientras #26 no concrete la colocación.
 - **Pendiente:** ensayarlo en 2-3 portátiles (y antes, comprobar que se ven entre sí) y después en
   el laboratorio, donde se decide qué máquina es `infra`.
 
@@ -850,6 +854,121 @@ descarga solo las de su tipo.)*
   - **El ensayo encontró un fallo que solo pasa en Windows, ya corregido:** con la conversión de
     rutas de Git Bash desactivada, el `curl` y el `git` de Windows no abrían las rutas `/c/...`.
     Ahora se ejecutan desde la carpeta, con nombres relativos.
+
+---
+
+## #25 — Diseño A: versiones completas del índice publicadas en Garage
+
+- **Fecha:** 2026-11-25. **Decidida por:** Javier (Integrador), en el chat, tras comparar tres
+  alternativas. Pendiente de contársela a Tomás. Concreta el Diseño A (`CLAUDE.md` §1, enunciado
+  §3.1) y cumple §2.3 (colocación del índice, réplicas y regla de visibilidad).
+- **Decisión:**
+  1. **Construcción.** Los indexadores siguen escribiendo en MongoDB como hasta ahora (#12). Esa
+     es la versión en construcción y la fuente de verdad del índice.
+  2. **Publicación, como una tarea más.** Publicar es una tarea `publish` de la lista de tareas
+     (#16), que reclama cualquier trabajador con el oficio de indexación, con su lease y su
+     fencing token. Quien la reclama:
+     - lee la versión vigente de MongoDB;
+     - escribe en Garage una versión inmutable, `index/v<N>/`, con el índice, el catálogo de
+       metadatos (título, autor, idioma y año, que usan `/books/{id}` y `/search/filters`) y su
+       SHA-256;
+     - cambia el puntero de versión solo si sigue siendo el suyo.
+
+     Así queda en la matriz nodo × tarea, y la publicación no es un oficio nuevo (§2.2).
+  3. **Distribución: cada instancia descarga ella misma.** Cada instancia de búsqueda mira el
+     puntero cada pocos segundos; si hay versión nueva, la descarga, comprueba su suma, la carga
+     en memoria y cambia de versión de golpe. `/search`, `/books/{id}` y `/search/filters`
+     responden desde la memoria y desde la misma versión, sin pasar por MongoDB ni Garage.
+  4. **Readiness de search.** Está lista si tiene una versión cargada y verificada, y no sabe que
+     va más de T segundos por detrás de la última publicada. Si no puede leer el puntero (por
+     ejemplo, con MongoDB caído), sigue lista con lo último que sabía. Cada respuesta dice qué
+     versión sirve (cabecera `X-Index-Version`), para registrar las respuestas atrasadas
+     (§5.2).
+  5. **Cuándo se publica.** Cuando la indexación lleva X segundos parada, o cuando el cambio más
+     antiguo sin publicar tiene más de T_max segundos, lo que llegue antes. También a mano desde
+     el control, para los experimentos de frescura.
+  6. **Regla de visibilidad.** Una actualización se ve en una instancia cuando esta carga una
+     versión que la incluye. La frescura (§4.2) se mide hasta que **todas** las instancias
+     elegibles la sirven. Mientras se publica, conviven dos versiones, así que la equivalencia de
+     consultas (§4.1) y la integridad tras una caída (§5.3) se comprueban cuando todas han
+     llegado a la misma versión.
+  7. **Código.** Un adaptador en memoria para los puertos `search.Index` y `search.CatalogStore`.
+     Los núcleos no cambian (`CLAUDE.md` §2.4).
+- **Por qué:**
+  - Es el ejemplo A del enunciado (§3.1): copias completas con versión y un mecanismo de
+    publicación.
+  - Es lo que menos código nuevo pide: reutiliza el indexador de MongoDB, la lista de tareas,
+    Garage y el puntero de versión (#12, #14, #16).
+  - Las consultas dejan de depender de MongoDB y de Garage, que en el Stage 2 eran el 94-97 % del
+    coste de una consulta (H14), y siguen respondiendo si esas piezas caen.
+  - Una instancia nueva, o un nodo vaciado, se pone al día sola desde Garage, sin copiar ficheros
+    a mano (§2.3).
+  - La readiness elegida mantiene la disponibilidad ante caídas de la infraestructura, saca de la
+    pasarela a las instancias que se quedan atascadas y no provoca cortes al publicar.
+- **Alternativas descartadas:**
+  - **Fichas por libro en Garage, sin índice en MongoDB, aplicadas en cada instancia:** mejor
+    frescura y coste de red proporcional al cambio, pero la versión deja de ser un número claro
+    (cada instancia puede tener un subconjunto distinto de libros) y pide bastante más código. Se
+    queda como mejora, y como una de las condiciones que cambiarían la recomendación con un
+    corpus mucho mayor (§4.3).
+  - **Cada instancia de búsqueda indexa los libros por su cuenta:** los indexadores dejarían de
+    tener sentido como servicio (§2.1), el trabajo se multiplicaría por cada instancia y nadie
+    garantizaría que dos instancias tengan el mismo estado.
+  - **El publicador envía la versión a cada instancia:** tendría que conocer y alcanzar a todas,
+    reintentar con las caídas, y una instancia nueva se perdería las publicaciones anteriores.
+  - **Readiness solo con "tengo una versión cargada":** una instancia atascada serviría resultados
+    viejos para siempre.
+  - **Readiness con "tengo la última versión":** sin servicio si cae MongoDB, y un corte en cada
+    publicación mientras las instancias cargan la nueva.
+  - **Publicar cada T segundos, o cada K libros, o solo al parar la indexación:** demasiadas
+    versiones durante una carga grande, libros sin publicar al final de una tanda, o ninguna
+    publicación con un goteo continuo.
+- **Costes y límites, que se miden y van al informe:**
+  - el índice existe en tres sitios: MongoDB, Garage y la memoria de cada instancia (§3.1 pide
+    comparar ese coste);
+  - durante un cambio de versión, cada instancia tiene dos copias en memoria;
+  - cada publicación cuesta lo mismo que todo el índice, aunque cambie un solo libro: con un
+    corpus mucho mayor sería un límite;
+  - la frescura será peor que con un índice compartido (Diseño B): esa es la comparación que
+    interesa.
+- **Pendiente:** primero, medir el tamaño de una versión y lo que tarda en publicarse, con los
+  montones humo, base y base más actualización. Con esas medidas se fijan T, X y T_max, y se
+  anotan aquí.
+
+## #26 — Los libros y la lista de tareas se replican en varias máquinas
+
+- **Fecha:** 2026-11-25. **Origen:** sugerencia del profesor en el laboratorio del 2026-11-25,
+  recogida por Javier (Integrador). Corrige #20 en lo que toca a MongoDB y Garage.
+- **Decisión:**
+  - Además del índice, que es lo que distingue al Diseño A del B, los libros (Garage) y la lista
+    de tareas (MongoDB) dejan de vivir en una sola máquina.
+  - Garage guarda cada libro en nodos de máquinas distintas, como ya preveía #14.
+  - MongoDB pasa a ser un replica set. Las escrituras de publicación usan `w: majority` y las
+    lecturas `readConcern: majority`, como pedía H3.
+  - Es igual en el Diseño A y en el B, para que en las ejecuciones pareadas solo cambie el índice
+    (§4.1).
+- **Por qué:**
+  - Responde a §2.3 (colocación y durabilidad de los documentos) con más de una copia en más de
+    una máquina, en lugar de declarar una sola máquina como dependencia.
+  - Una caída de una máquina ya no para la ingesta ni la indexación en ninguno de los dos diseños.
+  - Separa bien réplica de datos y réplica de servicio (§2.1).
+- **Consecuencias conocidas:**
+  - Garage con 3 copias necesita 2 de las 3 máquinas que guardan un libro (#14), y un replica set
+    necesita la mayoría de sus miembros. Si en la prueba de 2-3 nodos caen las que no deben, la
+    ingesta y la indexación se paran. Lo que pase del límite que se declare se etiqueta como
+    *limit test*. En el Diseño A, las búsquedas siguen respondiendo.
+  - Sus procesos gastan recursos en las máquinas que se miden, y eso entra en los recursos por
+    nodo (§4.2).
+  - Hay más trabajo cada miércoles: las máquinas llegan vacías (#9) y hay que montar los nodos de
+    Garage y el replica set con un script ensayado.
+  - Si el Diseño B acaba usando MongoDB troceado (#3), parte del trabajo del replica set se
+    aprovecha.
+- **Pendiente** (la siguiente tarea de diseño, antes de escribirla en código):
+  - cuántas copias de cada cosa, y en qué máquinas;
+  - qué límite de fallos se declara;
+  - qué sigue en una sola máquina (el servidor Consul y la pasarela) y si sigue fuera del plan de
+    fallos;
+  - cuánto alarga el montaje de cada miércoles.
 
 ---
 

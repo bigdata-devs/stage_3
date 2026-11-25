@@ -15,22 +15,30 @@ se hace.
 **Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). Los huecos
 de su revisión están cerrados; el último, sacar los resultados del laboratorio, el 2026-11-18
 (`scripts/collect.sh`, `DECISIONS.md` #24). El paquete ya se construye en el portátil de Javier
-(2026-11-18, `DECISIONS.md` #21). Lo siguiente, en este orden:
+(2026-11-18, `DECISIONS.md` #21). El diseño del Diseño A está decidido (2026-11-25,
+`DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
+este orden:
 
-1. **Proponer el diseño del Diseño A** (`CLAUDE.md` §5.2) antes de escribir
-   `internal/indexpublisher`. Debe incluir **dónde vive cada dato**:
-   - los libros (Garage) y el índice;
-   - la lista de tareas (MongoDB);
-   - qué queda en una sola máquina, y si es un cuello de botella o un punto único de fallo.
-
-   El profesor insistió en ello el 2026-11-18. El enunciado lo pide por diseño (§2.3) y lo mide en
-   el uso de recursos de cada nodo (§4.2).
-2. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+1. **Primer paso del Diseño A** (#25). Proponerlo en el chat antes de escribir código
+   (`CLAUDE.md` §5.2):
+   - exportar una versión del índice, con el catálogo de metadatos, a un fichero;
+   - cargarla en memoria detrás de `search.Index` y `search.CatalogStore`;
+   - comprobar con `control -check-queries` que da las mismas respuestas que MongoDB;
+   - medir su tamaño y cuánto tarda en publicarse con los montones humo, base y base más
+     actualización. Con esas medidas se fijan T, X y T_max.
+2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
+   diseños:
+   - cuántas copias y en qué máquinas;
+   - qué límite de fallos se declara;
+   - qué sigue en una sola máquina;
+   - cuánto alarga el montaje de cada miércoles.
+3. **Contarle a Tomás** las decisiones #25 y #26.
+4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
-**Última actualización:** 2026-11-18.
-**Último commit (asunto):** `docs: explain the incomplete image error of the lab bundle`
+**Última actualización:** 2026-11-25.
+**Último commit (asunto):** `docs: decide design a publication and storage replication`
 
 ---
 
@@ -39,7 +47,8 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 Fase 0 (decidir y preparar) en curso: faltan la matriz de requisitos de Auditoría y la decisión
 del Diseño B. **Fase 1 cerrada el 2026-11-18:** la base común funciona en 5 ordenadores del
 laboratorio (1 infra y 4 trabajadores), con 32 libros que pasan de unas máquinas a otras y un
-trabajador que cambia de oficio solo con configuración. Siguiente: Fase 2 (Diseño A).
+trabajador que cambia de oficio solo con configuración. **Fase 2 (Diseño A) en curso:** su
+diseño está decidido (`DECISIONS.md` #25) y también replicar los libros y la lista de tareas (#26).
 
 ---
 
@@ -183,9 +192,21 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
         - `control -check-queries` las compara con la pasarela;
         - probado en el ensayo de un solo ordenador: 29 de 29 con el montón humo;
         - se ejecuta en la próxima sesión de laboratorio (`RUNBOOK.md`, paso 7).
-- [ ] `internal/indexpublisher`: construcción y publicación de versiones completas del índice.
-- [ ] Cada réplica de Search sirve desde su copia local, resolviendo la versión vigente; su
-      readiness depende de tener la versión publicada.
+- [x] Diseño del Diseño A (2026-11-25, `DECISIONS.md` #25): versión completa (índice y catálogo)
+      publicada en Garage por una tarea `publish`, cada instancia de búsqueda la descarga y la
+      sirve desde memoria, readiness con un retraso máximo T, y publicación tras X segundos sin
+      indexar o como mucho cada T_max.
+- [ ] Primer paso (ver "Tarea inmediata"): exportar una versión a fichero, cargarla en memoria,
+      comprobar la equivalencia con `control -check-queries` y medir tamaño y tiempo de
+      publicación; fijar T, X y T_max en `DECISIONS.md` #25.
+- [ ] `internal/indexpublisher`: la tarea `publish` (lease, fencing token, puntero cambiado solo si
+      sigue siendo suyo) y la regla de cuándo se publica.
+- [ ] Cada instancia de Search descarga, comprueba y carga la versión nueva, sirve `/search`,
+      `/books/{id}` y `/search/filters` desde memoria, responde con `X-Index-Version`, y su
+      readiness sigue la regla de #25.
+- [ ] Replicación de los libros (Garage) y la lista de tareas (MongoDB replica set), compartida
+      con el Diseño B (`DECISIONS.md` #26): primero el diseño (ver "Tarea inmediata"), luego el
+      despliegue.
 - [ ] `deploy/design-a/`: despliegue con ≥2 instancias de cada servicio en máquinas distintas.
 - [ ] Documentar para el Diseño A: dónde viven documentos e índice, durabilidad, réplicas, regla de
       visibilidad de una actualización y componentes de los que sigue dependiendo el clúster.
@@ -332,6 +353,11 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     por la pasarela con `control -check-queries`.
 24. Resultados fuera del laboratorio: cada máquina los sube con `scripts/collect.sh send` al
     servidor del paquete, y el portátil los acepta en `results/` comprobando las sumas.
+25. Diseño A: versiones completas del índice (índice y catálogo) publicadas en Garage por una
+    tarea `publish`; cada instancia de búsqueda las descarga y sirve desde memoria; readiness con
+    un retraso máximo T; publicación tras X segundos sin indexar o como mucho cada T_max.
+26. Libros (Garage) y lista de tareas (MongoDB replica set) replicados en varias máquinas, igual
+    en los dos diseños; colocación y límite de fallos pendientes.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -341,6 +367,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - ~~Si el espejo de libros pasa al sexto ordenador~~: sí (`DECISIONS.md` #22).
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
+- Valores de T, X y T_max del Diseño A (`DECISIONS.md` #25): se fijan tras medir la publicación.
+- Colocación de las copias de Garage y del replica set de MongoDB, y límite de fallos declarado
+  (`DECISIONS.md` #26).
 - ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las
   cuatro trabajadoras sean iguales (`docs/cluster/inventory.md`).
 - ~~Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub~~:

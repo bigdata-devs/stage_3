@@ -133,6 +133,13 @@ each session, since the machines are shared.
 **Two distributed designs (mandatory, must differ architecturally — not just in replica count):**
 - **Design A — full local index copies:** every Search instance holds a complete copy of the
   inverted index; Indexing publishes new versions and a publication mechanism distributes them.
+  Decided in `DECISIONS.md` #25:
+  - indexers keep writing to MongoDB;
+  - a `publish` task in the shared task list exports a versioned snapshot (index plus book
+    catalog) to Garage;
+  - each Search instance pulls, verifies and loads it, and serves `/search`, `/books/{id}` and
+    `/search/filters` from memory;
+  - readiness tolerates a bounded lag, and every response names its index version.
 - **Design B — a partitioned/shared distributed index:** the index is split (and backed up) across
   cluster members instead of copied whole. The exact backing technology (MongoDB replica set +
   sharding, which reuses most of Stage 2's `internal/mongodb` code, vs. Hazelcast, the example
@@ -367,14 +374,14 @@ stage_3/
 │   ├── objectstore/             # shared datalake adapter (S3 on Garage, DECISIONS #14); internal/datalake stays for tests
 │   ├── mongodb/                 # datamart adapter, extended for replica set / sharding
 │   ├── indexstore/              # Design B only: partitioned/distributed index adapter
-│   ├── indexpublisher/          # Design A only: versioned full-copy publication adapter
+│   ├── indexpublisher/          # Design A only: the publish task that exports versioned snapshots to Garage (DECISIONS #25)
 │   ├── crawler/ ├── indexer/ ├── models/                       # unchanged domain/adapters
 │   ├── corpus/ ├── bookmirror/  # corpus manifest + selection; on-disk mirror and its HTTP server
 │   ├── oracle/                  # expected query answers computed from the mirror, not the cluster (DECISIONS #23)
 │   └── api/<service>api/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
-│   ├── compose.infra.yml        # common base, one machine: MongoDB, Garage, Consul server, gateway (DECISIONS #20)
+│   ├── compose.infra.yml        # common base, one machine: MongoDB, Garage, Consul server, gateway (DECISIONS #20; storage replicated per #26)
 │   ├── compose.worker.yml       # common base, every other machine: Consul client agent + worker (DECISIONS #20)
 │   ├── cluster/                 # cluster files: one line per machine (name, LAN IP, kind, roles); lab.hosts per lab session
 │   ├── bundle/                  # nginx of the lab bundle server: serves dist/<ref>/, receives results into dist/incoming/ (DECISIONS #24)

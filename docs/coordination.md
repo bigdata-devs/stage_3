@@ -105,8 +105,8 @@ infrastructure**, each piece is still one instance:
 
 | Piece | Today | Pending | Where it is decided |
 |---|---|---|---|
-| MongoDB | one instance; losing it stops searches and task claims until it returns | replica set (and, if Design B uses it, sharding) | `PLAN.md` Phases 2-3, `DECISIONS.md` #3 |
-| Garage | one node, one copy; a long outage fails tasks until `-retry-failed` | three nodes with three copies and a stated failure limit | `DECISIONS.md` #14, design deployments |
+| MongoDB | one instance; losing it stops searches and task claims until it returns | a replica set on several machines, the same in both designs (decided in `DECISIONS.md` #26; placement and failure limit pending); sharding only if Design B uses it. In Design A, searches no longer depend on it (#25) | `DECISIONS.md` #26, #3 |
+| Garage | one node, one copy; a long outage fails tasks until `-retry-failed` | copies of every book on nodes of different machines, the same in both designs (decided in `DECISIONS.md` #26; placement and failure limit pending) | `DECISIONS.md` #14, #26 |
 | Consul | one server, on the infrastructure machine, kept outside the fault plan | nothing for the chaos tests; more servers only if the infrastructure machine itself enters the fault plan | `DECISIONS.md` #20 |
 | Gateway | one | run on a machine outside the fault plan, or a second gateway with a client-side fallback | lab deployment |
 
