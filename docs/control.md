@@ -37,6 +37,7 @@ The task list is the MongoDB database named by `MONGO_URI` and `MONGO_DATABASE`
 | `-retry-failed` | — | `false` | Offer every failed task again (back to `pending`, attempts reset) and wait for those books too |
 | `-verify` | — | `false` | Check that every book whose index task is done is published by search |
 | `-check-queries` | — | — | Expected-results file to compare with the search answers ([Query-check mode](#query-check-mode)) |
+| `-publish` | — | `false` | Publish the next index snapshot of Design A and wait for it ([Publish mode](#publish-mode)) |
 | `-wait-timeout` | — | `30m` | How long to wait for every book to settle; the tasks go on after it |
 | `-ingestion-url` | `INGESTION_URL` | `http://localhost:7001` | An ingestion worker, only used by `-discover` |
 | `-search-url` | `SEARCH_URL` | `http://localhost:7003` | The search API, only used by `-verify` and `-check-queries` |
@@ -223,6 +224,24 @@ differs. A failed request aborts the run: search itself is not answering.
 The images carry the committed files at `/usr/share/boogle/expected`. The check runs outside
 measurement windows: after a set is loaded and before measuring, and after a fault.
 
+## Publish mode
+
+The `-publish` flag publishes a new Design A index snapshot by hand (`DECISIONS.md` #25), for
+freshness experiments and rehearsals:
+1. `control.PublishRequest` reads the snapshot pointer.
+2. It submits the task `publish:<n>`, where `n` is one past the published sequence.
+3. It polls the task until it is done or failed, at most `-wait-timeout`.
+
+The work itself is done by a worker with the indexing role and `-object-store`: it exports the
+published index version, uploads it to Garage as `index/snapshots/<n>.snapshot`, reads it back to
+check its SHA-256, and only then moves the pointer. The run ends with `[CONTROL] snapshot published`
+and the sequence, key, size and SHA-256 the pointer now names. A failed publish task exits non-zero
+with its reason; `-retry-failed` offers it again.
+
+```bash
+docker compose --profile tools run --rm control -publish
+```
+
 ## Coordination metrics
 
 The run summary adds the cost of every finished step, read from the claim and
@@ -250,7 +269,7 @@ the rules and declares every interface it needs; MongoDB and HTTP are adapters;
 
 | Package | Role | Contents |
 |---|---|---|
-| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), `QueryChecker` (`-check-queries`), and the ports in `ports.go` |
+| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), `QueryChecker` (`-check-queries`), `PublishRequest` (`-publish`), and the ports in `ports.go` and `publish_request.go` |
 | `internal/mongodb` | Driven adapter | `TaskQueue`: submit, read the steps of each book, reset failed tasks, list indexed books |
 | `internal/control/httpclient` | Driven adapter | `IngestionClient` (datalake listing) and `SearchClient` (one published book, one search page), with the mapping of status codes onto the core errors |
 | `cmd/control` | Composition root and command line | Flags and environment variables, the datamart connection, calls to the use cases, the run summary log line |
@@ -264,6 +283,8 @@ Ports of the control core and their adapters:
 | `DatalakeBookLister` (`ListDatalakeBooks`) | `Discoverer` | `httpclient.IngestionClient` (`GET /ingest/list`) |
 | `SearchService` (`IsPublished`) | `Verifier` | `httpclient.SearchClient` (`GET /books/{book_id}`) |
 | `QuerySearcher` (`SearchQuery`) | `QueryChecker` | `httpclient.SearchClient` (`GET /search`) |
+| `PublishBoard` (`Submit`, `TaskState`) | `PublishRequest` | `mongodb.TaskQueue` |
+| `SnapshotReader` (`PublishedSnapshot`) | `PublishRequest` | `mongodb.SnapshotPointer` |
 
 The constructors of the control core return `control.ErrMissingDependency` when a
 port is missing, and `httpclient/ports.go` and `mongodb/task_ports.go` assert at

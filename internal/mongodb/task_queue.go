@@ -31,6 +31,7 @@ type taskDocument struct {
 	Attempts    int       `bson:"attempts"`
 	ClaimedAt   time.Time `bson:"claimed_at"`
 	CompletedAt time.Time `bson:"completed_at"`
+	LastError   string    `bson:"last_error"`
 }
 
 // TaskQueue keeps the shared task list in the tasks collection. Every time it writes is the

@@ -39,6 +39,9 @@ func mountIndexing(parts *workerParts, config workerConfig, datamart datamartCon
 	}
 	handler.RegisterRoutes(parts.router)
 	parts.runners = append(parts.runners, runner)
+	if err := mountPublishing(parts, config, opened, client); err != nil {
+		return err
+	}
 	mountSwagger(parts.router, indexingRole)
 	slog.Info("[INDEXING] role ready",
 		"datalake", opened.description,

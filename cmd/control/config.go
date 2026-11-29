@@ -26,6 +26,7 @@ type controlConfig struct {
 	discover       bool
 	retryFailed    bool
 	verify         bool
+	publish        bool
 	checkQueries   string
 	bookIDs        []models.BookID
 }
@@ -42,6 +43,10 @@ func parseConfig(arguments []string) (controlConfig, error) {
 	}
 	if config.verify || config.checkQueries != "" {
 		return verifyConfig(*config)
+	}
+	if config.publish {
+		config.bookIDs = []models.BookID{}
+		return *config, nil
 	}
 	bookIDs, err := selection.bookIDs(config.retryFailed)
 	if err != nil {
@@ -72,6 +77,9 @@ func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	flags.BoolVar(&config.retryFailed, "retry-failed", false, "offer every failed task again and wait for those books too")
 	flags.BoolVar(&config.verify, "verify", false,
 		"check that every book whose index task is done is published by search (requires -search-url)")
+	flags.BoolVar(&config.publish, "publish", false,
+		"submit the next index snapshot publication (Design A, DECISIONS.md #25) and wait until a worker with the "+
+			"indexing role and the shared object store finishes it, at most -wait-timeout")
 	flags.StringVar(&config.checkQueries, "check-queries", "",
 		"expected-results file (corpus expect): send each query to -search-url and compare the answers; "+
 			"the images carry corpus/expected/ in /usr/share/boogle/expected")

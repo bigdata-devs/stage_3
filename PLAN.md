@@ -19,10 +19,11 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 `DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
 este orden:
 
-1. **Tarea `publish` del Diseño A** (#25): proponerla en el chat y luego escribirla. Es exportar,
-   subir la versión a Garage, comprobar que se lee y cambiar el puntero de forma condicional, con
-   la regla de X y T_max. Después vendrán el bucle de actualización de cada instancia de búsqueda
-   y la readiness, que ya está decidida.
+1. **PR (b): la regla automática de cuándo publicar** (#25): publicar tras X = 10 s sin cambios
+   en el índice, o como mucho T_max = 120 s después del primer cambio sin publicar. La
+   publicación a mano, PR (a), quedó comprobada en el portátil el 2026-11-29. Después viene el
+   PR (c), el bucle de actualización de cada instancia de búsqueda con la readiness, que ya está
+   decidida.
 2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
    diseños:
    - cuántas copias y en qué máquinas;
@@ -35,7 +36,7 @@ este orden:
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-11-29.
-**Último commit (asunto):** `docs: decide the design a readiness when garage cannot be read`
+**Último commit (asunto):** `feat: publish index snapshots to the object store`
 
 ---
 
@@ -208,8 +209,15 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       compartidos, y el puntero solo cambia tras subir la versión y comprobar que se lee.
 - [ ] Acelerar la exportación desde MongoDB en la tarea `publish`, o declararla como límite
       (`DECISIONS.md` #25).
-- [ ] `internal/indexpublisher`: la tarea `publish` (lease, fencing token, puntero cambiado solo si
-      sigue siendo suyo) y la regla de cuándo se publica.
+- [x] Publicación a mano, PR (a) (2026-11-29, `DECISIONS.md` #25, "Implementación, paso 2"):
+      - tareas `publish:<n>`;
+      - `internal/indexpublisher`: exportar, subir a Garage, volver a leer y mover el puntero
+        `index_snapshots` de forma condicional;
+      - `control -publish`.
+
+      Comprobada en el portátil el 2026-11-29: tests contra MongoDB y Garage, dos publicaciones
+      y la misma SHA-256 que la exportación directa (#25).
+- [ ] Regla automática de cuándo publicar (X y T_max), PR (b).
 - [ ] Cada instancia de Search descarga, comprueba y carga la versión nueva, sirve `/search`,
       `/books/{id}` y `/search/filters` desde memoria, responde con `X-Index-Version`, y su
       readiness sigue la regla de #25.

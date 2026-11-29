@@ -132,6 +132,22 @@ func TestDoneIndexTaskChainsNothing(t *testing.T) {
 	}
 }
 
+func TestPublishTaskRunsWithItsSequenceAndChainsNothing(t *testing.T) {
+	queue := newFakeQueue(claimedTask(KindPublish, 14, 1))
+	received := make(chan models.BookID, 1)
+	startRunner(t, queue, KindPublish, func(_ context.Context, sequence models.BookID) error {
+		received <- sequence
+		return nil
+	})
+
+	if call := queue.waitSettled(t); call.operation != "complete" || call.task != "publish:14" {
+		t.Fatalf("settled with %+v, want complete of publish:14", call)
+	}
+	if sequence := <-received; sequence != 14 || len(queue.submitted) != 0 {
+		t.Fatalf("handler got %d and the runner submitted %v; want 14 and nothing", sequence, queue.submitted)
+	}
+}
+
 func TestFailuresAreRetriedWithGrowingBackoffOrFailed(t *testing.T) {
 	transient := fmt.Errorf("%w: mirror timed out", models.ErrTransient)
 	cases := []struct {

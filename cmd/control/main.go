@@ -52,6 +52,9 @@ func run(arguments []string) error {
 	if config.verify {
 		return verifyIndexed(ctx, config, board)
 	}
+	if config.publish {
+		return requestPublish(ctx, config, board, mongodb.NewSnapshotPointer(client))
+	}
 	candidates, err := gatherCandidates(ctx, config, board)
 	if err != nil {
 		return err
@@ -81,6 +84,24 @@ func verifyIndexed(ctx context.Context, config controlConfig, board mongodb.Task
 	}
 	_, err = verifier.Verify(ctx)
 	return err
+}
+
+func requestPublish(ctx context.Context, config controlConfig, board mongodb.TaskQueue, pointer mongodb.SnapshotPointer) error {
+	request, err := control.NewPublishRequest(board, pointer, pollInterval)
+	if err != nil {
+		return err
+	}
+	waitCtx, cancel := context.WithTimeout(ctx, config.waitTimeout)
+	defer cancel()
+	startedAt := time.Now()
+	published, err := request.Run(waitCtx)
+	if err != nil {
+		return err
+	}
+	slog.Info("[CONTROL] snapshot published", "published_sequence", published.Sequence, "index_version", published.IndexVersion,
+		"books", published.Books, "postings", published.Postings, "bytes", published.Bytes, "key", published.Key,
+		"sha256", published.SHA256, "elapsed", time.Since(startedAt).Round(time.Millisecond))
+	return nil
 }
 
 func checkQueries(ctx context.Context, config controlConfig) error {

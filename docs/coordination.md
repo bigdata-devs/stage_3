@@ -24,8 +24,8 @@ state or its routing, and the workers never coordinate with each other except th
 | `cmd/worker`, role **indexing** | application worker | claims `index:<id>` tasks, reads the book, writes it to the published index | any number, any node |
 | `cmd/worker`, role **search** | application worker | answers the Search API from the published index | any number, any node |
 | `cmd/control` | operator tool | submits ingest tasks and waits for them; never calls a worker to do work | on demand, anywhere |
-| **MongoDB** | support infrastructure | the datamart (inverted index, book metadata, index version pointer) **and** the task list | 1 |
-| **Garage** (S3) | support infrastructure | the book store (datalake): book parts plus a `complete/<id>` marker with their SHA-256 | 1 node, 1 copy |
+| **MongoDB** | support infrastructure | the datamart (inverted index, book metadata, index version pointer), the task list **and**, for Design A, the snapshot pointer (`index_snapshots`, `DECISIONS.md` #25) | 1 |
+| **Garage** (S3) | support infrastructure | the book store (datalake): book parts plus a `complete/<id>` marker with their SHA-256; for Design A, also the published index snapshots (`index/snapshots/<n>.snapshot`, the current and the previous one) | 1 node, 1 copy |
 | **Consul** | support infrastructure | registry of every worker role, runs their readiness checks | 1 agent in compose; on several machines, 1 server on the infrastructure machine and 1 client agent per worker machine (`DECISIONS.md` #20) |
 | **Gateway** (nginx + consul-template) | support infrastructure | the only public entry; routes searches to the ready search instances | 1 |
 
