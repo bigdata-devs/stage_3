@@ -40,7 +40,7 @@ func NewRunner(config RunnerConfig) (Runner, error) {
 	if config.Queue == nil || config.Handle == nil || config.Owner == "" {
 		return Runner{}, ErrMissingPort
 	}
-	if config.Kind != KindIngest && config.Kind != KindIndex {
+	if config.Kind != KindIngest && config.Kind != KindIndex && config.Kind != KindPublish {
 		return Runner{}, fmt.Errorf("unknown task kind %q", config.Kind)
 	}
 	if config.Slots < 1 || config.MaxAttempts < 1 {
@@ -76,7 +76,7 @@ func (runner Runner) loop(ctx context.Context) {
 }
 
 func (runner Runner) process(ctx context.Context, task Task) {
-	ctx = logctx.With(ctx, "task_id", task.ID, "book_id", task.BookID, "token", task.Token, "attempt", task.Attempts)
+	ctx = logctx.With(ctx, "task_id", task.ID, subjectKey(task.Kind), task.BookID, "token", task.Token, "attempt", task.Attempts)
 	slog.InfoContext(ctx, "[TASKS] task claimed")
 	startedAt := time.Now()
 	workCtx, cancelWork := context.WithCancel(ctx)
@@ -162,6 +162,13 @@ func report(ctx context.Context, outcome string, err error, args ...any) {
 		return
 	}
 	slog.InfoContext(ctx, "[TASKS] "+outcome, args...)
+}
+
+func subjectKey(kind Kind) string {
+	if kind == KindPublish {
+		return "snapshot_sequence"
+	}
+	return "book_id"
 }
 
 func isPermanent(err error) bool {

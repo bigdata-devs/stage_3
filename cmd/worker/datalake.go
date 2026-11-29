@@ -8,6 +8,7 @@ import (
 
 	"boogle-engine/internal/datalake"
 	"boogle-engine/internal/indexing"
+	"boogle-engine/internal/indexpublisher"
 	"boogle-engine/internal/ingestion"
 	"boogle-engine/internal/objectstore"
 )
@@ -21,6 +22,7 @@ type bookLake interface {
 
 type openedLake struct {
 	lake        bookLake
+	snapshots   indexpublisher.SnapshotStore
 	description string
 	probe       func(ctx context.Context) error
 }
@@ -54,5 +56,5 @@ func openObjectStore(endpoint string) (openedLake, error) {
 	if err := store.CheckBucket(ctx); err != nil {
 		return openedLake{}, fmt.Errorf("connect to object store %s: %w", endpoint, err)
 	}
-	return openedLake{lake: store, description: endpoint + " " + store.Describe(), probe: store.CheckBucket}, nil
+	return openedLake{lake: store, snapshots: store, description: endpoint + " " + store.Describe(), probe: store.CheckBucket}, nil
 }

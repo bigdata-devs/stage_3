@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -20,7 +21,10 @@ func (queue TaskQueue) Pipelines(ctx context.Context, bookIDs []models.BookID) (
 	for _, bookID := range bookIDs {
 		pipelines[bookID] = tasks.Pipeline{}
 	}
-	documents, err := queue.find(ctx, bson.D{{Key: "book_id", Value: bson.D{{Key: "$in", Value: bookIDInts(bookIDs)}}}})
+	documents, err := queue.find(ctx, bson.D{
+		{Key: "kind", Value: bson.D{{Key: "$in", Value: bookKinds()}}},
+		{Key: "book_id", Value: bson.D{{Key: "$in", Value: bookIDInts(bookIDs)}}},
+	})
 	if err != nil {
 		return pipelines, err
 	}
@@ -31,10 +35,10 @@ func (queue TaskQueue) Pipelines(ctx context.Context, bookIDs []models.BookID) (
 }
 
 // ResetFailed puts every failed task back as pending with no attempts, and returns the books
-// they belong to.
+// they belong to. Failed publish tasks are offered again too, but name no book.
 func (queue TaskQueue) ResetFailed(ctx context.Context) ([]models.BookID, error) {
 	failed := bson.D{{Key: "state", Value: string(tasks.StateFailed)}}
-	documents, err := queue.find(ctx, failed)
+	documents, err := queue.find(ctx, append(bson.D{{Key: "kind", Value: bson.D{{Key: "$in", Value: bookKinds()}}}}, failed...))
 	if err != nil {
 		return []models.BookID{}, err
 	}
@@ -47,6 +51,20 @@ func (queue TaskQueue) ResetFailed(ctx context.Context) ([]models.BookID, error)
 		return []models.BookID{}, fmt.Errorf("reset failed tasks: %w", err)
 	}
 	return distinctBooks(documents), nil
+}
+
+// TaskState returns the state of one task and the reason of its last failure; found is false when
+// the task was never submitted.
+func (queue TaskQueue) TaskState(ctx context.Context, id tasks.ID) (tasks.State, string, bool, error) {
+	var document taskDocument
+	err := queue.collection.FindOne(ctx, bson.D{{Key: "_id", Value: string(id)}}).Decode(&document)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, fmt.Errorf("read task %s: %w", id, err)
+	}
+	return tasks.State(document.State), document.LastError, true, nil
 }
 
 // IndexedIDs returns, in ascending order, the books whose index task is done.
@@ -93,6 +111,14 @@ func distinctBooks(documents []taskDocument) []models.BookID {
 	}
 	slices.Sort(bookIDs)
 	return slices.Compact(bookIDs)
+}
+
+func bookKinds() bson.A {
+	kinds := bson.A{}
+	for _, kind := range tasks.BookKinds {
+		kinds = append(kinds, string(kind))
+	}
+	return kinds
 }
 
 func bookIDInts(bookIDs []models.BookID) bson.A {

@@ -10,13 +10,19 @@ import (
 	"boogle-engine/internal/models"
 )
 
-// Kind is one step of the pipeline of a book.
+// Kind is one step of the pipeline of a book, or the publication of an index snapshot.
 type Kind string
 
 const (
 	KindIngest Kind = "ingest"
 	KindIndex  Kind = "index"
+	// KindPublish publishes an index snapshot for Design A (DECISIONS.md #25). Its task carries the
+	// snapshot sequence where the other kinds carry a book ID, so publish:14 publishes snapshot 14.
+	KindPublish Kind = "publish"
 )
+
+// BookKinds are the kinds whose tasks belong to a book.
+var BookKinds = []Kind{KindIngest, KindIndex}
 
 // State is where a task stands on the shared list.
 type State string

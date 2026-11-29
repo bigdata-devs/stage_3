@@ -19,6 +19,17 @@ func TestParseConfigAcceptsVerifyWithoutBookIDs(t *testing.T) {
 	}
 }
 
+func TestParseConfigAcceptsPublishWithoutBookIDs(t *testing.T) {
+	config, err := parseConfig([]string{"-publish", "-wait-timeout", "5m"})
+
+	if err != nil {
+		t.Fatalf("parseConfig: %v", err)
+	}
+	if !config.publish || config.waitTimeout != 5*time.Minute || len(config.bookIDs) != 0 {
+		t.Fatalf("config = %+v, want publish mode waiting 5m without candidates", config)
+	}
+}
+
 func TestParseConfigAcceptsCheckQueriesWithoutBookIDs(t *testing.T) {
 	config, err := parseConfig([]string{"-check-queries", "corpus/expected/smoke.json"})
 

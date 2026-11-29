@@ -1060,6 +1060,61 @@ descarga solo las de su tipo.)*
     la base de datos y no volvía a crear el índice único `{term, book_id}`, así que 8 escrituras a
     la vez podían duplicar una ficha. Ahora crea los índices como hace el trabajador al arrancar.
     El programa nunca tuvo el fallo.
+- **Implementación, paso 2 (2026-11-29): publicación a mano.** Es el PR (a) de los tres decididos en
+  el chat, con libertad de Javier para concretar. Le seguirán la regla automática de X y T_max (b)
+  y el bucle de actualización de búsqueda con la readiness (c).
+  1. **Tipo de tarea `publish`.** En sus tareas, el número es la secuencia de la versión, no un
+     libro: `publish:14` publica la versión 14. Así se reutilizan, sin cambios, el reclamo atómico,
+     el lease, el fencing token y los reintentos (#16). Para que una `publish:13` no se confunda con
+     el libro 13, las consultas por libro de la lista de tareas (`Pipelines`, `ResetFailed`) filtran
+     por los tipos de libro (`tasks.BookKinds`). En los logs, su número sale como
+     `snapshot_sequence`, no como `book_id`.
+  2. **Núcleo `internal/indexpublisher`.** `Publisher.Publish(n)` sigue estos pasos:
+     - lee el puntero; si ya nombra `n` o una posterior, no hace nada;
+     - anota la hora de MongoDB (`hello`, `localTime`) como `exported_from`;
+     - exporta la versión publicada a un fichero temporal;
+     - lo sube a Garage como `index/snapshots/<n>.snapshot`;
+     - **lo vuelve a leer y comprueba su SHA-256,** que es el complemento decidido;
+     - mueve el puntero solo si sigue nombrando la versión que leyó al principio.
+
+     Si otro movió el puntero mientras tanto, borra su subida y la tarea se reintenta (en el
+     reintento verá el puntero en `n` o más, o publicará encima). Al publicar, borra de Garage la
+     versión anterior a la previa: quedan la actual y la previa, como en #12. Se puede publicar `n`
+     desde cualquier versión menor, así que una `publish` fallida no bloquea las siguientes.
+  3. **Puertos y adaptadores** (`CLAUDE.md` §2.4):
+     - `Exporter`: la exportación del paso 1;
+     - `SnapshotStore`: `objectstore.Store` con `PutSnapshot`, `OpenSnapshot` y `DeleteSnapshot`;
+     - `Pointer` y `Clock`: `mongodb.SnapshotPointer`, la colección `index_snapshots` con un solo
+       documento `current` que se cambia con una escritura condicional. La primera publicación se
+       crea con `upsert`; si dos compiten por crearla, gana una y la otra recibe "no movido".
+  4. **En el trabajador,** el oficio de indexación ejecuta tareas `publish` (de una en una) solo si
+     tiene `-object-store`. Los ficheros temporales van a la carpeta temporal del sistema.
+  5. **`control -publish`** apunta `publish:<siguiente>`, espera a que termine (como mucho
+     `-wait-timeout`) y escribe lo que nombra el puntero. Un `publish` fallido se vuelve a ofrecer
+     con `-retry-failed`.
+- **Comprobado (paso 2):** en el entorno de Claude, `gofmt`, `go vet` y `go test ./...` limpios.
+  Hay tests con piezas falsas de:
+  - publicar, no hacer nada si el puntero ya está, no mover el puntero si la relectura no cuadra;
+  - borrar la subida si otro movió el puntero, y no mover nada si falla la exportación;
+  - quedarse con la actual y la previa, y la primera publicación;
+  - la petición del control: hecha, fallida y fin de la espera.
+
+  Los tests contra MongoDB (puntero condicional, hora del servidor, tareas `publish` fuera de las
+  consultas por libro) y contra Garage (subir, leer, borrar, que una versión no cuente como libro)
+  se saltan sin servidor.
+
+  En el portátil de Javier (2026-11-29), con el compose local y el conjunto de humo (20 libros):
+  - `go test ./...` pasa con MongoDB y Garage levantados, incluidos esos tests;
+  - `control -publish` dos veces: versiones 1 y 2, cada una subida y releída de Garage, ambas con
+    531.382 bytes y la misma SHA-256 (`237cfec2…`);
+  - `worker -export-snapshot` sobre los mismos datos, con el binario de la imagen, da esa misma
+    SHA-256: lo publicado es exactamente lo exportado.
+
+  **Una SHA-256 de versión solo se compara entre ficheros hechos con el mismo binario.** La misma
+  exportación con `go run` en el portátil (Go 1.27.1) dio otra huella y 503.913 bytes, con los
+  mismos libros, términos y postings: la imagen compila con Go 1.25 y el gzip de las dos versiones
+  no comprime igual. No afecta al sistema: la SHA-256 solo se usa para comprobar que lo descargado
+  es lo subido, y en el laboratorio todas las máquinas corren las mismas imágenes del paquete.
 
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 
