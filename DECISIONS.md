@@ -934,6 +934,114 @@ descarga solo las de su tipo.)*
 - **Pendiente:** primero, medir el tamaño de una versión y lo que tarda en publicarse, con los
   montones humo, base y base más actualización. Con esas medidas se fijan T, X y T_max, y se
   anotan aquí.
+- **Implementación, paso 1 (2026-11-29).** Lo hizo Claude con libertad dada por Javier
+  (Integrador): índice en memoria, exportación y servir desde un fichero, todavía sin la tarea
+  `publish` ni Garage.
+  1. **Paquete nuevo `internal/memindex`.** Es un cambio de estructura, ya añadido al árbol de
+     `CLAUDE.md` §4. Contiene:
+     - la foto de una versión: los libros publicados y, por palabra, sus libros con la frecuencia;
+     - su fichero;
+     - un adaptador en memoria de `search.Index` y `search.CatalogStore`.
+
+     Da las mismas respuestas que MongoDB: AND, suma de frecuencias, desempate por ID, filtros,
+     total antes de paginar y solo libros publicados. En el filtro de autor, pasa a minúsculas solo
+     las letras ASCII del autor guardado, igual que `$toLower` de MongoDB (una "É" no cambia). Es a
+     propósito: la equivalencia de los dos diseños (§4.1) importa más que tratar bien las tildes.
+  2. **Formato del fichero: gob dentro de gzip,** con una cabecera que lleva el número de formato
+     (`FormatVersion = 1`). Un fichero de otro formato, dañado o que no es una foto se rechaza con
+     error, en lugar de leerse mal. Se calcula su SHA-256 al escribirlo y al leerlo.
+     - gzip va al nivel más rápido. Medido con la base: escribir pasa de 4,6 s a 1,5 s, y el
+       fichero de 20 a 24 MB. Publicar antes cuenta para la frescura; 4 MB más por instancia
+       apenas se notan en la red del laboratorio.
+  3. **Exportar es una opción del trabajador,** `worker -export-snapshot <fichero>`: exporta y
+     termina. No va en el control, porque el control "solo apunta y vigila" (#16), y porque la
+     exportación será de la tarea `publish` de un trabajador. Lee el puntero una vez, y solo los
+     libros publicados con sus fichas.
+  4. **Servir desde el fichero:** `worker -index-snapshot <fichero>`. El oficio de búsqueda carga
+     la foto al arrancar y responde `/search`, `/books/{id}` y `/search/filters` desde memoria,
+     sin MongoDB. Su readiness es la comprobación `index_snapshot` (foto cargada); la regla del
+     retraso T llega con la publicación.
+  5. **En memoria, las fichas se guardan compactas** (ID y frecuencia en 4 bytes cada uno): la
+     base pasa de 160 a 110 MB.
+- **Medido (orientativo, no es benchmark).** Entorno de Claude, 2 CPU, sin MongoDB: con los libros
+  reales del espejo, el mismo tokenizer (H2) y el código final.
+
+  | Montón | Libros | Palabras | Fichas | Fichero | Escribir | Leer y construir | Memoria | Consulta media en proceso |
+  |---|---|---|---|---|---|---|---|---|
+  | humo | 20 | 43.061 | 133.200 | 0,5 MB | 0,06 s | 0,06 s | 4,7 MB | 4 µs |
+  | base | 1.000 | 770.969 | 6.007.787 | 24,3 MB | 1,6 s | 1,6 s | 110 MB | 0,1 ms |
+  | base y actualización | 1.200 | 864.895 | 7.152.022 | 28,9 MB | 1,8 s | 1,8 s | 122 MB | 0,1 ms |
+
+  Lo que más ocupa en memoria es el texto de las ~770.000 palabras; se puede compactar más si hace
+  falta. Mientras se cambia de versión hay dos copias, así que hay que contar con el doble.
+- **Medido en el portátil de Javier (2026-11-29, orientativo).** Windows y Docker Desktop, con el
+  montón cargado por `scripts/measure_corpus_load.sh` y el trabajador ejecutado con `go run`:
+
+  | Montón | Exportar desde MongoDB | Escribir | Fichero | Cargar | Memoria |
+  |---|---|---|---|---|---|
+  | humo | 1,0 s | 0,05 s | 0,5 MB | 0,06 s | 4,7 MB |
+  | base | 50,9 s | 1,7 s | 23,3 MB | 1,8 s | 110 MB |
+
+  Coincide con lo medido en el entorno de Claude, salvo la exportación, que allí no se pudo medir.
+  **Exportar desde MongoDB es casi todo el coste de publicar.**
+- **Valores fijados** (se revisan con las medidas del laboratorio):
+  - cada instancia mira el puntero cada **2 s**;
+  - se publica tras **X = 10 s** sin indexar, o como mucho cada **T_max = 120 s**;
+  - **T = 120 s** de retraso máximo para seguir lista.
+
+  **Por qué:**
+  - publicar la base cuesta unos 51 s de exportación, ~1,7 s de escribir, la subida de 23 MB a
+    Garage, y en cada instancia ~1 s de descarga y ~1,8 s de carga;
+  - X tiene que ser mayor que el hueco normal entre dos libros indexados durante una carga (cientos
+    de milisegundos), para no publicar a mitad de una tanda;
+  - T_max acota la frescura con un goteo continuo de libros. Con 60 s, como se pensó al principio,
+    y publicaciones de casi un minuto, se estaría exportando sin parar: unos 6 millones de fichas
+    leídas cada minuto del mismo MongoDB que lleva la lista de tareas. Por eso 120 s;
+  - T no depende de la exportación, porque cuenta desde que la versión ya está publicada (a partir
+    de ahí, una instancia tarda unos 5 s en tenerla). Es generoso porque solo sirve para sacar de
+    la pasarela a las instancias atascadas.
+
+  **Frescura esperada con la base:** unos 70 s tras una tanda de libros, y hasta unos 3 minutos con
+  un goteo continuo. Es el precio del Diseño A que tiene que medir la comparación con el B (§4.2).
+- **Pendiente de la tarea `publish`: acelerar la exportación.** Opciones a medir:
+  - decodificar las fichas sin reflexión;
+  - leer por rangos de palabras en paralelo;
+  - exportar solo lo que ha cambiado desde la versión anterior (la alternativa de las fichas por
+    libro).
+
+  Si no baja, se declara como límite del diseño.
+- **Riesgo encontrado al fijar T** (hay que resolverlo antes de escribir la readiness): si Garage no
+  se puede leer justo después de publicarse una versión, todas las instancias sabrán que van
+  atrasadas y ninguna podrá descargarla. Pasado T, todas dejarían de estar listas a la vez: un
+  corte total, justo lo que la opción C quería evitar. Opciones:
+  - contar el retraso solo si la versión nueva se puede descargar, es decir, no castigar un fallo
+    de Garage, igual que no se castiga no poder leer el puntero;
+  - o un T mucho mayor.
+
+  Con Garage replicado (#26) es menos probable, pero no imposible.
+- **Pendiente de la tarea `publish`:** la exportación lee los libros y las fichas en dos lecturas
+  separadas. Si se reindexa un libro a la vez, puede salir con parte de sus fichas.
+  - Para exportar a mano, basta con no indexar mientras tanto.
+  - Para `publish`: leer con `readConcern: snapshot` dentro de una sesión (MongoDB solo lo permite
+    en un replica set, que llega con #26), o comprobar al terminar que ningún libro cambió.
+- **Comprobado (2026-11-29), en el entorno de Claude, con Go 1.25.14:**
+  - `gofmt`, `go vet` y `go test ./...` limpios. Los tests de MongoDB y Garage se saltan, porque no
+    hay servidor;
+  - tests de `internal/memindex`: los mismos casos que los de búsqueda de MongoDB, más fichero de
+    ida y vuelta, formato ajeno, fichero dañado y escritura sin temporales a medias;
+  - un test del trabajador que arranca la búsqueda desde una foto sin MongoDB y responde a los
+    cuatro endpoints.
+
+  **En el portátil de Javier (2026-11-29):**
+  - los tests de la exportación contra MongoDB real pasan, incluido el que compara respuesta a
+    respuesta la foto con MongoDB;
+  - **equivalencia con `control -check-queries`** contra un trabajador que sirve desde la foto: 29
+    de 29 con `smoke.json` (montón humo) y 29 de 29 con `base.json` (montón base);
+  - el tiempo de exportar está en la tabla de arriba.
+  - **Test que ya existía y fallaba a veces,** `TestIndexBookIsConcurrencySafeForSameBook`: borraba
+    la base de datos y no volvía a crear el índice único `{term, book_id}`, así que 8 escrituras a
+    la vez podían duplicar una ficha. Ahora crea los índices como hace el trabajador al arrancar.
+    El programa nunca tuvo el fallo.
 
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 

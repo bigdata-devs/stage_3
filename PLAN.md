@@ -19,26 +19,21 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 `DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
 este orden:
 
-1. **Primer paso del Diseño A** (#25). Proponerlo en el chat antes de escribir código
-   (`CLAUDE.md` §5.2):
-   - exportar una versión del índice, con el catálogo de metadatos, a un fichero;
-   - cargarla en memoria detrás de `search.Index` y `search.CatalogStore`;
-   - comprobar con `control -check-queries` que da las mismas respuestas que MongoDB;
-   - medir su tamaño y cuánto tarda en publicarse con los montones humo, base y base más
-     actualización. Con esas medidas se fijan T, X y T_max.
+1. **Decidir qué hace la readiness del Diseño A si Garage no se puede leer** cuando hay una versión
+   nueva (#25, riesgo). Es necesario antes de escribir la readiness.
 2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
    diseños:
    - cuántas copias y en qué máquinas;
    - qué límite de fallos se declara;
    - qué sigue en una sola máquina;
    - cuánto alarga el montaje de cada miércoles.
-3. **Contarle a Tomás** las decisiones #25 y #26.
+3. **Contarle a Tomás** las decisiones #25 y #26, y el riesgo de readiness encontrado en #25.
 4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
-**Última actualización:** 2026-11-25.
-**Último commit (asunto):** `docs: decide design a publication and storage replication`
+**Última actualización:** 2026-11-29.
+**Último commit (asunto):** `feat: serve searches from an in-memory index snapshot`
 
 ---
 
@@ -196,9 +191,21 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       publicada en Garage por una tarea `publish`, cada instancia de búsqueda la descarga y la
       sirve desde memoria, readiness con un retraso máximo T, y publicación tras X segundos sin
       indexar o como mucho cada T_max.
-- [ ] Primer paso (ver "Tarea inmediata"): exportar una versión a fichero, cargarla en memoria,
-      comprobar la equivalencia con `control -check-queries` y medir tamaño y tiempo de
-      publicación; fijar T, X y T_max en `DECISIONS.md` #25.
+- [x] Primer paso (2026-11-29, `DECISIONS.md` #25, "Implementación, paso 1"):
+      - `internal/memindex`: la foto, su fichero gob+gzip con número de formato, y la búsqueda y
+        el catálogo desde memoria, con las mismas respuestas que MongoDB;
+      - `worker -export-snapshot` exporta la versión publicada a un fichero;
+      - `worker -index-snapshot` sirve la búsqueda desde ese fichero, sin MongoDB;
+      - medidas orientativas con los libros reales: la base ocupa 24 MB en fichero y 110 MB en
+        memoria;
+      - T, X y T_max provisionales.
+- [x] Primer paso comprobado en el portátil de Javier (2026-11-29, `DECISIONS.md` #25): tests con
+      MongoDB real, equivalencia de 29 de 29 con los montones humo y base, y tiempo de
+      exportación. T, X y T_max quedan fijados.
+- [ ] Decidir qué hace la readiness si Garage no se puede leer cuando hay una versión nueva
+      (`DECISIONS.md` #25, riesgo), antes de escribirla.
+- [ ] Acelerar la exportación desde MongoDB en la tarea `publish`, o declararla como límite
+      (`DECISIONS.md` #25).
 - [ ] `internal/indexpublisher`: la tarea `publish` (lease, fencing token, puntero cambiado solo si
       sigue siendo suyo) y la regla de cuándo se publica.
 - [ ] Cada instancia de Search descarga, comprueba y carga la versión nueva, sirve `/search`,
@@ -367,7 +374,10 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - ~~Si el espejo de libros pasa al sexto ordenador~~: sí (`DECISIONS.md` #22).
 - Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
-- Valores de T, X y T_max del Diseño A (`DECISIONS.md` #25): se fijan tras medir la publicación.
+- ~~Valores de T, X y T_max del Diseño A~~: fijados el 2026-11-29 (`DECISIONS.md` #25); se revisan
+  con las medidas del laboratorio.
+- Readiness del Diseño A con Garage caído justo después de publicar una versión: sin cambios,
+  todas las instancias dejarían de estar listas a la vez pasado T (`DECISIONS.md` #25).
 - Colocación de las copias de Garage y del replica set de MongoDB, y límite de fallos declarado
   (`DECISIONS.md` #26).
 - ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las

@@ -34,6 +34,9 @@ func run(arguments []string) error {
 		return err
 	}
 	slog.SetDefault(slog.Default().With("node", config.node, "roles", config.roles.String()))
+	if config.snapshot.exportFile != "" {
+		return exportSnapshot(config.snapshot.exportFile)
+	}
 	datamart, err := openDatamart()
 	if err != nil {
 		return err
