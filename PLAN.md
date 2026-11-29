@@ -19,21 +19,23 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 `DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
 este orden:
 
-1. **Decidir qué hace la readiness del Diseño A si Garage no se puede leer** cuando hay una versión
-   nueva (#25, riesgo). Es necesario antes de escribir la readiness.
+1. **Tarea `publish` del Diseño A** (#25): proponerla en el chat y luego escribirla. Es exportar,
+   subir la versión a Garage, comprobar que se lee y cambiar el puntero de forma condicional, con
+   la regla de X y T_max. Después vendrán el bucle de actualización de cada instancia de búsqueda
+   y la readiness, que ya está decidida.
 2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
    diseños:
    - cuántas copias y en qué máquinas;
    - qué límite de fallos se declara;
    - qué sigue en una sola máquina;
    - cuánto alarga el montaje de cada miércoles.
-3. **Contarle a Tomás** las decisiones #25 y #26, y el riesgo de readiness encontrado en #25.
+3. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
 4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-11-29.
-**Último commit (asunto):** `feat: serve searches from an in-memory index snapshot`
+**Último commit (asunto):** `docs: decide the design a readiness when garage cannot be read`
 
 ---
 
@@ -202,8 +204,8 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 - [x] Primer paso comprobado en el portátil de Javier (2026-11-29, `DECISIONS.md` #25): tests con
       MongoDB real, equivalencia de 29 de 29 con los montones humo y base, y tiempo de
       exportación. T, X y T_max quedan fijados.
-- [ ] Decidir qué hace la readiness si Garage no se puede leer cuando hay una versión nueva
-      (`DECISIONS.md` #25, riesgo), antes de escribirla.
+- [x] Readiness con Garage caído (2026-11-29, `DECISIONS.md` #25): no se castigan los fallos
+      compartidos, y el puntero solo cambia tras subir la versión y comprobar que se lee.
 - [ ] Acelerar la exportación desde MongoDB en la tarea `publish`, o declararla como límite
       (`DECISIONS.md` #25).
 - [ ] `internal/indexpublisher`: la tarea `publish` (lease, fencing token, puntero cambiado solo si
@@ -376,8 +378,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - ~~Valores de T, X y T_max del Diseño A~~: fijados el 2026-11-29 (`DECISIONS.md` #25); se revisan
   con las medidas del laboratorio.
-- Readiness del Diseño A con Garage caído justo después de publicar una versión: sin cambios,
-  todas las instancias dejarían de estar listas a la vez pasado T (`DECISIONS.md` #25).
+- ~~Readiness del Diseño A con Garage caído justo después de publicar una versión~~: decidido
+  el 2026-11-29 (`DECISIONS.md` #25).
 - Colocación de las copias de Garage y del replica set de MongoDB, y límite de fallos declarado
   (`DECISIONS.md` #26).
 - ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las
