@@ -1010,15 +1010,33 @@ descarga solo las de su tipo.)*
     libro).
 
   Si no baja, se declara como límite del diseño.
-- **Riesgo encontrado al fijar T** (hay que resolverlo antes de escribir la readiness): si Garage no
-  se puede leer justo después de publicarse una versión, todas las instancias sabrán que van
-  atrasadas y ninguna podrá descargarla. Pasado T, todas dejarían de estar listas a la vez: un
-  corte total, justo lo que la opción C quería evitar. Opciones:
-  - contar el retraso solo si la versión nueva se puede descargar, es decir, no castigar un fallo
-    de Garage, igual que no se castiga no poder leer el puntero;
-  - o un T mucho mayor.
+- **Riesgo encontrado al fijar T:** si Garage no se puede leer justo después de publicarse una
+  versión, todas las instancias sabrán que van atrasadas y ninguna podrá descargarla. Pasado T,
+  todas dejarían de estar listas a la vez: un corte total, justo lo que la opción C quería evitar.
+- **Decidido (2026-11-29, Javier, en el chat): no se castigan los fallos compartidos.** Una
+  instancia deja de estar lista solo si va más de T por detrás y el motivo es suyo:
+  - **es suyo:** su bucle de actualización lleva más de T sin intentarlo (está colgado), o el fallo
+    es local (no puede escribir en disco, se queda sin memoria, no consigue cargar el fichero);
+  - **es compartido, y sigue lista con su versión:** Garage no responde o tarda demasiado, la
+    versión no está en Garage, o la suma del fichero de Garage no cuadra. Cualquier otra instancia
+    fallaría igual.
 
-  Con Garage replicado (#26) es menos probable, pero no imposible.
+  En los dos casos, cada respuesta lleva `X-Index-Version` y el log dice por qué va atrasada.
+
+  **Complemento:** el publicador solo cambia el puntero después de subir la versión a Garage y
+  comprobar que se puede leer, así que nunca anuncia una versión que no existe.
+
+  **Por qué:** es la misma lógica que ya se aplica cuando no se puede leer el puntero. Así, un
+  fallo de Garage nunca provoca un corte total, y las instancias rotas de verdad siguen saliendo de
+  la pasarela. En la prueba de caídas, parar Garage tras publicar debe dar disponibilidad continua
+  con respuestas atrasadas, registradas aparte (§5.2, §5.3).
+
+  **Alternativas descartadas:**
+  - **un T mucho mayor:** solo aplaza el corte, y una instancia rota sigue sirviendo resultados
+    viejos durante mucho tiempo;
+  - **comparar con las demás instancias:** ata la readiness a Consul, es difícil de probar y no
+    funciona con una sola instancia;
+  - **quitar T:** una instancia atascada se quedaría en la pasarela para siempre.
 - **Pendiente de la tarea `publish`:** la exportación lee los libros y las fichas en dos lecturas
   separadas. Si se reindexa un libro a la vez, puede salir con parte de sus fichas.
   - Para exportar a mano, basta con no indexar mientras tanto.
