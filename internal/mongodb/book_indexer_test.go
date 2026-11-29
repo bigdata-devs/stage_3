@@ -199,6 +199,9 @@ func TestIndexBookKeepsPostingsSortedAcrossBooks(t *testing.T) {
 func TestIndexBookIsConcurrencySafeForSameBook(t *testing.T) {
 	client := liveClient(t)
 	resetDatamart(t, client)
+	if err := client.EnsureIndexes(context.Background()); err != nil {
+		t.Fatalf("ensure the unique posting index a worker creates on start: %v", err)
+	}
 	indexer := NewBookIndexer(client)
 	input := sampleInput(30, "gale", "gale", "shore")
 
