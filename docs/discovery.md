@@ -64,7 +64,7 @@ Each check runs within an 800 ms budget, below the 1 s timeout Consul gives it.
 
 | Role | Checks (`/health/ready/{role}` body lists each with `pass`/`fail` and detail) |
 |---|---|
-| search | `datamart` (ping MongoDB) and `published_index`: reads the version pointer and one document of both collections of the published version; the detail names the version a search would read |
+| search | `datamart` (ping MongoDB) and `published_index`: reads the version pointer and one document of both collections of the published version; the detail names the version a search would read. With `-index-snapshot` (Design A, first step, `DECISIONS.md` #25), the only check is `index_snapshot`: the snapshot file was loaded, and the detail names its version and file |
 | ingestion | `datamart` (the task list) and `book_store` (the Garage bucket, or the local datalake folder) |
 | indexing | `datamart` (the task list and the index) and `book_store` |
 

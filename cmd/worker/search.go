@@ -9,9 +9,17 @@ import (
 
 	_ "boogle-engine/api/search"
 	"boogle-engine/internal/api/searchapi"
+	"boogle-engine/internal/health"
 	"boogle-engine/internal/mongodb"
 	"boogle-engine/internal/search"
 )
+
+type searchSource struct {
+	index       search.Index
+	catalog     search.CatalogStore
+	checks      []health.Check
+	description string
+}
 
 // @title			Boogle Engine Search API
 // @version		1.0.0
@@ -26,8 +34,8 @@ import (
 // @schemes		http
 // @tag.name		search
 // @tag.description	Keyword search with metadata filters and pagination
-func mountSearch(parts *workerParts, _ workerConfig, datamart datamartConnection) error {
-	client, err := datamart.mongo()
+func mountSearch(parts *workerParts, config workerConfig, datamart datamartConnection) error {
+	source, err := openSearchSource(config, datamart)
 	if err != nil {
 		return err
 	}
@@ -35,18 +43,43 @@ func mountSearch(parts *workerParts, _ workerConfig, datamart datamartConnection
 	if err != nil {
 		return err
 	}
-	reader := mongodb.NewDatamartReader(client)
-	searchRoutes, err := newSearchRouter(mongodb.NewSearchIndex(reader), reader)
+	searchRoutes, err := newSearchRouter(source.index, source.catalog)
 	if err != nil {
 		return err
 	}
-	if err := parts.health.Add(string(searchRole), datamartCheck(client), publishedIndexCheck(client)); err != nil {
+	if err := parts.health.Add(string(searchRole), source.checks...); err != nil {
 		return err
 	}
 	mountPublicSearch(parts.router, cors.Wrap(searchRoutes))
 	mountSwagger(parts.router, searchRole)
-	slog.Info("[SEARCH] role ready", "cors_allowed_origins", strings.Join(cors.AllowedOrigins(), ","))
+	slog.Info("[SEARCH] role ready", "index_source", source.description, "cors_allowed_origins", strings.Join(cors.AllowedOrigins(), ","))
 	return nil
+}
+
+func openSearchSource(config workerConfig, datamart datamartConnection) (searchSource, error) {
+	if config.snapshot.indexFile != "" {
+		return snapshotSource(config.snapshot.indexFile)
+	}
+	return datamartSource(datamart)
+}
+
+func datamartSource(datamart datamartConnection) (searchSource, error) {
+	client, err := datamart.mongo()
+	if err != nil {
+		return searchSource{}, err
+	}
+	reader := mongodb.NewDatamartReader(client)
+	checks := []health.Check{datamartCheck(client), publishedIndexCheck(client)}
+	return searchSource{index: mongodb.NewSearchIndex(reader), catalog: reader, checks: checks, description: "datamart"}, nil
+}
+
+func snapshotSource(path string) (searchSource, error) {
+	index, err := loadIndexSnapshot(path)
+	if err != nil {
+		return searchSource{}, err
+	}
+	checks := []health.Check{indexSnapshotCheck(index, path)}
+	return searchSource{index: index, catalog: index, checks: checks, description: "snapshot " + path}, nil
 }
 
 func mountPublicSearch(router *http.ServeMux, publicAPI http.Handler) {

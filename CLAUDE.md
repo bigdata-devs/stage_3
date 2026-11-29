@@ -375,6 +375,7 @@ stage_3/
 │   ├── mongodb/                 # datamart adapter, extended for replica set / sharding
 │   ├── indexstore/              # Design B only: partitioned/distributed index adapter
 │   ├── indexpublisher/          # Design A only: the publish task that exports versioned snapshots to Garage (DECISIONS #25)
+│   ├── memindex/                # Design A only: index snapshot, its gob+gzip file, search and catalog ports served from memory (DECISIONS #25)
 │   ├── crawler/ ├── indexer/ ├── models/                       # unchanged domain/adapters
 │   ├── corpus/ ├── bookmirror/  # corpus manifest + selection; on-disk mirror and its HTTP server
 │   ├── oracle/                  # expected query answers computed from the mirror, not the cluster (DECISIONS #23)

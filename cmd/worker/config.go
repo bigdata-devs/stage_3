@@ -35,6 +35,7 @@ type workerConfig struct {
 	indexing       indexingConfig
 	tasks          taskConfig
 	discovery      discoveryConfig
+	snapshot       snapshotConfig
 }
 
 type taskConfig struct {
@@ -62,6 +63,7 @@ func parseConfig(arguments []string) (workerConfig, error) {
 	registerIndexingFlags(flags, &config.indexing)
 	registerTaskFlags(flags, &config.tasks)
 	registerDiscoveryFlags(flags, &config.discovery)
+	registerSnapshotFlags(flags, &config.snapshot)
 	if err := flags.Parse(arguments); err != nil {
 		return workerConfig{}, err
 	}
@@ -114,6 +116,15 @@ func registerDiscoveryFlags(flags *flag.FlagSet, config *discoveryConfig) {
 	flags.StringVar(&config.advertise, "advertise", "",
 		"discovery: host:port other machines reach this worker at; in the lab the host's LAN IP and the published port, "+
 			"never a container IP; an empty host (:7003) takes this machine's first non-loopback IPv4, which only fits a single-host compose")
+}
+
+func registerSnapshotFlags(flags *flag.FlagSet, config *snapshotConfig) {
+	flags.StringVar(&config.indexFile, "index-snapshot", "",
+		"search: serve /search, /books/{id} and /search/filters from this index snapshot file, held in memory, "+
+			"instead of the datamart (Design A, DECISIONS.md #25); empty reads the datamart")
+	flags.StringVar(&config.exportFile, "export-snapshot", "",
+		"write the published index version of the datamart to this snapshot file and exit without serving "+
+			"(Design A, DECISIONS.md #25)")
 }
 
 func hostname() string {

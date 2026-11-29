@@ -28,7 +28,7 @@ the full map with driving and driven ports is in
 | Path | Contents |
 |---|---|
 | `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
-| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control`, `oracle` (use cases and ports) and adapters `mongodb`, `objectstore`, `datalake`, `crawler`, `api/*` |
+| `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control`, `oracle` (use cases and ports) and adapters `mongodb`, `memindex` (Design A: the index held in memory), `objectstore`, `datalake`, `crawler`, `api/*` |
 | `cmd/corpus`, `corpus/` | Corpus tool, the fixed list of books with their checksums, and the fixed queries with their expected results ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
@@ -136,6 +136,8 @@ no effect.
 |---|---|
 | Worker, every role | `-roles` (default `ingestion,indexing,search`), `-node` (identity written on every log line and owner of the tasks it claims, default the host name), `-addr` (default `:7000`), `-consul` and `-advertise` (registration in discovery, [`docs/discovery.md`](docs/discovery.md#registration)), `-object-store` (S3 URL of the shared book store; credentials from `OBJECT_STORE_ACCESS_KEY` and `OBJECT_STORE_SECRET_KEY`), `-datalake` and `-batch-size` (local folder used without `-object-store`), `-pprof` |
 | Ingestion role | `-workers` (concurrent downloads and ingest-task claim loops, default 8), `-ingest-timeout`, `-base-url`, `-attempts`, `-backoff` (retries inside one download) |
+| Search role | `-index-snapshot` (serve `/search`, `/books/{id}` and `/search/filters` from an index snapshot file held in memory instead of the datamart; Design A, `DECISIONS.md` #25) |
+| Worker, one-shot | `-export-snapshot <file>` (write the published index version of the datamart to a snapshot file and exit without serving; Design A, `DECISIONS.md` #25) |
 | Indexing role | `-rebuild-timeout` (default 10m), `-max-concurrent-updates` (concurrent HTTP updates and index-task claim loops, default 8) |
 | Ingestion and indexing roles | `-task-attempts` (claims of one task before it is marked failed, default 5), `-task-backoff` (wait before a failed task is offered again, doubled each time, default 2s) |
 | Control | `-ids`/`-from`/`-to`/`-discover`, `-retry-failed`, `-verify`, `-wait-timeout` (default 30m), `-ingestion-url` (for `-discover`), `-search-url` (for `-verify`); the task list from `MONGO_URI` and `MONGO_DATABASE` ([`docs/control.md`](docs/control.md)) |
