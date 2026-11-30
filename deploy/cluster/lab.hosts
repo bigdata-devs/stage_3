@@ -1,13 +1,17 @@
-# Cluster file of the lab session of 2026-11-18 (tag lab-2026-11-18; DECISIONS.md #20).
+# Cluster file of the lab session of 2026-12-02 (tag lab-2026-12-02; DECISIONS.md #20), written
+# before the session from the one of 2026-11-18. In the lab, check every IP against
+# scripts/lab_inventory.sh and the laptop's ipconfig, fix them here and publish the file with
+# scripts/bundle.sh hosts. The file committed after the session is the record of what ran.
 # Machine names are the lab hostnames (docs/cluster/inventory.md). The infra machine is the one
 # with different hardware, so the four workers are identical.
 MIRROR_URL=http://10.195.15.75:8080
+RESULTS_URL=http://10.195.15.75:8090/upload
+# Design A automatic snapshot publication (DECISIONS.md #25), on every worker with indexing.
+PUBLISH_QUIET=10s
 
 # name     lan_ip          kind    roles
 pc-1427    10.22.146.91    infra   -
 pc-1424    10.22.146.88    worker  ingestion,indexing,search
 pc-1423    10.22.146.87    worker  ingestion,indexing,search
 pc-1415    10.22.146.79    worker  ingestion,indexing,search
-# pc-1416 ran ingestion,indexing,search for the smoke set; changed to search only afterwards
-# (RUNBOOK "First lab session", level 2 step 8: interchangeable workers).
-pc-1416    10.22.146.80    worker  search
+pc-1416    10.22.146.80    worker  ingestion,indexing,search

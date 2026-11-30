@@ -7,7 +7,8 @@ design behind them is `DECISIONS.md` #20; how the pieces coordinate and fail is 
 
 The lab machines start empty and cannot clone the private repository. They get the code and the
 images from the **lab bundle** ([The lab bundle](#the-lab-bundle), `DECISIONS.md` #21). The first
-session follows [First lab session](#first-lab-session). Benchmark and chaos commands are added
+session follows [First lab session](#first-lab-session), the second
+[Second lab session](#second-lab-session-2026-12-02). Benchmark and chaos commands are added
 here in Phase 4.
 
 ## 1. The machines
@@ -417,3 +418,174 @@ stop`) only after the last `accept`.
 
 Only then, reboot one machine into Linux and check whether Docker is still installed
 (`docker info`), and record the answer in the inventory (`DECISIONS.md` #9).
+
+## Second lab session (2026-12-02)
+
+Same five machines and roles as the first session: `pc-1427` is the infra machine and the other
+four run `ingestion,indexing,search`. The draft `deploy/cluster/lab.hosts` already has them and
+turns on the Design A automatic publication (`PUBLISH_QUIET=10s`, `DECISIONS.md` #25). Search still
+reads MongoDB: the search instances do not load the snapshots yet.
+
+Goals, in this order:
+1. **Run `lab-2026-12-02-smoke`:** the parts of Phase 1 that never ran in the lab. These are
+   taking the results off with `collect.sh`, checking the 29 expected answers through the gateway,
+   and checking that the gateway's access log has every search.
+2. **Run `lab-2026-12-02-base`:** the time to load the base set (1,000 books) on the cluster, on
+   top of the smoke set. The publication rule runs during the load, so the worker logs also carry
+   the time to export and publish a snapshot on this hardware.
+3. **If time is left:** whether the lab machines accept SSH, and the reboot check
+   (`DECISIONS.md` #9).
+
+### Before leaving home (Integrador)
+
+1. Tag the `main` commit and push the tag (`DECISIONS.md` #17):
+
+   ```bash
+   git tag -a lab-2026-12-02 -m "lab deployment"
+   ```
+
+   ```bash
+   git push origin lab-2026-12-02
+   ```
+
+2. Build the bundle and copy `dist/lab-2026-12-02/` to a USB stick as well:
+
+   ```bash
+   scripts/bundle.sh build lab-2026-12-02
+   ```
+
+3. Check that the mirror has both sets (`go run ./cmd/corpus verify`): the base load downloads
+   about 400 MB from it.
+4. Bring the laptop charger and an Ethernet cable or adapter. The mirror runs on the laptop, so its
+   network limits the base load: record whether it was on the cable or on the Wi-Fi.
+
+### 1. Set up
+
+1. Boot every lab machine into Linux. On the laptop, start the bundle server and the mirror, and
+   note the laptop's LAN IP (`ipconfig`):
+
+   ```bash
+   scripts/bundle.sh serve lab-2026-12-02
+   ```
+
+   ```bash
+   go run ./cmd/corpus serve -addr :8080
+   ```
+
+2. On each machine, fetch the bundle with its kind (`infra` on `pc-1427`, `worker` on the rest),
+   then print its inventory line:
+
+   ```bash
+   curl -fsSO http://<laptop-ip>:8090/fetch.sh
+   ```
+
+   ```bash
+   bash fetch.sh http://<laptop-ip>:8090 worker
+   ```
+
+   ```bash
+   cd ~/boogle && scripts/lab_inventory.sh
+   ```
+
+3. Compare every IP with `deploy/cluster/lab.hosts`, including the laptop's in `MIRROR_URL` and
+   `RESULTS_URL`. If any differs, fix the file on the laptop, publish it, and run `fetch.sh` again
+   on every machine:
+
+   ```bash
+   scripts/bundle.sh hosts lab-2026-12-02
+   ```
+
+4. Check the network on every machine (`scripts/net_check.sh deploy/cluster/lab.hosts`), then start
+   `pc-1427` and then each worker (sections 4 and 5):
+
+   ```bash
+   scripts/node.sh up pc-1427 deploy/cluster/lab.hosts
+   ```
+
+   `up` on a worker prints `publish_quiet=10s`. `node.sh status pc-1427` must show 5 members
+   `alive` and 4 `server` lines in the routing pool.
+
+### 2. Run `lab-2026-12-02-smoke`
+
+1. On `pc-1427`, load the smoke set:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+2. About 10 s after the last book, one of the workers publishes snapshot 1 by itself: only one of
+   the four logs `publication requested`, because they all submit the same task. On each worker:
+
+   ```bash
+   docker logs boogle-<machine>-worker-1 2>&1 | grep -E "publication requested|snapshot published"
+   ```
+
+3. Check the 29 expected answers through the gateway. The command must end with status 0:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke.json
+   ```
+
+4. Take the results off the lab (section 7): on every machine, with its own name,
+
+   ```bash
+   scripts/collect.sh send lab-2026-12-02-smoke <machine> deploy/cluster/lab.hosts
+   ```
+
+   and then, on the laptop, `scripts/collect.sh accept lab-2026-12-02-smoke`. **Do not run
+   `node.sh down`:** the base set goes on top of the smoke set.
+
+### 3. Run `lab-2026-12-02-base`
+
+1. Write down the clock time, then load the base set from `pc-1427`:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "base" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+   `elapsed` and `books_per_second` in the `run finished` line are the load time. On Javier's
+   laptop the base set alone took about 6 minutes (`DECISIONS.md` #7).
+2. During the load the workers publish at most every 2 minutes (T_max). They publish once more
+   10 s after the last book. Wait until one worker logs `snapshot published` with `books=1020`.
+   Exporting the whole index took 51 s on the laptop, so it can take up to about 2 minutes after
+   the load. Look with the `grep` of step 2.2.
+3. Check the expected answers of both sets together:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke+base.json
+   ```
+
+4. Take the results off as in step 2.4, with the ID `lab-2026-12-02-base`.
+
+### 4. If time is left
+
+- **SSH between lab machines.** The discovery trace (`scripts/trace_discovery.sh`) and the Phase 4
+  chaos scripts have to stop and start a worker from another machine. From `pc-1427`, check
+  whether a worker accepts connections on port 22, and record the answer in the inventory:
+
+  ```bash
+  timeout 3 bash -c '</dev/tcp/10.22.146.88/22' && echo open || echo closed
+  ```
+
+- **The reboot check** of [Before leaving](#before-leaving), on a machine other than `pc-1416`.
+
+### After the session (laptop, no lab time)
+
+- Write `results/<run_id>/README.md` for both runs. Record:
+  - the tag, the machines and their roles, and the clock times;
+  - whether the laptop was on the cable or the Wi-Fi;
+  - the `run finished` lines and the `-check-queries` result.
+
+  Commit them with the inventory and the `lab.hosts` that was actually used.
+- **Gateway access log:** every search must have its line. For the smoke run, at least the 29
+  searches of `-check-queries`:
+
+  ```bash
+  grep -c '"GET /search' results/lab-2026-12-02-smoke/pc-1427/boogle-pc-1427-nginx-1.txt
+  ```
+
+- **Snapshot times on the lab hardware**, for the decision on the export speed (`DECISIONS.md` #25):
+
+  ```bash
+  grep -hE "publication requested|snapshot exported|snapshot published" results/lab-2026-12-02-base/pc-14*/boogle-*-worker-1.txt
+  ```
