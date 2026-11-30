@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -42,15 +43,34 @@ func (queue TaskQueue) ResetFailed(ctx context.Context) ([]models.BookID, error)
 	if err != nil {
 		return []models.BookID{}, err
 	}
-	reset := mongo.Pipeline{{{Key: "$set", Value: bson.D{
+	if _, err := queue.collection.UpdateMany(ctx, failed, resetToPending()); err != nil {
+		return []models.BookID{}, fmt.Errorf("reset failed tasks: %w", err)
+	}
+	return distinctBooks(documents), nil
+}
+
+// ResetFailedTask puts task id back as pending with no attempts if it failed failedFor ago or
+// earlier, by the server's clock, and reports whether it did.
+func (queue TaskQueue) ResetFailedTask(ctx context.Context, id tasks.ID, failedFor time.Duration) (bool, error) {
+	failedLongEnough := bson.D{{Key: "$lte", Value: bson.A{"$completed_at", fromNow(-failedFor)}}}
+	filter := bson.D{
+		{Key: "_id", Value: string(id)},
+		{Key: "state", Value: string(tasks.StateFailed)},
+		{Key: "$expr", Value: failedLongEnough},
+	}
+	result, err := queue.collection.UpdateOne(ctx, filter, resetToPending())
+	if err != nil {
+		return false, fmt.Errorf("reset failed task %s: %w", id, err)
+	}
+	return result.ModifiedCount == 1, nil
+}
+
+func resetToPending() mongo.Pipeline {
+	return mongo.Pipeline{{{Key: "$set", Value: bson.D{
 		{Key: "state", Value: string(tasks.StatePending)},
 		{Key: "attempts", Value: 0},
 		{Key: "not_before", Value: "$$NOW"},
 	}}}}
-	if _, err := queue.collection.UpdateMany(ctx, failed, reset); err != nil {
-		return []models.BookID{}, fmt.Errorf("reset failed tasks: %w", err)
-	}
-	return distinctBooks(documents), nil
 }
 
 // TaskState returns the state of one task and the reason of its last failure; found is false when

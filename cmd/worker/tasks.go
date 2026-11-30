@@ -17,9 +17,13 @@ const (
 )
 
 type workerParts struct {
-	router  *http.ServeMux
-	runners []tasks.Runner
-	health  *health.Handler
+	router *http.ServeMux
+	loops  []backgroundLoop
+	health *health.Handler
+}
+
+type backgroundLoop interface {
+	Run(ctx context.Context)
 }
 
 type taskWork struct {
@@ -42,11 +46,11 @@ func newTaskRunner(config workerConfig, client mongodb.Client, work taskWork) (t
 	})
 }
 
-func startRunners(ctx context.Context, runners []tasks.Runner) func() {
-	runnersCtx, cancel := context.WithCancel(ctx)
+func startLoops(ctx context.Context, loops []backgroundLoop) func() {
+	loopsCtx, cancel := context.WithCancel(ctx)
 	var group sync.WaitGroup
-	for _, runner := range runners {
-		group.Go(func() { runner.Run(runnersCtx) })
+	for _, loop := range loops {
+		group.Go(func() { loop.Run(loopsCtx) })
 	}
 	return func() {
 		cancel()

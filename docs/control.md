@@ -242,6 +242,15 @@ with its reason; `-retry-failed` offers it again.
 docker compose --profile tools run --rm control -publish
 ```
 
+Workers started with `-publish-quiet` (X) also publish on their own (`DECISIONS.md` #25). Every
+2 s, each of them reads the pointer and the index tasks done after the export of the published
+snapshot began, by MongoDB's clock, and submits `publish:<n>` once the last of them finished X ago
+or the first one T_max ago (`-publish-max-wait`), or at once if the datamart's index version moved.
+Every worker submits the same task ID, so the cluster gets one task without a leader, and a manual
+`-publish` meets the same task. A publish task that failed is offered again once it has been failed
+for T_max. The worker logs `[PUBLISH] publication requested` with the reason and the first and last
+unpublished index task.
+
 ## Coordination metrics
 
 The run summary adds the cost of every finished step, read from the claim and

@@ -38,7 +38,7 @@ func mountIndexing(parts *workerParts, config workerConfig, datamart datamartCon
 		return err
 	}
 	handler.RegisterRoutes(parts.router)
-	parts.runners = append(parts.runners, runner)
+	parts.loops = append(parts.loops, runner)
 	if err := mountPublishing(parts, config, opened, client); err != nil {
 		return err
 	}

@@ -130,8 +130,10 @@ services:
     restart: unless-stopped
     ports:
       - "${INDEXING_PORT:-7002}:7002"
+    # PUBLISH_QUIET=10s turns on the Design A automatic snapshot publication (DECISIONS.md #25).
     command: ["-roles", "indexing", "-addr", ":7002", "-object-store", "http://garage:3900",
-              "-consul", "http://consul:8500", "-advertise", ":7002"]
+              "-consul", "http://consul:8500", "-advertise", ":7002",
+              "-publish-quiet", "${PUBLISH_QUIET:-0s}", "-publish-max-wait", "${PUBLISH_MAX_WAIT:-2m}"]
     environment:
       <<: *object-store-credentials
       MONGO_URI: "mongodb://mongo:27017"

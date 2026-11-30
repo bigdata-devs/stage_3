@@ -19,24 +19,32 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 `DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
 este orden:
 
-1. **PR (b): la regla automática de cuándo publicar** (#25): publicar tras X = 10 s sin cambios
-   en el índice, o como mucho T_max = 120 s después del primer cambio sin publicar. La
-   publicación a mano, PR (a), quedó comprobada en el portátil el 2026-11-29. Después viene el
-   PR (c), el bucle de actualización de cada instancia de búsqueda con la readiness, que ya está
-   decidida.
-2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
+1. **Preparar la sesión de laboratorio del miércoles 2026-12-02:**
+   - sección de la sesión en `RUNBOOK.md`;
+   - etiqueta `lab-2026-12-02` y paquete construido y ensayado en el portátil.
+
+   Qué se prueba allí, por orden:
+   - lo pendiente de la Fase 1 (sacar resultados con `collect.sh`, `-check-queries` contra la
+     pasarela, líneas del log de accesos);
+   - el tiempo de carga de la base en el clúster;
+   - con la publicación automática encendida, el tiempo de exportar y publicar la base en ese
+     hardware;
+   - si sobra tiempo, `trace_discovery.sh` y otra prueba de reinicio (#9).
+2. **PR (c): el bucle de actualización de cada instancia de búsqueda,** con la readiness ya
+   decidida (#25).
+3. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
    diseños:
    - cuántas copias y en qué máquinas;
    - qué límite de fallos se declara;
    - qué sigue en una sola máquina;
    - cuánto alarga el montaje de cada miércoles.
-3. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
-4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+4. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
+5. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
-**Última actualización:** 2026-11-29.
-**Último commit (asunto):** `feat: publish index snapshots to the object store`
+**Última actualización:** 2026-11-30.
+**Último commit (asunto):** `feat: publish index snapshots automatically once indexing is quiet`
 
 ---
 
@@ -217,7 +225,16 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 
       Comprobada en el portátil el 2026-11-29: tests contra MongoDB y Garage, dos publicaciones
       y la misma SHA-256 que la exportación directa (#25).
-- [ ] Regla automática de cuándo publicar (X y T_max), PR (b).
+- [x] Publicación automática, PR (b) (2026-11-30, `DECISIONS.md` #25, "Implementación, paso 3"):
+      - cada trabajador de indexación con `-publish-quiet` mira cada 2 s las tareas `index`
+        terminadas después de la última exportación y apunta `publish:<n>` tras X sin cambios o
+        T_max desde el primero, sin líder;
+      - una publicación fallida se vuelve a ofrecer pasado T_max;
+      - apagada por defecto; se enciende con `PUBLISH_QUIET` en los compose y en el fichero de
+        máquinas.
+
+      Comprobada en el portátil el 2026-11-30: tests contra MongoDB, y publicación sola unos
+      10 s después de la última tarea `index`, sin publicaciones de más (#25).
 - [ ] Cada instancia de Search descarga, comprueba y carga la versión nueva, sirve `/search`,
       `/books/{id}` y `/search/filters` desde memoria, responde con `X-Index-Version`, y su
       readiness sigue la regla de #25.

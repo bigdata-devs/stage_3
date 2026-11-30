@@ -21,7 +21,7 @@ state or its routing, and the workers never coordinate with each other except th
 | Piece | Kind | What it holds or does | Instances today |
 |---|---|---|---|
 | `cmd/worker`, role **ingestion** | application worker | claims `ingest:<id>` tasks, downloads the book, writes it to the book store, submits `index:<id>` | any number, any node |
-| `cmd/worker`, role **indexing** | application worker | claims `index:<id>` tasks, reads the book, writes it to the published index | any number, any node |
+| `cmd/worker`, role **indexing** | application worker | claims `index:<id>` tasks, reads the book, writes it to the published index; for Design A, with `-object-store`, also claims `publish:<n>` tasks, and with `-publish-quiet` submits them when the publication rule says so (`DECISIONS.md` #25) | any number, any node |
 | `cmd/worker`, role **search** | application worker | answers the Search API from the published index | any number, any node |
 | `cmd/control` | operator tool | submits ingest tasks and waits for them; never calls a worker to do work | on demand, anywhere |
 | **MongoDB** | support infrastructure | the datamart (inverted index, book metadata, index version pointer), the task list **and**, for Design A, the snapshot pointer (`index_snapshots`, `DECISIONS.md` #25) | 1 |

@@ -119,6 +119,7 @@ compose() {
 show_env() {
   echo "machine=$NODE kind=$KIND ip=$NODE_IP roles=$ROLES worker_port=$WORKER_PORT serf_port=$SERF_PORT"
   echo "infra=$INFRA_IP:$INFRA_SERF_PORT mirror=${MIRROR_URL:-<official mirror>} ingestion_url=${INGESTION_URL:-<none>}"
+  echo "publish_quiet=${PUBLISH_QUIET:-0s (automatic publication off)} publish_max_wait=${PUBLISH_MAX_WAIT:-2m}"
 }
 
 show_status() {

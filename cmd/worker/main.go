@@ -13,7 +13,6 @@ import (
 
 	"boogle-engine/internal/health"
 	"boogle-engine/internal/logctx"
-	"boogle-engine/internal/tasks"
 )
 
 func main() {
@@ -57,8 +56,8 @@ func run(arguments []string) error {
 	defer stopProfiler()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	stopRunners := startRunners(ctx, parts.runners)
-	defer stopRunners()
+	stopLoops := startLoops(ctx, parts.loops)
+	defer stopLoops()
 	return serve(ctx, newServer(config, parts.router), worker)
 }
 
@@ -69,9 +68,9 @@ func mountRoles(config workerConfig, datamart datamartConnection) (*workerParts,
 		searchRole:    mountSearch,
 	}
 	parts := &workerParts{
-		router:  http.NewServeMux(),
-		runners: []tasks.Runner{},
-		health:  health.NewHandler(config.node, health.DefaultProbeBudget),
+		router: http.NewServeMux(),
+		loops:  []backgroundLoop{},
+		health: health.NewHandler(config.node, health.DefaultProbeBudget),
 	}
 	for _, assigned := range config.roles {
 		if err := mounts[assigned](parts, config, datamart); err != nil {

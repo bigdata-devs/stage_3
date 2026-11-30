@@ -20,6 +20,7 @@ const (
 	defaultMaxConcurrentUpdates = 8
 	defaultTaskAttempts         = 5
 	defaultTaskBackoff          = 2 * time.Second
+	defaultPublishMaxWait       = 2 * time.Minute
 )
 
 type workerConfig struct {
@@ -36,6 +37,7 @@ type workerConfig struct {
 	tasks          taskConfig
 	discovery      discoveryConfig
 	snapshot       snapshotConfig
+	publishing     publishingConfig
 }
 
 type taskConfig struct {
@@ -48,6 +50,11 @@ type ingestionConfig struct {
 	requestTimeout time.Duration
 	retry          ingestion.RetryPolicy
 	limits         ingestion.Limits
+}
+
+type publishingConfig struct {
+	quiet   time.Duration
+	maxWait time.Duration
 }
 
 type indexingConfig struct {
@@ -64,6 +71,7 @@ func parseConfig(arguments []string) (workerConfig, error) {
 	registerTaskFlags(flags, &config.tasks)
 	registerDiscoveryFlags(flags, &config.discovery)
 	registerSnapshotFlags(flags, &config.snapshot)
+	registerPublishingFlags(flags, &config.publishing)
 	if err := flags.Parse(arguments); err != nil {
 		return workerConfig{}, err
 	}
@@ -72,6 +80,9 @@ func parseConfig(arguments []string) (workerConfig, error) {
 		return workerConfig{}, fmt.Errorf("-roles: %w", err)
 	}
 	config.roles = roles
+	if err := config.publishing.validate(); err != nil {
+		return workerConfig{}, err
+	}
 	if config.discovery.agentURL != "" && config.discovery.advertise == "" {
 		return workerConfig{}, errNoAdvertise
 	}
@@ -125,6 +136,27 @@ func registerSnapshotFlags(flags *flag.FlagSet, config *snapshotConfig) {
 	flags.StringVar(&config.exportFile, "export-snapshot", "",
 		"write the published index version of the datamart to this snapshot file and exit without serving "+
 			"(Design A, DECISIONS.md #25)")
+}
+
+func registerPublishingFlags(flags *flag.FlagSet, config *publishingConfig) {
+	flags.DurationVar(&config.quiet, "publish-quiet", 0,
+		"indexing: publish a new index snapshot once no index task has finished for this long (X, Design A, DECISIONS.md #25); "+
+			"0 turns automatic publication off; needs -object-store")
+	flags.DurationVar(&config.maxWait, "publish-max-wait", defaultPublishMaxWait,
+		"indexing: publish anyway once the oldest index update the snapshot misses is this old (T_max), "+
+			"and offer a failed publication again after this long")
+}
+
+func (config publishingConfig) automatic() bool {
+	return config.quiet > 0
+}
+
+func (config publishingConfig) validate() error {
+	if config.quiet < 0 || config.maxWait <= 0 {
+		return fmt.Errorf("-publish-quiet must not be negative and -publish-max-wait must be positive, got %s and %s",
+			config.quiet, config.maxWait)
+	}
+	return nil
 }
 
 func hostname() string {

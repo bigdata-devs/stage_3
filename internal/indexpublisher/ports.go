@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"boogle-engine/internal/memindex"
+	"boogle-engine/internal/models"
+	"boogle-engine/internal/tasks"
 )
 
 // Published describes the snapshot the pointer names: its sequence, where it lives and what it
@@ -49,4 +51,28 @@ type Pointer interface {
 // Clock tells the time of the store that keeps the task list, the one clock every node shares.
 type Clock interface {
 	ServerTime(ctx context.Context) (time.Time, error)
+}
+
+// IndexChanges are the index updates finished after some moment: when the first and the last of
+// them finished. Both are zero when there is none.
+type IndexChanges struct {
+	First time.Time
+	Last  time.Time
+}
+
+// IndexActivity tells which index updates finished after a moment, by the store's clock.
+type IndexActivity interface {
+	IndexedSince(ctx context.Context, since time.Time) (IndexChanges, error)
+}
+
+// IndexVersions tells the index version the datamart publishes now.
+type IndexVersions interface {
+	PublishedVersion(ctx context.Context) (int, error)
+}
+
+// PublishQueue is the shared task list as the publication rule needs it: add a publish task, and
+// offer one again once it has been failed for at least failedFor.
+type PublishQueue interface {
+	Submit(ctx context.Context, kind tasks.Kind, bookIDs []models.BookID) (int, error)
+	ResetFailedTask(ctx context.Context, id tasks.ID, failedFor time.Duration) (bool, error)
 }
