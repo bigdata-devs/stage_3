@@ -19,17 +19,21 @@ de su revisión están cerrados; el último, sacar los resultados del laboratori
 `DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
 este orden:
 
-1. **Preparar la sesión de laboratorio del miércoles 2026-12-02:**
-   - sección de la sesión en `RUNBOOK.md`;
-   - etiqueta `lab-2026-12-02` y paquete construido y ensayado en el portátil.
+1. **Sesión de laboratorio del miércoles 2026-12-02** (`RUNBOOK.md`, "Second lab session"):
+   - preparado (2026-11-30): la sección del `RUNBOOK.md`, el borrador de `deploy/cluster/lab.hosts`
+     con la publicación automática encendida, y `corpus/expected/smoke+base.json` para comprobar
+     las respuestas con los dos montones cargados;
+   - falta, antes de salir de casa: etiqueta `lab-2026-12-02`, paquete construido y copiado al USB,
+     y espejo comprobado (`corpus verify`).
 
    Qué se prueba allí, por orden:
-   - lo pendiente de la Fase 1 (sacar resultados con `collect.sh`, `-check-queries` contra la
-     pasarela, líneas del log de accesos);
-   - el tiempo de carga de la base en el clúster;
-   - con la publicación automática encendida, el tiempo de exportar y publicar la base en ese
-     hardware;
-   - si sobra tiempo, `trace_discovery.sh` y otra prueba de reinicio (#9).
+   - ejecución `lab-2026-12-02-smoke`: lo pendiente de la Fase 1 (sacar resultados con
+     `collect.sh`, 29 respuestas por la pasarela, líneas del log de accesos) y la publicación
+     automática entre varias máquinas;
+   - ejecución `lab-2026-12-02-base`: el tiempo de carga de la base en el clúster y, de paso, lo
+     que tarda en exportarse y publicarse en ese hardware;
+   - si sobra tiempo, si las máquinas aceptan SSH (lo necesitan la traza de descubrimiento y el
+     caos de la Fase 4) y otra prueba de reinicio (#9).
 2. **PR (c): el bucle de actualización de cada instancia de búsqueda,** con la readiness ya
    decidida (#25).
 3. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
@@ -44,7 +48,7 @@ este orden:
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-11-30.
-**Último commit (asunto):** `feat: publish index snapshots automatically once indexing is quiet`
+**Último commit (asunto):** `docs: prepare the 2026-12-02 lab session`
 
 ---
 
