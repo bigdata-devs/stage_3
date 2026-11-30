@@ -20,8 +20,9 @@ import (
 const snapshotPrefix = "index/snapshots/"
 
 var (
-	// ErrMissingPort means a publisher was built without one of its ports or its work folder.
-	ErrMissingPort = errors.New("index publisher needs an exporter, a snapshot store, a pointer, a clock and a work folder")
+	// ErrMissingPort means a publisher or a scheduler was built without one of its ports, or a
+	// publisher without its work folder.
+	ErrMissingPort = errors.New("index publisher needs every port it uses, and a publisher a work folder")
 	// ErrUploadMismatch means the snapshot read back from the object store is not the one written.
 	ErrUploadMismatch = errors.New("the uploaded snapshot does not match the written one")
 	// ErrPointerMoved means another publisher moved the pointer while this one was uploading; the

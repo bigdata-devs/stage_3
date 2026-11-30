@@ -67,7 +67,7 @@ func TestOnlyIngestionAndIndexingPullTasks(t *testing.T) {
 	datamartTestStart(t)
 	cases := map[string]int{"search": 0, "ingestion": 1, "indexing,search": 1, "ingestion,indexing,search": 2}
 	for roles, want := range cases {
-		if got := len(mountedWorker(t, "-roles", roles).runners); got != want {
+		if got := len(mountedWorker(t, "-roles", roles).loops); got != want {
 			t.Errorf("roles %s start %d task runners, want %d", roles, got, want)
 		}
 	}

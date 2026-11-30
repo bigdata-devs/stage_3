@@ -3,7 +3,8 @@
 # MongoDB and Garage on the infrastructure machine (deploy/compose.infra.yml) and registers each
 # role in the local agent with this machine's LAN IP and published port, never a container address.
 # Started by scripts/node.sh, never by hand: it sets NODE, NODE_IP, ROLES, WORKER_PORT, SERF_PORT,
-# INFRA_IP, INFRA_SERF_PORT and MIRROR_URL from the cluster file.
+# INFRA_IP, INFRA_SERF_PORT and MIRROR_URL from the cluster file. PUBLISH_QUIET turns on the Design A
+# automatic snapshot publication (DECISIONS.md #25; off when unset).
 #   scripts/node.sh up lab-2 deploy/cluster/lab.hosts
 
 services:
@@ -40,7 +41,8 @@ services:
     command: ["-roles", "${ROLES:?}", "-node", "${NODE:?}", "-addr", ":7000",
               "-consul", "http://consul:8500", "-advertise", "${NODE_IP:?}:${WORKER_PORT:-7000}",
               "-object-store", "http://${INFRA_IP:?}:${GARAGE_PORT:-3900}",
-              "-base-url", "${MIRROR_URL:-https://gutenberg.pglaf.org/cache/epub}"]
+              "-base-url", "${MIRROR_URL:-https://gutenberg.pglaf.org/cache/epub}",
+              "-publish-quiet", "${PUBLISH_QUIET:-0s}", "-publish-max-wait", "${PUBLISH_MAX_WAIT:-2m}"]
     environment:
       OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
       OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"

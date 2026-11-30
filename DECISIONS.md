@@ -1116,6 +1116,74 @@ descarga solo las de su tipo.)*
   no comprime igual. No afecta al sistema: la SHA-256 solo se usa para comprobar que lo descargado
   es lo subido, y en el laboratorio todas las máquinas corren las mismas imágenes del paquete.
 
+- **Implementación, paso 3 (2026-11-30): publicación automática.** Es el PR (b). Javier aprobó en
+  el chat la propuesta de quién decide y cómo.
+  1. **Quién decide.** Cada trabajador con el oficio de indexación, `-object-store` y la regla
+     encendida mira cada **2 s** si toca publicar y, si toca, apunta `publish:<puntero+1>`. No hay
+     líder: el identificador de la tarea es el mismo para todos, así que si cuatro la apuntan a la
+     vez queda una sola. Si se cae el trabajador que la apuntó, la tarea sigue en la lista y la
+     reclama otro (#16). `control -publish` apunta la misma tarea, así que la publicación a mano y
+     la automática no chocan.
+  2. **Cuándo toca.** Todo sale de MongoDB y con su hora (`hello`, la misma que escribe
+     `completed_at` con `$$NOW`), sin depender del reloj de ningún trabajador:
+     - **cambios sin publicar:** las tareas `index` terminadas bien (`done`) con `completed_at`
+       posterior al `exported_from` de la versión publicada; si no hay ninguna publicada, todas;
+     - toca si la última de ellas terminó hace **X** o más (`-publish-quiet`), o si la primera
+       terminó hace **T_max** o más (`-publish-max-wait`), lo que llegue antes;
+     - también toca, enseguida, si la versión del índice de MongoDB (`index_versions`) ya no es la
+       de la versión publicada, por ejemplo tras una reconstrucción. Solo cuenta si ya se publicó
+       algo: un clúster vacío no publica una versión vacía;
+     - una tarea fallida no cuenta: no cambió el índice.
+
+     Un libro que termina mientras se exporta puede estar o no en esa versión; como su
+     `completed_at` es posterior a `exported_from`, cuenta como pendiente y provoca otra
+     publicación. En el peor caso es una publicación de más, nunca un libro que no llega.
+  3. **Publicación fallida.** Si `publish:<n>` agota sus reintentos (por ejemplo, con Garage caído),
+     queda `failed` con su motivo (`last_error`) y la línea `[TASKS] task failed` en el log. Pasado
+     **T_max** desde el fallo, la regla la vuelve a ofrecer (pendiente y sin intentos), con una
+     escritura condicional para que solo la reabra un trabajador. Así una caída de Garage no
+     congela el Diseño A para siempre, y tampoco lo machaca a reintentos.
+  4. **Configuración.** `-publish-quiet` (X) y `-publish-max-wait` (T_max, 2 min por defecto).
+     **Apagada por defecto** (`-publish-quiet 0`): solo las configuraciones del Diseño A la
+     encienden, con 10 s y 120 s. Encendida en el Diseño B, sus trabajadores exportarían versiones
+     que nadie usa y cargarían MongoDB, y eso falsearía la comparación. Encenderla sin
+     `-object-store` es un error al arrancar. En el clúster se enciende con una línea
+     `PUBLISH_QUIET=10s` en el fichero de máquinas, que `node.sh` pasa a todos los trabajadores.
+  5. **Coste.** Cada comprobación lee el puntero, la versión del índice y la hora de MongoDB, y hace
+     dos lecturas de la lista de tareas con un índice nuevo `{kind, state, completed_at}`. Mientras
+     toca publicar, también una escritura que no cambia nada si la tarea ya existe. Con cuatro
+     trabajadores, unas diez operaciones por segundo, poco al lado de las de indexar.
+  6. **Logs:** `[PUBLISH] publication requested`, con el motivo (`quiet`, `max_wait` o
+     `index_version`), la secuencia y la primera y última tarea sin publicar, y `[PUBLISH] failed
+     publication offered again`. Sirven para medir cuánto tarda en publicarse un cambio (§4.2).
+- **Comprobado (paso 3):** en el entorno de Claude, `gofmt`, `go vet` y `go test ./...` limpios.
+  Hay tests con piezas falsas de la regla:
+  - sin cambios no publica, y sin versión publicada lee los cambios desde el principio;
+  - publica la primera versión cuando la indexación lleva X parada, y no mientras sigue;
+  - T_max gana a un goteo continuo, y lee desde el `exported_from` de la versión publicada;
+  - una versión nueva del índice se publica enseguida, pero un clúster vacío no publica nada;
+  - una tarea ya existente solo se vuelve a ofrecer pasado T_max desde su fallo;
+  - si falla una lectura no apunta nada, y no acepta una regla sin tiempos.
+
+  También del trabajador: apagada por defecto, encendida con las flags, tiempos imposibles
+  rechazados y error si se enciende sin `-object-store`. Los tests contra MongoDB (las tareas
+  `index` hechas desde un momento, sin contar ingestas ni fallos, y la reapertura condicional de una
+  tarea fallida) se saltan sin servidor.
+
+  En el portátil de Javier (2026-11-30), con el compose local:
+  - `MONGO_DATABASE=boogle_test go test ./...` pasa entero con MongoDB, incluidos esos tests;
+  - montón humo con `PUBLISH_QUIET=10s`: la última tarea `index` terminó a las 18:53:41.426 y
+    `publish:1` se pidió a las 18:53:52.987 (`reason=quiet`), es decir, X más como mucho una
+    comprobación. Se publicó en 1,3 s con la SHA-256 de siempre (`237cfec2…`);
+  - en un stack vacío, un libro indexado a las 19:03:01.423 da `publish:1` a las 19:03:11.761;
+  - en las dos pruebas, ninguna publicación más en los 10–20 s siguientes: la marca
+    `exported_from` deja de contar lo ya publicado.
+
+  **Cuidado con el compose local:** `PUBLISH_QUIET` tiene que estar en todas las órdenes de
+  `docker compose`, no solo en la primera. Si falta, el compose ve otro comando para `indexing` y
+  recrea el contenedor con la regla apagada (pasó en el ensayo). `node.sh` no tiene ese problema:
+  relee el fichero de máquinas en cada orden.
+
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 
 - **Fecha:** 2026-11-25. **Origen:** sugerencia del profesor en el laboratorio del 2026-11-25,

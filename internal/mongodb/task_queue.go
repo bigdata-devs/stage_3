@@ -19,6 +19,7 @@ const TasksCollection = "tasks"
 var taskIndexes = []mongo.IndexModel{
 	{Keys: bson.D{{Key: "kind", Value: 1}, {Key: "state", Value: 1}, {Key: "not_before", Value: 1}}},
 	{Keys: bson.D{{Key: "book_id", Value: 1}}},
+	{Keys: bson.D{{Key: "kind", Value: 1}, {Key: "state", Value: 1}, {Key: "completed_at", Value: 1}}},
 }
 
 type taskDocument struct {

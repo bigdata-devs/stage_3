@@ -39,7 +39,7 @@ func mountIngestion(parts *workerParts, config workerConfig, datamart datamartCo
 		return err
 	}
 	handler.RegisterRoutes(parts.router)
-	parts.runners = append(parts.runners, runner)
+	parts.loops = append(parts.loops, runner)
 	mountSwagger(parts.router, ingestionRole)
 	slog.Info("[INGESTION] role ready",
 		"datalake", opened.description,
