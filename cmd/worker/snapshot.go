@@ -15,9 +15,30 @@ import (
 	"boogle-engine/internal/mongodb"
 )
 
+const (
+	searchFromDatamart  = "datamart"
+	searchFromSnapshots = "snapshots"
+)
+
 type snapshotConfig struct {
-	indexFile  string
-	exportFile string
+	indexFile   string
+	exportFile  string
+	searchIndex string
+	maxLag      time.Duration
+}
+
+func (config snapshotConfig) followsPublished() bool {
+	return config.searchIndex == searchFromSnapshots
+}
+
+func (config snapshotConfig) validate() error {
+	if config.searchIndex != searchFromDatamart && config.searchIndex != searchFromSnapshots {
+		return fmt.Errorf("-search-index must be %q or %q, got %q", searchFromDatamart, searchFromSnapshots, config.searchIndex)
+	}
+	if config.followsPublished() && config.indexFile != "" {
+		return fmt.Errorf("-search-index %s and -index-snapshot exclude each other: pick one index source", searchFromSnapshots)
+	}
+	return nil
 }
 
 func exportSnapshot(path string) error {

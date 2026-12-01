@@ -86,7 +86,8 @@ restart; a replica that stops leaves the pool within a few seconds (requests sen
 to it meanwhile are retried on another replica) and rejoins once its check passes
 again (`docs/discovery.md`). Every response names its replica in the `X-Upstream`
 (address) and `X-Served-By` (node) headers, and every gateway log line carries
-`upstream=` and `served_by=`.
+`upstream=` and `served_by=`. In Design A (`-search-index snapshots`), `X-Index-Version` and
+`index_version=` name the snapshot that answered; `-check-queries` logs it on every line.
 
 ```bash
 docker compose up -d --build --scale search=2                    # or SEARCH_REPLICAS=2 in .env

@@ -134,6 +134,11 @@ paths:
       responses:
         "200":
           description: The metadata of the published book
+          headers:
+            X-Index-Version:
+              description: 'Design A only (-search-index snapshots): sequence of the
+                published index snapshot that answered'
+              type: integer
           schema:
             $ref: '#/definitions/searchapi.BookResult'
         "400":
@@ -220,6 +225,11 @@ paths:
       responses:
         "200":
           description: One page of matching books
+          headers:
+            X-Index-Version:
+              description: 'Design A only (-search-index snapshots): sequence of the
+                published index snapshot that answered'
+              type: integer
           schema:
             $ref: '#/definitions/searchapi.SearchResponse'
         "400":
@@ -261,6 +271,11 @@ paths:
       responses:
         "200":
           description: Distinct filter values of the published books
+          headers:
+            X-Index-Version:
+              description: 'Design A only (-search-index snapshots): sequence of the
+                published index snapshot that answered'
+              type: integer
           schema:
             $ref: '#/definitions/searchapi.FilterValuesResponse'
         "500":

@@ -94,6 +94,7 @@ func NewSearchHandler(searcher search.Searcher) (SearchHandler, error) {
 // @Param			offset		query		int				false	"Number of matches to skip before the first result"	default(0)	minimum(0)
 // @Param			limit		query		int				false	"Maximum number of results in the page"	default(20)	minimum(1)	maximum(100)
 // @Success		200			{object}	SearchResponse		"One page of matching books"
+// @Header		200		{integer}	X-Index-Version	"Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
 // @Failure		400			{object}	api.ErrorResponse	"q is missing (missing_parameter); q has no word or more than 10 distinct words, or another parameter is malformed (invalid_parameter)"
 // @Failure		500			{object}	api.ErrorResponse	"The search engine failed (internal_error)"
 // @x-provider		"Search Service"

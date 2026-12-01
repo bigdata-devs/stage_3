@@ -3,21 +3,42 @@ package main
 //go:generate go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g search.go -d ./,../../internal/api/searchapi,../../internal/api -o ../../api/search -t search --instanceName search
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	_ "boogle-engine/api/search"
 	"boogle-engine/internal/api/searchapi"
 	"boogle-engine/internal/health"
+	"boogle-engine/internal/indexpublisher"
+	"boogle-engine/internal/logctx"
+	"boogle-engine/internal/memindex"
 	"boogle-engine/internal/mongodb"
 	"boogle-engine/internal/search"
 )
+
+const (
+	indexVersionHeader     = "X-Index-Version"
+	snapshotPollInterval   = 2 * time.Second
+	snapshotAttemptTimeout = time.Minute
+)
+
+var errSnapshotsNeedObjectStore = errors.New("-search-index snapshots needs the shared object store (-object-store) the snapshots are published to")
+
+type versionPinner interface {
+	Pin(ctx context.Context) (context.Context, int, bool)
+}
 
 type searchSource struct {
 	index       search.Index
 	catalog     search.CatalogStore
 	checks      []health.Check
+	versions    versionPinner
+	loops       []backgroundLoop
 	description string
 }
 
@@ -50,17 +71,22 @@ func mountSearch(parts *workerParts, config workerConfig, datamart datamartConne
 	if err := parts.health.Add(string(searchRole), source.checks...); err != nil {
 		return err
 	}
-	mountPublicSearch(parts.router, cors.Wrap(searchRoutes))
+	parts.loops = append(parts.loops, source.loops...)
+	mountPublicSearch(parts.router, source.announceVersion(cors.Wrap(searchRoutes)))
 	mountSwagger(parts.router, searchRole)
 	slog.Info("[SEARCH] role ready", "index_source", source.description, "cors_allowed_origins", strings.Join(cors.AllowedOrigins(), ","))
 	return nil
 }
 
 func openSearchSource(config workerConfig, datamart datamartConnection) (searchSource, error) {
-	if config.snapshot.indexFile != "" {
+	switch {
+	case config.snapshot.indexFile != "":
 		return snapshotSource(config.snapshot.indexFile)
+	case config.snapshot.followsPublished():
+		return publishedSnapshotsSource(config, datamart)
+	default:
+		return datamartSource(datamart)
 	}
-	return datamartSource(datamart)
 }
 
 func datamartSource(datamart datamartConnection) (searchSource, error) {
@@ -80,6 +106,46 @@ func snapshotSource(path string) (searchSource, error) {
 	}
 	checks := []health.Check{indexSnapshotCheck(index, path)}
 	return searchSource{index: index, catalog: index, checks: checks, description: "snapshot " + path}, nil
+}
+
+func publishedSnapshotsSource(config workerConfig, datamart datamartConnection) (searchSource, error) {
+	if config.objectStoreURL == "" {
+		return searchSource{}, errSnapshotsNeedObjectStore
+	}
+	client, err := datamart.mongo()
+	if err != nil {
+		return searchSource{}, err
+	}
+	opened, err := openObjectStore(config.objectStoreURL)
+	if err != nil {
+		return searchSource{}, err
+	}
+	live := memindex.NewLive()
+	ports := indexpublisher.FollowerPorts{Pointer: mongodb.NewSnapshotPointer(client), Snapshots: opened.snapshots, Target: live}
+	settings := indexpublisher.FollowerSettings{Interval: snapshotPollInterval, AttemptTimeout: snapshotAttemptTimeout, MaxLag: config.snapshot.maxLag}
+	follower, err := indexpublisher.NewFollower(ports, settings)
+	if err != nil {
+		return searchSource{}, err
+	}
+	return searchSource{
+		index: live, catalog: live, versions: live, loops: []backgroundLoop{follower},
+		checks:      []health.Check{{Name: "index_snapshot", Probe: follower.Readiness}},
+		description: "published snapshots in " + opened.description,
+	}, nil
+}
+
+func (source searchSource) announceVersion(next http.Handler) http.Handler {
+	if source.versions == nil {
+		return next
+	}
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		ctx, sequence, pinned := source.versions.Pin(request.Context())
+		if pinned {
+			writer.Header().Set(indexVersionHeader, strconv.Itoa(sequence))
+			ctx = logctx.With(ctx, "index_version", sequence)
+		}
+		next.ServeHTTP(writer, request.WithContext(ctx))
+	})
 }
 
 func mountPublicSearch(router *http.ServeMux, publicAPI http.Handler) {

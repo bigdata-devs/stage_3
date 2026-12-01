@@ -16,7 +16,8 @@ import (
 
 // Published describes the snapshot the pointer names: its sequence, where it lives and what it
 // holds. ExportedFrom is the store's time when its export started, so a book indexed after that
-// moment is known to be missing from it. A zero Sequence means nothing was published yet.
+// moment is known to be missing from it. PublishedAt is the store's time when the pointer moved to
+// it. A zero Sequence means nothing was published yet.
 type Published struct {
 	Sequence     int
 	Key          string
@@ -27,6 +28,7 @@ type Published struct {
 	Postings     int
 	ExportedFrom time.Time
 	PreviousKey  string
+	PublishedAt  time.Time
 }
 
 // Exporter reads the published index version whole.
@@ -34,18 +36,33 @@ type Exporter interface {
 	ExportPublishedSnapshot(ctx context.Context) (memindex.Snapshot, error)
 }
 
+// SnapshotReader reads snapshot files from the shared object store.
+type SnapshotReader interface {
+	OpenSnapshot(ctx context.Context, key string) (io.ReadCloser, error)
+}
+
 // SnapshotStore keeps snapshot files in the shared object store.
 type SnapshotStore interface {
+	SnapshotReader
 	PutSnapshot(ctx context.Context, key string, path string) error
-	OpenSnapshot(ctx context.Context, key string) (io.ReadCloser, error)
 	DeleteSnapshot(ctx context.Context, key string) error
+}
+
+// PointerReader tells which snapshot is published: a zero Published when none is.
+type PointerReader interface {
+	PublishedSnapshot(ctx context.Context) (Published, error)
 }
 
 // Pointer names the published snapshot. AdvanceSnapshot replaces it with next only while it still
 // names fromSequence, and reports whether it did.
 type Pointer interface {
-	PublishedSnapshot(ctx context.Context) (Published, error)
+	PointerReader
 	AdvanceSnapshot(ctx context.Context, fromSequence int, next Published) (bool, error)
+}
+
+// VersionTarget serves a loaded snapshot from now on, in place of the one it served before.
+type VersionTarget interface {
+	Swap(sequence int, index *memindex.Index)
 }
 
 // Clock tells the time of the store that keeps the task list, the one clock every node shares.

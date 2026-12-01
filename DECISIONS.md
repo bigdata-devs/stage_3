@@ -1184,6 +1184,78 @@ descarga solo las de su tipo.)*
   recrea el contenedor con la regla apagada (pasó en el ensayo). `node.sh` no tiene ese problema:
   relee el fichero de máquinas en cada orden.
 
+- **Implementación, paso 4 (2026-12-01): cada instancia de búsqueda sigue las versiones.** Es el
+  PR (c). Javier aprobó en el chat la propuesta.
+  1. **Cómo se enciende.** Flag `-search-index`: `datamart` (por defecto, como hasta ahora) o
+     `snapshots`. Con `snapshots`, la búsqueda sirve la última versión publicada en Garage y no
+     consulta MongoDB para responder. Se pone con `SEARCH_INDEX=snapshots` en los compose y en el
+     fichero de máquinas; con `PUBLISH_QUIET` forma la configuración del Diseño A. Sin
+     `-object-store` es un error al arrancar. `-index-snapshot <fichero>` se queda para pruebas.
+  2. **Bucle.** Cada **2 s** lee el puntero (`index_snapshots`). Si anuncia una secuencia mayor que
+     la cargada, descarga la versión de Garage **directamente a memoria, sin disco**: lee el
+     fichero, calcula su SHA-256 y lo descomprime a la vez. Solo si la suma y el tamaño coinciden
+     con los del puntero, la cambia de golpe por la anterior. Cada intento tiene un tope de
+     **60 s**.
+  3. **De quién es cada fallo** (regla de readiness decidida el 2026-11-29):
+     - **compartido**, sigue lista con su versión: no se puede leer el puntero, Garage no responde
+       o corta la descarga, o la suma o el tamaño no cuadran;
+     - **suyo**, deja de estar lista si va más de T por detrás: la suma cuadra, pero no consigue
+       cargar el fichero (por ejemplo, un binario viejo que no entiende el formato);
+     - **colgado**, deja de estar lista: su bucle lleva más de T sin terminar un intento. Gracias
+       al tope de 60 s, un Garage lento cuenta como fallo compartido, no como cuelgue;
+     - **sin ninguna versión cargada no está lista.** En el Diseño A, un clúster sin ninguna versión
+       publicada no tiene búsqueda hasta la primera publicación; se cuenta en el informe.
+
+     T es la flag `-snapshot-max-lag` (2 min por defecto). La comprobación de readiness es
+     `index_snapshot`, y su detalle dice qué versión sirve, cuál es la última que conoce, cuánto
+     va por detrás y por qué. En este modo la búsqueda no comprueba MongoDB: si cae, sigue lista.
+  4. **Qué versión anuncia.** `X-Index-Version` lleva la secuencia de la versión servida, en
+     `/search`, `/books/{id}` y `/search/filters`. Cada petición se queda con la versión que había
+     al empezar, aunque a mitad de la petición se cargue otra, así que la cabecera siempre cuadra
+     con la respuesta. Con `-search-index datamart` no se envía. La pasarela añade
+     `index_version=` a cada línea de su log, para contar las respuestas atrasadas en las pruebas
+     de caídas (§5.2). La cabecera queda en la especificación OpenAPI.
+  5. **Logs:** `[SEARCH] index snapshot loaded`, con secuencia, versión del índice, libros, bytes,
+     tiempos de descarga y de carga, y `published_at`, para medir la frescura (§4.2). Cada fallo
+     sale en `[SEARCH] index snapshot update failed`, con su tipo (`shared` o `local`).
+  6. **Compose local:** el contenedor `search` pasa a comprobar su salud con `/health/live`, como
+     las trabajadoras del clúster. Con `SEARCH_INDEX=snapshots`, un stack vacío no está listo
+     hasta la primera versión, y la pasarela no arrancaría nunca si esperara a la readiness. La
+     pasarela ya enruta por readiness a través de Consul.
+- **Comprobado (paso 4):** en el entorno de Claude, `gofmt`, `go vet` y `go test ./...` limpios.
+  Hay tests de:
+  - el contenedor en memoria: no responde sin versión, cambia de versión de golpe, y una petición
+    fijada sigue con su versión aunque se cargue otra;
+  - el bucle con piezas falsas: sin versión publicada no está lista, carga y queda lista, solo
+    descarga si cambia la secuencia;
+  - la readiness: los fallos compartidos (falta en Garage, suma distinta, puntero ilegible) nunca
+    la quitan; un fallo suyo la quita pasado T y se recupera con la versión siguiente; un bucle
+    parado la quita;
+  - el trabajador: flags, `snapshots` sin `-object-store` rechazado, y la cabecera con la versión
+    del inicio de la petición.
+
+  La especificación OpenAPI no se pudo regenerar aquí (sin acceso a `proxy.golang.org`).
+
+  En el portátil de Javier (2026-12-01), compose local con `SEARCH_INDEX=snapshots` y
+  `PUBLISH_QUIET=10s`:
+  - `go generate ./cmd/worker/search.go` regenera la especificación con `X-Index-Version` en los
+    tres endpoints, y `MONGO_DATABASE=boogle_test go test ./...` pasa entero;
+  - con el stack vacío, la pasarela responde 503: ninguna búsqueda está lista;
+  - montón humo: la versión 1 se publicó a las 09:37:45.288 y la búsqueda la cargó a las
+    09:37:47.372 (116 ms de descarga, 31 ms de construcción), con la SHA-256 de siempre;
+  - `-check-queries`: 29 de 29, todas con `index_version=1`, y 29 líneas con `index_version=1` en el
+    log de la pasarela;
+  - un libro más: la búsqueda pasa sola a la versión 2, y la respuesta lleva `X-Index-Version: 2`;
+  - MongoDB parado 45 s: la búsqueda sigue lista y respondiendo `200` con su versión. La readiness
+    dice `last attempt failed (shared)`, el log registra el fallo y, al volver MongoDB,
+    `index snapshot updates work again`.
+
+  Dos detalles salidos del ensayo:
+  - con MongoDB caído, cada intento tarda hasta 30 s en fallar, porque es lo que el driver espera
+    a encontrar el servidor. Está por debajo del tope de 60 s, así que no cuenta como cuelgue;
+  - en Git Bash, `control -check-queries /usr/share/…` necesita `MSYS_NO_PATHCONV=1`, como cualquier
+    ruta que empiece por `/` dentro de un contenedor; `node.sh` ya lo pone.
+
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 
 - **Fecha:** 2026-11-25. **Origen:** sugerencia del profesor en el laboratorio del 2026-11-25,

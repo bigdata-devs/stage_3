@@ -41,6 +41,12 @@ const docTemplatesearch = `{
                         "description": "The metadata of the published book",
                         "schema": {
                             "$ref": "#/definitions/searchapi.BookResult"
+                        },
+                        "headers": {
+                            "X-Index-Version": {
+                                "type": "integer",
+                                "description": "Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
+                            }
                         }
                     },
                     "400": {
@@ -137,6 +143,12 @@ const docTemplatesearch = `{
                         "description": "One page of matching books",
                         "schema": {
                             "$ref": "#/definitions/searchapi.SearchResponse"
+                        },
+                        "headers": {
+                            "X-Index-Version": {
+                                "type": "integer",
+                                "description": "Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
+                            }
                         }
                     },
                     "400": {
@@ -176,6 +188,12 @@ const docTemplatesearch = `{
                         "description": "Distinct filter values of the published books",
                         "schema": {
                             "$ref": "#/definitions/searchapi.FilterValuesResponse"
+                        },
+                        "headers": {
+                            "X-Index-Version": {
+                                "type": "integer",
+                                "description": "Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
+                            }
                         }
                     },
                     "500": {

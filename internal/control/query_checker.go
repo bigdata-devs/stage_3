@@ -62,7 +62,7 @@ func (checker QueryChecker) checkOne(ctx context.Context, expected oracle.Answer
 	if err != nil {
 		return false, fmt.Errorf("query %q: %w", expected.Query, err)
 	}
-	ctx = logctx.With(ctx, "request_id", got.RequestID, "served_by", got.ServedBy)
+	ctx = logctx.With(ctx, "request_id", got.RequestID, "served_by", got.ServedBy, "index_version", got.IndexVersion)
 	wantIDs := expectedBookIDs(expected)
 	if got.Total == expected.Total && slices.Equal(got.BookIDs, wantIDs) {
 		slog.InfoContext(ctx, "[CONTROL] query matches", "query", expected.Query, "total", got.Total)

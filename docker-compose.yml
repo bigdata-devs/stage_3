@@ -170,8 +170,12 @@ services:
       - "7003"
     deploy:
       replicas: ${SEARCH_REPLICAS:-1}
-    command: ["-roles", "search", "-addr", ":7003", "-consul", "http://consul:8500", "-advertise", ":7003"]
+    # SEARCH_INDEX=snapshots serves the Design A published snapshots instead of the datamart
+    # (DECISIONS.md #25).
+    command: ["-roles", "search", "-addr", ":7003", "-consul", "http://consul:8500", "-advertise", ":7003",
+              "-object-store", "http://garage:3900", "-search-index", "${SEARCH_INDEX:-datamart}"]
     environment:
+      <<: *object-store-credentials
       MONGO_URI: "mongodb://mongo:27017"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
       CORS_ALLOWED_ORIGIN: "${CORS_ALLOWED_ORIGIN:-*}"
@@ -179,8 +183,12 @@ services:
       <<: *discovery-depends
       mongo:
         condition: service_healthy
+      garage:
+        condition: service_healthy
+    # Liveness, as on the cluster workers: the gateway already routes by readiness through Consul,
+    # and with SEARCH_INDEX=snapshots an empty stack is not ready until the first snapshot.
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7003/health/ready/search"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7003/health/live"]
       interval: 5s
       timeout: 5s
       retries: 24

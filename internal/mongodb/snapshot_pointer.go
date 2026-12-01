@@ -115,5 +115,6 @@ func (document snapshotPointerDocument) published() indexpublisher.Published {
 		Sequence: document.Sequence, Key: document.Key, SHA256: document.SHA256, Bytes: document.Bytes,
 		IndexVersion: document.IndexVersion, Books: document.Books, Postings: document.Postings,
 		ExportedFrom: document.ExportedFrom.UTC(), PreviousKey: document.PreviousKey,
+		PublishedAt: document.PublishedAt.UTC(),
 	}
 }
