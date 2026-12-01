@@ -52,8 +52,12 @@ func TestSnapshotPointerAdvancesOnlyFromTheSequenceItNames(t *testing.T) {
 		}
 	}
 	published, err := pointer.PublishedSnapshot(context.Background())
-	if err != nil || published != publishedAt(2) {
-		t.Fatalf("PublishedSnapshot = %+v, %v; want %+v", published, err, publishedAt(2))
+	if drift := time.Since(published.PublishedAt); err != nil || drift > time.Minute || drift < -time.Minute {
+		t.Fatalf("PublishedSnapshot = %+v, %v; want published_at set by the datamart just now", published, err)
+	}
+	published.PublishedAt = time.Time{}
+	if published != publishedAt(2) {
+		t.Fatalf("PublishedSnapshot = %+v; want %+v", published, publishedAt(2))
 	}
 }
 

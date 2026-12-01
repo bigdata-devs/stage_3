@@ -21,6 +21,7 @@ const (
 	defaultTaskAttempts         = 5
 	defaultTaskBackoff          = 2 * time.Second
 	defaultPublishMaxWait       = 2 * time.Minute
+	defaultSnapshotMaxLag       = 2 * time.Minute
 )
 
 type workerConfig struct {
@@ -83,6 +84,9 @@ func parseConfig(arguments []string) (workerConfig, error) {
 	if err := config.publishing.validate(); err != nil {
 		return workerConfig{}, err
 	}
+	if err := config.snapshot.validate(); err != nil {
+		return workerConfig{}, err
+	}
 	if config.discovery.agentURL != "" && config.discovery.advertise == "" {
 		return workerConfig{}, errNoAdvertise
 	}
@@ -132,10 +136,16 @@ func registerDiscoveryFlags(flags *flag.FlagSet, config *discoveryConfig) {
 func registerSnapshotFlags(flags *flag.FlagSet, config *snapshotConfig) {
 	flags.StringVar(&config.indexFile, "index-snapshot", "",
 		"search: serve /search, /books/{id} and /search/filters from this index snapshot file, held in memory, "+
-			"instead of the datamart (Design A, DECISIONS.md #25); empty reads the datamart")
+			"instead of the datamart, for tests (Design A, DECISIONS.md #25); empty uses -search-index")
 	flags.StringVar(&config.exportFile, "export-snapshot", "",
 		"write the published index version of the datamart to this snapshot file and exit without serving "+
 			"(Design A, DECISIONS.md #25)")
+	flags.StringVar(&config.searchIndex, "search-index", searchFromDatamart,
+		"search: where /search, /books/{id} and /search/filters answer from: "+searchFromDatamart+" (the MongoDB datamart) or "+
+			searchFromSnapshots+" (the latest snapshot published in -object-store, held in memory; Design A, DECISIONS.md #25)")
+	flags.DurationVar(&config.maxLag, "snapshot-max-lag", defaultSnapshotMaxLag,
+		"search with -search-index snapshots: how long the instance may stay behind the published snapshot for a failure "+
+			"of its own before it stops being ready (T); longer than one 60s download attempt")
 }
 
 func registerPublishingFlags(flags *flag.FlagSet, config *publishingConfig) {

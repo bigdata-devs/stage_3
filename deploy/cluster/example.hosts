@@ -6,8 +6,9 @@
 # Cluster-wide settings: the book mirror on the load-generator laptop (DECISIONS.md #8). Without
 # MIRROR_URL the ingestion role downloads from gutenberg.pglaf.org. RESULTS_URL is where
 # scripts/collect.sh send uploads each machine's results: the laptop's bundle server
-# (DECISIONS.md #24). PUBLISH_QUIET=10s turns on the Design A automatic snapshot publication on
-# every worker with the indexing role (DECISIONS.md #25).
+# (DECISIONS.md #24). Design A (DECISIONS.md #25): PUBLISH_QUIET=10s turns on the automatic
+# snapshot publication on every worker with the indexing role, and SEARCH_INDEX=snapshots makes
+# every search instance serve those snapshots instead of the datamart.
 MIRROR_URL=http://192.168.1.50:8080
 RESULTS_URL=http://192.168.1.50:8090/upload
 

@@ -123,7 +123,9 @@ well-formed incoming ID (1-64 characters of `A-Za-z0-9._-`) or makes a new one, 
 `X-Served-By: <node>`, and logs one `[HTTP] request` line with `request_id`, `node`, `path`,
 `status` and `duration_ms` (health probes are not logged). The gateway log line carries the same
 `request_id` with `upstream=` and `served_by=`, so one request can be followed from the gateway
-into the instance that served it.
+into the instance that served it. With `-search-index snapshots` (Design A, `DECISIONS.md` #25)
+the worker also returns `X-Index-Version: <snapshot sequence>`, the version that answered, and the
+gateway logs it as `index_version=` (empty in Design B).
 
 ## Local deployment (compose)
 

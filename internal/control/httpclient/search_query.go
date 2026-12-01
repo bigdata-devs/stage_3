@@ -22,7 +22,7 @@ type searchPage struct {
 }
 
 // SearchQuery sends GET /search?q=<query>&limit=<limit> and reads the total, the ordered book IDs
-// and the X-Request-ID and X-Served-By headers of the answer.
+// and the X-Request-ID, X-Served-By and X-Index-Version headers of the answer.
 func (client SearchClient) SearchQuery(ctx context.Context, query string, limit int) (control.QueryAnswer, error) {
 	target := client.baseURL + "/search?" + url.Values{"q": {query}, "limit": {strconv.Itoa(limit)}}.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, http.NoBody)
@@ -42,10 +42,11 @@ func (client SearchClient) SearchQuery(ctx context.Context, query string, limit 
 		return control.QueryAnswer{}, fmt.Errorf("%w: decode GET %s: %w", models.ErrPermanent, target, err)
 	}
 	return control.QueryAnswer{
-		Total:     page.Total,
-		BookIDs:   pageBookIDs(page),
-		RequestID: response.Header.Get("X-Request-ID"),
-		ServedBy:  response.Header.Get("X-Served-By"),
+		Total:        page.Total,
+		BookIDs:      pageBookIDs(page),
+		RequestID:    response.Header.Get("X-Request-ID"),
+		ServedBy:     response.Header.Get("X-Served-By"),
+		IndexVersion: response.Header.Get("X-Index-Version"),
 	}, nil
 }
 

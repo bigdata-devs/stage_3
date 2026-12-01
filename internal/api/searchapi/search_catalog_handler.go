@@ -55,6 +55,7 @@ func (handler CatalogHandler) RegisterRoutes(router *http.ServeMux) {
 // @Produce		json
 // @Param			book_id	path		int			true	"Project Gutenberg book ID (positive integer)"	minimum(1)	example(1342)
 // @Success		200		{object}	BookResult			"The metadata of the published book"
+// @Header		200		{integer}	X-Index-Version	"Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
 // @Failure		400		{object}	api.ErrorResponse	"invalid_book_id: book_id is not a positive integer"
 // @Failure		404		{object}	api.ErrorResponse	"book_not_found: no published book with that ID"
 // @Failure		500		{object}	api.ErrorResponse	"internal_error: the datamart could not be read"
@@ -100,6 +101,7 @@ func (handler CatalogHandler) Book(writer http.ResponseWriter, request *http.Req
 // @Tags			search
 // @Produce		json
 // @Success		200				{object}	FilterValuesResponse	"Distinct filter values of the published books"
+// @Header		200		{integer}	X-Index-Version	"Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
 // @Failure		500				{object}	api.ErrorResponse		"internal_error: the datamart could not be read"
 // @x-provider		"Search Service"
 // @x-consumers	["Front-end"]

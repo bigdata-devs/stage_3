@@ -34,21 +34,19 @@ este orden:
      que tarda en exportarse y publicarse en ese hardware;
    - si sobra tiempo, si las máquinas aceptan SSH (lo necesitan la traza de descubrimiento y el
      caos de la Fase 4) y otra prueba de reinicio (#9).
-2. **PR (c): el bucle de actualización de cada instancia de búsqueda,** con la readiness ya
-   decidida (#25).
-3. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
+2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
    diseños:
    - cuántas copias y en qué máquinas;
    - qué límite de fallos se declara;
    - qué sigue en una sola máquina;
    - cuánto alarga el montaje de cada miércoles.
-4. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
-5. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+3. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
+4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
-**Última actualización:** 2026-11-30.
-**Último commit (asunto):** `docs: prepare the 2026-12-02 lab session`
+**Última actualización:** 2026-12-01.
+**Último commit (asunto):** `feat: serve design a searches from the published snapshots`
 
 ---
 
@@ -239,9 +237,17 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 
       Comprobada en el portátil el 2026-11-30: tests contra MongoDB, y publicación sola unos
       10 s después de la última tarea `index`, sin publicaciones de más (#25).
-- [ ] Cada instancia de Search descarga, comprueba y carga la versión nueva, sirve `/search`,
-      `/books/{id}` y `/search/filters` desde memoria, responde con `X-Index-Version`, y su
-      readiness sigue la regla de #25.
+- [x] Cada instancia de Search sigue las versiones, PR (c) (2026-12-01, `DECISIONS.md` #25,
+      "Implementación, paso 4"):
+      - con `-search-index snapshots` descarga cada versión nueva directamente a memoria, comprueba
+        su suma y la cambia de golpe;
+      - sirve `/search`, `/books/{id}` y `/search/filters` desde memoria, con `X-Index-Version`, y
+        la pasarela registra esa versión en su log;
+      - su readiness sigue la regla de #25.
+
+      Comprobada en el portátil el 2026-12-01: 29 de 29 respuestas desde la versión publicada, la
+      versión 2 llega sola, y sigue lista y respondiendo con MongoDB caído (#25). No entra en el
+      paquete del miércoles.
 - [ ] Replicación de los libros (Garage) y la lista de tareas (MongoDB replica set), compartida
       con el Diseño B (`DECISIONS.md` #26): primero el diseño (ver "Tarea inmediata"), luego el
       despliegue.

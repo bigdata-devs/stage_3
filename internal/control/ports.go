@@ -22,13 +22,14 @@ type SearchService interface {
 }
 
 // QueryAnswer is what the public search API returned for one query: the total match count, the
-// book IDs of the returned page in order, and the request ID and node named in the response
-// headers.
+// book IDs of the returned page in order, and the request ID, node and index version (Design A
+// snapshot sequence, empty otherwise) named in the response headers.
 type QueryAnswer struct {
-	Total     int
-	BookIDs   []models.BookID
-	RequestID string
-	ServedBy  string
+	Total        int
+	BookIDs      []models.BookID
+	RequestID    string
+	ServedBy     string
+	IndexVersion string
 }
 
 // QuerySearcher sends one query to the public search API with the given result limit.

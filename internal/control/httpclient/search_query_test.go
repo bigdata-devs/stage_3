@@ -18,6 +18,7 @@ func TestSearchQueryReadsTotalIDsAndHeaders(t *testing.T) {
 		}
 		writer.Header().Set("X-Request-ID", "abc123")
 		writer.Header().Set("X-Served-By", "lab-pc-2")
+		writer.Header().Set("X-Index-Version", "4")
 		fmt.Fprint(writer, `{"query":"Moby-Dick whale","total":7,"results":[{"book_id":2701,"title":"Moby Dick"},{"book_id":11}]}`)
 	})
 
@@ -27,7 +28,7 @@ func TestSearchQueryReadsTotalIDsAndHeaders(t *testing.T) {
 		t.Fatal(err)
 	}
 	if answer.Total != 7 || !reflect.DeepEqual(answer.BookIDs, []models.BookID{2701, 11}) ||
-		answer.RequestID != "abc123" || answer.ServedBy != "lab-pc-2" {
+		answer.RequestID != "abc123" || answer.ServedBy != "lab-pc-2" || answer.IndexVersion != "4" {
 		t.Fatalf("answer = %+v", answer)
 	}
 }
