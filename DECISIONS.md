@@ -1284,12 +1284,69 @@ descarga solo las de su tipo.)*
     Garage y el replica set con un script ensayado.
   - Si el Diseño B acaba usando MongoDB troceado (#3), parte del trabajo del replica set se
     aprovecha.
-- **Pendiente** (la siguiente tarea de diseño, antes de escribirla en código):
-  - cuántas copias de cada cosa, y en qué máquinas;
-  - qué límite de fallos se declara;
-  - qué sigue en una sola máquina (el servidor Consul y la pasarela) y si sigue fuera del plan de
-    fallos;
-  - cuánto alarga el montaje de cada miércoles.
+- **Colocación y límite (2026-12-01).** Decididos por Javier (Integrador) en el chat, tras comparar
+  tres opciones de copias, dos colocaciones y dos maneras de tratar lo que queda en una máquina.
+  1. **Tres máquinas de datos: `pc-1427`, `pc-1424` y `pc-1423`.** MongoDB es un replica set de 3
+     miembros y Garage guarda 3 copias (`replication_factor = 3`, modo `consistent`), un nodo de
+     almacenamiento en cada una de esas máquinas y cada nodo en su propia zona. `pc-1427` es el
+     primario preferente de MongoDB (más prioridad), por su memoria. `pc-1415` y `pc-1416` no
+     guardan datos. Las cuatro trabajadoras siguen siendo `pc-1424`, `pc-1423`, `pc-1415` y
+     `pc-1416`; `pc-1427` no lleva trabajadora, para que las medidas comparen máquinas iguales.
+  2. **Acceso sin punto único.**
+     - MongoDB: todos los procesos reciben la lista de los tres miembros en la URI
+       (`replicaSet=…`), y el driver sigue al primario cuando cambia.
+     - Garage: en `pc-1415` y `pc-1416` corre un **nodo pasarela** de Garage, que se une al clúster
+       sin guardar datos y sirve S3. Cada trabajadora usa el Garage de su propia máquina
+       (`-object-store` local). Si cae una máquina, cae con ella su Garage y también sus
+       trabajadoras, así que nadie se queda sin libros por culpa de otra máquina.
+  3. **Lo que sigue en una sola máquina:** la pasarela (nginx) y el servidor Consul, en `pc-1427`. Se
+     declaran como dependencias fuera del límite de fallos: si cae `pc-1427`, no hay búsqueda
+     pública. Ya se midió que con Consul caído la pasarela sigue enrutando con el último reparto
+     (40 de 40 búsquedas). Replicar Consul (3 servidores) y la pasarela (una por máquina, con el
+     generador de carga repartiendo entre ellas) queda como trabajo futuro en el informe. El
+     espejo y el generador de carga están en el sexto ordenador, que nunca se tira (#22).
+  4. **Coherencia.**
+     - Todas las escrituras de MongoDB con mayoría (`w: majority`, lo que MongoDB ya hace por
+       defecto en un replica set sin árbitro). Un lease aceptado sin mayoría podría deshacerse al
+       cambiar el primario; el token de cerco sigue ahí, pero no se pone a prueba.
+     - Las lecturas del puntero de versiones y de la lista de tareas, al primario con
+       `readConcern: majority`.
+     - La exportación del Diseño A lee con `readConcern: snapshot`, así que la versión exportada es
+       exactamente un estado de MongoDB. Cierra la carrera de la exportación aceptada como límite
+       en #25.
+  5. **Límite de fallos declarado**, igual en los dos diseños: el sistema sigue funcionando
+     (ingesta, indexación y búsqueda) con **cualquier combinación de máquinas caídas que no incluya
+     `pc-1427` y que incluya como mucho una de `pc-1424` y `pc-1423`**. Son hasta 3 de las 5 a la
+     vez (`pc-1415`, `pc-1416` y una de las dos), así que los escenarios de 1, 2 y 3 nodos (§5.1)
+     caben en el límite.
+     - **Limit tests:** `pc-1424` y `pc-1423` a la vez. MongoDB y Garage pierden la mayoría, y la
+       ingesta y la indexación se paran. En el Diseño A las búsquedas siguen respondiendo desde
+       memoria con la última versión, con fallos compartidos que no quitan la readiness (#25). Es
+       un contraste medible con el Diseño B.
+     - **Fuera del límite:** `pc-1427`, por la pasarela.
+- **Opciones descartadas:**
+  - **Cinco máquinas de datos.** Un replica set de 5 aguantaría 2 caídas cualesquiera, pero Garage
+    con factor 3 repartido en 5 nodos no: con dos caídas dejarían de leerse solo los libros con
+    copias en esas dos máquinas, una caída parcial difícil de medir y de explicar. Garage
+    recomienda y da soporte a factor 3. Además gastaría más en todas las máquinas y alargaría el
+    montaje.
+  - **Dos copias.** Un replica set de 2 no elige primario si cae uno, y Garage con factor 2 deja de
+    escribir con un nodo caído: no aguanta ni la caída obligatoria de 1 nodo. Tampoco un árbitro de
+    MongoDB: con un miembro con datos caído, las escrituras con mayoría se bloquean.
+  - **Tres trabajadoras con datos y `pc-1427` solo de entrada.** Bajaría el límite a 2 máquinas y
+    cargaría tres de las cuatro trabajadoras medidas en vez de dos.
+  - **Una lista de direcciones de Garage con reintento en el adaptador, o un balanceador delante.**
+    Lo primero es más código propio que probar; lo segundo, otro punto único.
+- **Consecuencias:**
+  - `pc-1424` y `pc-1423` cargan con un MongoDB y un Garage además de su trabajadora, y
+    `pc-1415` y `pc-1416` con un Garage sin datos. Se reporta por nodo (§4.2), separando réplicas de
+    datos y réplicas de servicio (§2.1).
+  - El fichero de máquinas tiene que decir qué máquinas guardan datos.
+  - El montaje de cada miércoles añade un paso, que se ejecuta una vez en `pc-1427` cuando las
+    cinco están arriba: iniciar el replica set y el reparto de Garage, y crear el bucket y la
+    clave. Se estima en unos 5 minutos más, y se ensaya en el portátil con varios contenedores.
+  - Si el Diseño B acaba siendo MongoDB troceado (#3), sus trozos se suman a esta colocación y
+    pesan más en 5 máquinas: hay que tenerlo en cuenta al decidir #3.
 
 ---
 

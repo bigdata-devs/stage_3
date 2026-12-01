@@ -34,19 +34,19 @@ este orden:
      que tarda en exportarse y publicarse en ese hardware;
    - si sobra tiempo, si las máquinas aceptan SSH (lo necesitan la traza de descubrimiento y el
      caos de la Fase 4) y otra prueba de reinicio (#9).
-2. **Diseñar la replicación de los libros y la lista de tareas** (#26), igual para los dos
-   diseños:
-   - cuántas copias y en qué máquinas;
-   - qué límite de fallos se declara;
-   - qué sigue en una sola máquina;
-   - cuánto alarga el montaje de cada miércoles.
+2. **Implementar la replicación de los libros y la lista de tareas** (#26, decidida el
+   2026-12-01), por pasos y antes del laboratorio del 2026-12-09:
+   - replica set de MongoDB en `pc-1427`, `pc-1424` y `pc-1423`, con escrituras con mayoría y la
+     exportación con `readConcern: snapshot`;
+   - Garage con 3 copias en esas máquinas y nodos pasarela en `pc-1415` y `pc-1416`;
+   - paso de montaje único en `pc-1427` y ensayo en el portátil.
 3. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
 4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-12-01.
-**Último commit (asunto):** `feat: serve design a searches from the published snapshots`
+**Último commit (asunto):** `docs: decide where the books and the task list are replicated`
 
 ---
 
@@ -249,8 +249,10 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       versión 2 llega sola, y sigue lista y respondiendo con MongoDB caído (#25). No entra en el
       paquete del miércoles.
 - [ ] Replicación de los libros (Garage) y la lista de tareas (MongoDB replica set), compartida
-      con el Diseño B (`DECISIONS.md` #26): primero el diseño (ver "Tarea inmediata"), luego el
-      despliegue.
+      con el Diseño B (`DECISIONS.md` #26). Diseño decidido el 2026-12-01: tres máquinas de
+      datos (`pc-1427`, `pc-1424`, `pc-1423`), nodos pasarela de Garage en las otras dos, y la
+      pasarela y Consul en `pc-1427` como dependencias declaradas. Falta implementarla (ver
+      "Tarea inmediata").
 - [ ] `deploy/design-a/`: despliegue con ≥2 instancias de cada servicio en máquinas distintas.
 - [ ] Documentar para el Diseño A: dónde viven documentos e índice, durabilidad, réplicas, regla de
       visibilidad de una actualización y componentes de los que sigue dependiendo el clúster.
@@ -401,7 +403,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     tarea `publish`; cada instancia de búsqueda las descarga y sirve desde memoria; readiness con
     un retraso máximo T; publicación tras X segundos sin indexar o como mucho cada T_max.
 26. Libros (Garage) y lista de tareas (MongoDB replica set) replicados en varias máquinas, igual
-    en los dos diseños; colocación y límite de fallos pendientes.
+    en los dos diseños: 3 máquinas de datos (`pc-1427`, `pc-1424`, `pc-1423`); límite, cualquier
+    caída sin `pc-1427` y con como mucho una de las otras dos.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -415,8 +418,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
   con las medidas del laboratorio.
 - ~~Readiness del Diseño A con Garage caído justo después de publicar una versión~~: decidido
   el 2026-11-29 (`DECISIONS.md` #25).
-- Colocación de las copias de Garage y del replica set de MongoDB, y límite de fallos declarado
-  (`DECISIONS.md` #26).
+- ~~Colocación de las copias de Garage y del replica set de MongoDB, y límite de fallos
+  declarado~~: decidido el 2026-12-01 (`DECISIONS.md` #26).
 - ~~Qué máquina del laboratorio es `infra`~~: `pc-1427`, la de hardware distinto, para que las
   cuatro trabajadoras sean iguales (`docs/cluster/inventory.md`).
 - ~~Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub~~:
