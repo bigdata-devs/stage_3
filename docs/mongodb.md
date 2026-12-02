@@ -38,11 +38,14 @@ The assertions in `indexing_ports.go` and `search_ports.go` make the build fail 
 | `MONGO_URI` | `mongodb://localhost:27017` | Connection string of the datamart server |
 | `MONGO_DATABASE` | `boogle` | Database holding the datamart collections |
 
-Nothing else is configured in code; ports and datalake paths keep using the existing flags. For local development:
+Nothing else is configured in code; ports and datalake paths keep using the existing flags. Every client writes with `w: majority` and reads with `readConcern: majority`, and the Design A export reads in one snapshot session (`DECISIONS.md` #26). Snapshot reads need a replica set, so even a local server runs as a replica set of one member, as in the compose stack:
 
 ```bash
-docker run -d --name boogle-mongo -p 27017:27017 mongo:7
+docker run -d --name boogle-mongo -p 27017:27017 mongo:7 --replSet boogle --bind_ip_all
+docker exec boogle-mongo mongosh --quiet --eval "rs.initiate({_id: 'boogle', members: [{_id: 0, host: 'localhost:27017'}]})"
 ```
+
+On the cluster, `MONGO_URI` lists the three members of the replica set (`mongodb://a:27017,b:27017,c:27017/?replicaSet=boogle`); `scripts/node.sh` builds it from the cluster file.
 
 **Server:** the package uses no recent operator; it is developed and verified against MongoDB 7 (`mongo:7`), the version in the compose stack.
 

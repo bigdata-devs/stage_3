@@ -1,0 +1,26 @@
+# Data services of a machine marked `data` in the cluster file (DECISIONS.md #26): one member of the
+# MongoDB replica set that holds the datamart and the task list. scripts/node.sh adds this file to
+# the machine's own compose file (infra or worker) under the same project, so `node.sh up` and
+# `node.sh down` start and stop it with the rest of the machine, and `node.sh data` starts it alone
+# before the replica set exists. Its LAN address (NODE_IP and MONGO_PORT) is the member's name in the
+# replica set and in every process's MONGO_URI; mongod listens on 27017 inside the container.
+#   scripts/node.sh data pc-1424 deploy/cluster/lab.hosts
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--replSet", "${MONGO_REPLICA_SET:-boogle}", "--bind_ip_all"]
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  mongo-data:

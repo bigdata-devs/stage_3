@@ -256,6 +256,10 @@ que una entrada nueva de este fichero diga lo contrario.
   - la regla 5 queda confirmada: un reinicio no vacía el nodo, así que "nodo vacío" se hace a
     propósito;
   - las reglas 1 a 4 siguen: que el disco se conserve solo ahorra tiempo, nunca se cuenta con ello.
+- **Otro motivo para limpiar (2026-12-02, ensayo en el portátil).** Un volumen de Consul de más de 7
+  días hace que el servidor se niegue a arrancar (`refusing to rejoin cluster because server has
+  been offline for more than the configured server_rejoin_age_max (168h0m0s)`). Así que sin la
+  limpieza inicial, `pc-1427` tampoco arrancaría una semana después.
 
 ## #10 — Herramienta del corpus fuera de los servicios
 
@@ -1399,6 +1403,60 @@ descarga solo las de su tipo.)*
     sesión.
   - Replicar Garage queda como trabajo futuro en el informe, como Consul y la pasarela. El replica
     set de MongoDB sí se hace, porque protege la lista de tareas y el datamart.
+- **Implementación, paso 1 (2026-12-01): replica set de MongoDB.** Es el PR (d). Javier aprobó en el
+  chat la propuesta y el formato del fichero de máquinas.
+  1. **Fichero de máquinas.** La palabra `data` al final de la línea marca las máquinas con un
+     miembro del replica set. En el ensayo de un solo ordenador, `mongo=N` mueve su puerto, como
+     `port=` y `serf=`. `scripts/node.sh` arma con ellas `MONGO_URI`
+     (`mongodb://a,b,c/?replicaSet=boogle`) para todos los procesos. Sin ninguna máquina `data`, se
+     niega a arrancar.
+  2. **Compose.** MongoDB sale de `deploy/compose.infra.yml` y pasa a `deploy/compose.data.yml`.
+     `node.sh` lo añade al compose propio de cada máquina `data`, en el mismo proyecto, así que
+     `up` y `down` lo arrancan y paran con el resto de la máquina. El nombre de cada miembro es su
+     IP de LAN y su puerto publicado; dentro del contenedor, `mongod` escucha en 27017.
+  3. **Orden de montaje.** El replica set solo se inicia con todos sus miembros arrancados, y las
+     trabajadoras no arrancan bien sin primario. Por eso hay dos órdenes nuevas:
+     - `node.sh data <máquina>` en cada máquina `data`, que arranca solo su MongoDB;
+     - `node.sh init <máquina>` una vez, en una máquina `data`, que inicia el replica set (la infra
+       con prioridad 2, las otras con 1) y espera a tener primario. Si ya existía, no hace nada.
+
+     Después, `up` en todas, como antes. Una máquina `data` que vuelve tras una caída solo necesita
+     `up`: su miembro se reincorpora, y uno vaciado copia los datos de los demás.
+  4. **Código.** Todos los clientes escriben con `w: majority` y leen con `readConcern: majority`.
+     La exportación del Diseño A lee en una sesión de tipo `snapshot`: puntero de versiones, libros y
+     postings salen de un mismo estado confirmado, aunque se esté indexando. MongoDB guarda una
+     instantánea 5 minutos por defecto, y eso acota lo que puede durar una exportación (la de la
+     base tardó 51 s en el portátil).
+  5. **Compose local y pruebas.** El MongoDB de `docker-compose.yml` pasa a ser un replica set de un
+     miembro, que su healthcheck inicia la primera vez; solo está sano cuando es primario. Así, las
+     escrituras con mayoría y las lecturas `snapshot` funcionan igual en el portátil y en los
+     tests. Los clientes se conectan directamente a esa dirección, así que el nombre del miembro
+     (`mongo:27017`) no tiene que resolverse fuera de la red de compose. `docs/mongodb.md` explica
+     cómo arrancar un servidor local igual.
+  6. **Paquete.** La imagen de MongoDB la necesitan las máquinas `data`: `fetch.sh` acepta
+     `infra,data` y `worker,data`. Una trabajadora `data` descarga unos 300 MB más.
+     `net_check.sh` comprueba el puerto de MongoDB en las máquinas `data`.
+- **Comprobado (paso 1):** en el entorno de Claude, `gofmt`, `go vet` y `go test ./...` limpios. Hay
+  un test de que los clientes escriben y leen con mayoría. `node.sh env` resuelve la URI y la marca
+  `data` con el fichero de ejemplo, y la configuración del replica set sale con la infra en
+  prioridad 2. No se pudo arrancar MongoDB aquí.
+
+  En el portátil de Javier (2026-12-02):
+  - el compose local arranca su replica set de un miembro como `PRIMARY`, carga el montón humo, y
+    `MONGO_DATABASE=boogle_test go test ./...` pasa entero, con la exportación `snapshot` incluida;
+  - en el ensayo de un solo ordenador, `data` en tres máquinas, `init` y `up` en cuatro dejan el
+    replica set con `:27017` (la infra) `PRIMARY` y los otros dos `SECONDARY`. Además, cuatro
+    agentes `alive` y tres búsquedas en el reparto;
+  - montón humo por el clúster y 29 de 29 respuestas;
+  - **primario parado a mitad de una carga de 100 libros** (16:18:10): `:27019` pasó a `PRIMARY`,
+    y la carga terminó con `indexed=100 failed=0`, sin libros perdidos ni repetidos. Tardó
+    2 min 40 s, frente a unos 100 s sin la caída: las tareas en vuelo esperan a que el driver
+    encuentre el nuevo primario o a que venza su lease de 30 s. Con `node.sh up`, `:27017`
+    volvió y recuperó el primario por su prioridad.
+
+  En un solo portátil, con los tres `mongod` en el mismo disco y las escrituras con mayoría, la
+  carga va a ~1 libro/s. En el laboratorio cada miembro tiene su máquina. El coste de escribir con
+  mayoría se mide allí en las dos configuraciones.
 
 ---
 

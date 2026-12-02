@@ -39,8 +39,8 @@ El informe (objetivos, cambios desde el Stage 2, diagramas, método) lo pueden e
 y Laboratorio, en paralelo.
 
 1. **Cerrar el Diseño A** (antes de la S1 del viernes 4):
-   - PR (d), replica set de MongoDB (#26): escrito en la rama `feat/mongodb-replica-set`. Falta
-     comprobarlo en el portátil;
+   - PR (d), replica set de MongoDB (#26, "Implementación, paso 1"): comprobado en el portátil el
+     2026-12-02, también parando el primario a mitad de una carga;
    - PR (f), la S1:
      - `deploy/design-a/`, el fichero de máquinas, la sección del `RUNBOOK.md`, la etiqueta y el
        paquete;
@@ -54,7 +54,7 @@ y Laboratorio, en paralelo.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-12-02.
-**Último commit (asunto):** `docs: plan the remaining stage 3 work until delivery`
+**Último commit (asunto):** `feat: run mongodb as a replica set on the data machines`
 
 ---
 

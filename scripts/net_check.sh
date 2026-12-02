@@ -26,13 +26,17 @@ option_of() {
 
 ports_of() {
   local kind="$1"; shift
-  local serf
+  local serf option
   serf="$(option_of serf 8301 "$@")"
   if [[ "$kind" == infra ]]; then
-    echo "consul-rpc:8300 consul-gossip:$serf mongo:27017 garage:3900 gateway:7003"
+    echo "consul-rpc:8300 consul-gossip:$serf garage:3900 gateway:7003"
   else
     echo "worker:$(option_of port 7000 "$@") consul-gossip:$serf"
   fi
+  for option in "$@"; do
+    [[ "$option" == data ]] && echo "mongo:$(option_of mongo 27017 "$@")"
+  done
+  return 0
 }
 
 probe() {

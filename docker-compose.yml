@@ -43,15 +43,21 @@ services:
       timeout: 2s
       retries: 30
 
+  # A replica set of one member, as the cluster's three (DECISIONS.md #26), so writes with a majority
+  # and the snapshot reads of the Design A export behave the same. The healthcheck initiates it on
+  # the first start and is healthy only once this member is the primary. Clients connect to this one
+  # address directly, so the member name `mongo:27017` never has to resolve outside the network.
   mongo:
     image: mongo:7
     restart: unless-stopped
+    command: ["--replSet", "boogle", "--bind_ip_all"]
     ports:
       - "${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongosh", "--quiet", "--eval",
+             "try { rs.status() } catch (e) { rs.initiate({_id: 'boogle', members: [{_id: 0, host: 'mongo:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)"]
       interval: 5s
       timeout: 5s
       retries: 24

@@ -2,10 +2,12 @@
 # Run on each lab machine to get its part of a lab bundle (DECISIONS.md #21), served by
 # scripts/bundle.sh from the load-generator laptop or copied to a USB stick:
 #   curl -fsSO http://<laptop>:8090/fetch.sh
-#   bash fetch.sh <http://<laptop>:8090 | /path/to/bundle-folder> <none|infra|worker> [destination]
+#   bash fetch.sh <http://<laptop>:8090 | /path/to/bundle-folder> <none|infra|worker>[,data] [destination]
 # It checks every file against the bundle's manifest (SHA-256), unpacks the repository into the
 # destination (default ~/boogle), copies lab.hosts if the bundle has one, and loads the Docker
 # images the machine kind needs (none: code only, for the inventory before Docker is checked).
+# Add ,data on the machines marked data in lab.hosts, which also run a MongoDB member
+# (DECISIONS.md #26): infra,data or worker,data.
 # Running it again only fetches and loads what changed, such as a new lab.hosts.
 set -euo pipefail
 
@@ -16,8 +18,8 @@ cache="$destination/.bundle"
 
 die() { echo "fetch.sh: $*" >&2; exit 1; }
 
-[[ -n "$source_location" ]] || die "usage: bash fetch.sh <bundle URL or folder> <none|infra|worker> [destination]"
-[[ "$kind" == none || "$kind" == infra || "$kind" == worker ]] || die "kind must be none, infra or worker, not '$kind'"
+[[ -n "$source_location" ]] || die "usage: bash fetch.sh <bundle URL or folder> <none|infra|worker>[,data] [destination]"
+[[ "$kind" =~ ^(none|infra|worker|infra,data|worker,data)$ ]] || die "kind must be none, infra, worker, infra,data or worker,data, not '$kind'"
 
 get() {
   local name="$1" target="$2"
@@ -47,7 +49,11 @@ fetch_verified() {
 }
 
 needs() {
-  [[ ",$1," == *",$kind,"* ]]
+  local wanted
+  for wanted in ${kind//,/ }; do
+    [[ ",$1," == *",$wanted,"* ]] && return 0
+  done
+  return 1
 }
 
 unpack_source() {

@@ -15,8 +15,9 @@ here in Phase 4.
 
 | Kind | How many | Runs | Stopped in chaos tests? |
 |---|---|---|---|
-| `infra` | exactly 1 | MongoDB, Garage, the Consul server, the search gateway | no: outside the fault plan |
+| `infra` | exactly 1 | Garage, the Consul server, the search gateway | no: the gateway and the Consul server are declared dependencies (`DECISIONS.md` #26) |
 | `worker` | the rest (≥ 2, 4 in the lab) | a Consul client agent and one `cmd/worker` with the roles of its line | yes |
+| `data` (a mark, not a kind) | exactly 3: the infra machine and two workers | one member of the MongoDB replica set (datamart and task list), on top of what its kind runs | yes, at most one of the two workers at a time within the declared limit (`DECISIONS.md` #26) |
 | load generator | 1 laptop, not in the cluster file | the book mirror (`cmd/corpus serve`), the image bundle, k6 | no |
 
 The **cluster file** (`deploy/cluster/*.hosts`) has one line per machine:
@@ -24,9 +25,11 @@ The **cluster file** (`deploy/cluster/*.hosts`) has one line per machine:
 ```
 MIRROR_URL=http://192.168.1.50:8080
 RESULTS_URL=http://192.168.1.50:8090/upload
-# name    lan_ip          kind    roles
-infra     192.168.1.10    infra   -
-lab-2     192.168.1.11    worker  ingestion,indexing,search
+# name    lan_ip          kind    roles                      options
+infra     192.168.1.10    infra   -                          data
+lab-2     192.168.1.11    worker  ingestion,indexing,search  data
+lab-3     192.168.1.12    worker  ingestion,indexing,search  data
+lab-4     192.168.1.13    worker  ingestion,indexing,search
 ```
 
 - The `lan_ip` is the address the other machines reach this one at. It is written in the file, never
@@ -38,6 +41,9 @@ lab-2     192.168.1.11    worker  ingestion,indexing,search
   (`DECISIONS.md` #8). Without it, ingestion downloads from `gutenberg.pglaf.org`.
 - `RESULTS_URL` is where each machine sends its results at the end of a run: the laptop's bundle
   server ([section 7](#7-take-the-results-off-the-lab), `DECISIONS.md` #24).
+- `data` marks the three machines that hold a member of the MongoDB replica set. Every process
+  gets a `MONGO_URI` listing the three, built by `scripts/node.sh`, and follows the primary when it
+  changes. The infra machine is the preferred primary.
 
 Start from `deploy/cluster/example.hosts`:
 
@@ -51,7 +57,7 @@ cp deploy/cluster/example.hosts deploy/cluster/lab.hosts
 |---|---|---|
 | infra | 8300/tcp | Consul RPC, client agents to the server |
 | infra and workers | 8301/tcp and 8301/udp | Consul gossip between all agents |
-| infra | 27017/tcp | MongoDB, from the workers |
+| data machines | 27017/tcp (`mongo=`) | MongoDB replica set: from every process and between the members |
 | infra | 3900/tcp | Garage S3 API, from the workers |
 | infra | 7003/tcp | the public Search API (gateway) |
 | workers | 7000/tcp | the worker's HTTP API, from the gateway and the Consul checks |
@@ -71,6 +77,12 @@ On a worker laptop:
 ```powershell
 New-NetFirewallRule -DisplayName "Boogle worker TCP" -Direction Inbound -Protocol TCP -LocalPort 7000,8301 -Action Allow
 New-NetFirewallRule -DisplayName "Boogle worker UDP" -Direction Inbound -Protocol UDP -LocalPort 8301 -Action Allow
+```
+
+On a worker laptop marked `data`, also:
+
+```powershell
+New-NetFirewallRule -DisplayName "Boogle data TCP" -Direction Inbound -Protocol TCP -LocalPort 27017 -Action Allow
 ```
 
 The network must also let laptops talk to each other: eduroam usually does not. Use the lab's
@@ -93,7 +105,22 @@ The images must already be on every machine. On a laptop, build them from the re
 (`docker compose build`). In the lab, `fetch.sh` loads them from the lab bundle
 ([The lab bundle](#the-lab-bundle)), and every command below runs from `~/boogle`.
 
-The infra machine starts first:
+First the MongoDB replica set (`DECISIONS.md` #26). On each of the three `data` machines, with its
+own name, start only its member:
+
+```bash
+scripts/node.sh data lab-2 deploy/cluster/lab.hosts
+```
+
+Once the three are running, start the replica set from the infra machine. It needs every member up,
+makes the infra machine the preferred primary and returns once there is a primary. On a cluster
+whose replica set already exists, it only says so:
+
+```bash
+scripts/node.sh init infra deploy/cluster/lab.hosts
+```
+
+Then the infra machine:
 
 ```bash
 scripts/node.sh up infra deploy/cluster/lab.hosts
@@ -107,6 +134,8 @@ scripts/node.sh up lab-2 deploy/cluster/lab.hosts
 
 `up` returns once every container of the machine is healthy. On a worker, that includes its Consul
 agent having joined the server. If the server cannot be reached, `up` fails after about 2 minutes.
+A `data` machine that comes back after a fault only needs `up`: its member rejoins the replica set,
+and an emptied one copies the data again from the others.
 
 ## 5. Check it
 
@@ -116,6 +145,8 @@ scripts/node.sh status infra deploy/cluster/lab.hosts
 
 - **Consul members:** every machine of the file must be `alive`. This also proves that the gossip's
   UDP gets through.
+- **MongoDB replica set:** three members, one `PRIMARY` (normally the infra machine) and two
+  `SECONDARY`, all `up`. `status` shows it on every `data` machine.
 - **Search routing pool:** one `server <ip>:7000` line for every worker with the search role.
 - `scripts/net_check.sh deploy/cluster/lab.hosts` now says `open` for every port.
 
@@ -202,18 +233,18 @@ the next reboot anyway (`DECISIONS.md` #9).
 
 ## Rehearsing on one computer
 
-`deploy/cluster/single-host.example.hosts` puts the infra machine and two workers on one computer.
-The workers use other ports (`port=`, `serf=`), so the three can coexist. This tests the scripts
-and the LAN addressing before a session with several laptops. **It never counts as distinct
-physical hosts.**
+`deploy/cluster/single-host.example.hosts` puts the infra machine and three workers on one
+computer, three of them `data`. The workers use other ports (`port=`, `serf=`, `mongo=`), so they
+can coexist. This tests the scripts, the LAN addressing and the replica set before a session with
+several laptops. **It never counts as distinct physical hosts.**
 
 ```bash
 cp deploy/cluster/single-host.example.hosts deploy/cluster/single-host.hosts
 ```
 
-Then edit `deploy/cluster/single-host.hosts` to put your LAN IP on every line, and run
-`scripts/node.sh up infra`, `up w1` and `up w2` with that file. Stop the local `docker compose`
-stack first: it uses the same host ports.
+Then edit `deploy/cluster/single-host.hosts` to put your LAN IP on every line, and run, with that
+file, `scripts/node.sh data` on `infra`, `w1` and `w2`, `init infra`, and `up` on `infra`, `w1`, `w2`
+and `w3`. Stop the local `docker compose` stack first: it uses the same host ports.
 
 ## The lab bundle
 
@@ -234,7 +265,9 @@ scripts/bundle.sh serve lab-2026-11-18
   - `manifest.txt`, with the commit and, for each file, the kinds of machine that need it and its
     SHA-256.
 
-  A worker machine downloads about 105 MB; the infra machine about 450 MB (MongoDB is most of it).
+  A worker machine downloads about 105 MB, plus about 300 MB of MongoDB on a `data` machine; the
+  infra machine, also `data`, about 450 MB. On a `data` machine, run `fetch.sh` with
+  `infra,data` or `worker,data`.
 - `serve` publishes the folder on port 8090 (`BUNDLE_PORT`) with an nginx container
   (`deploy/bundle/default.conf`). While it runs, the same server receives the results that
   `collect.sh send` uploads into `dist/incoming/` ([section 7](#7-take-the-results-off-the-lab)).

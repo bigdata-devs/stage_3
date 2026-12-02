@@ -1,9 +1,11 @@
 # Worker machine of a multi-machine cluster (DECISIONS.md #20): a Consul client agent and one
-# boogle-engine worker running the roles its line of the cluster file names. The worker reaches
-# MongoDB and Garage on the infrastructure machine (deploy/compose.infra.yml) and registers each
-# role in the local agent with this machine's LAN IP and published port, never a container address.
-# Started by scripts/node.sh, never by hand: it sets NODE, NODE_IP, ROLES, WORKER_PORT, SERF_PORT,
-# INFRA_IP, INFRA_SERF_PORT and MIRROR_URL from the cluster file. PUBLISH_QUIET turns on the Design A
+# boogle-engine worker running the roles its line of the cluster file names. The worker reaches the
+# MongoDB replica set through MONGO_URI, which lists every member (DECISIONS.md #26), Garage on the
+# infrastructure machine (deploy/compose.infra.yml), and registers each role in the local agent with
+# this machine's LAN IP and published port, never a container address. On a machine marked `data`,
+# scripts/node.sh adds deploy/compose.data.yml, its MongoDB member. Started by scripts/node.sh,
+# never by hand: it sets NODE, NODE_IP, ROLES, WORKER_PORT, SERF_PORT, INFRA_IP, INFRA_SERF_PORT,
+# MONGO_URI and MIRROR_URL from the cluster file. PUBLISH_QUIET turns on the Design A
 # automatic snapshot publication and SEARCH_INDEX=snapshots makes search serve those snapshots
 # (DECISIONS.md #25; both off when unset).
 #   scripts/node.sh up lab-2 deploy/cluster/lab.hosts
@@ -48,7 +50,7 @@ services:
     environment:
       OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
       OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
-      MONGO_URI: "mongodb://${INFRA_IP:?}:${MONGO_PORT:-27017}"
+      MONGO_URI: "${MONGO_URI:?}"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
       CORS_ALLOWED_ORIGIN: "${CORS_ALLOWED_ORIGIN:-*}"
     depends_on:

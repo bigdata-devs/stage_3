@@ -101,3 +101,19 @@ func countIndexes(t *testing.T, collection *mongo.Collection) int {
 	}
 	return count
 }
+
+func TestClientsWriteAndReadWithAMajority(t *testing.T) {
+	applied := clientOptions("mongodb://a:27017,b:27017,c:27017/?replicaSet=boogle")
+	if err := applied.Validate(); err != nil {
+		t.Fatalf("client options: %v", err)
+	}
+	if applied.WriteConcern == nil || applied.WriteConcern.W != "majority" {
+		t.Errorf("write concern = %+v, want majority", applied.WriteConcern)
+	}
+	if applied.ReadConcern == nil || applied.ReadConcern.Level != "majority" {
+		t.Errorf("read concern = %+v, want majority", applied.ReadConcern)
+	}
+	if applied.ReplicaSet == nil || *applied.ReplicaSet != "boogle" || len(applied.Hosts) != 3 {
+		t.Errorf("replica set %v with hosts %v, want boogle with the three members", applied.ReplicaSet, applied.Hosts)
+	}
+}

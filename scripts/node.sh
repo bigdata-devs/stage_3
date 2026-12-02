@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
-# Starts, stops or inspects this machine's part of a multi-machine cluster (DECISIONS.md #20).
+# Starts, stops or inspects this machine's part of a multi-machine cluster (DECISIONS.md #20, #26).
 # Every machine runs the same command with its own name; the cluster file says what it runs.
 #
+#   scripts/node.sh data    <machine> [cluster-file]   start only its MongoDB member (data machines)
+#   scripts/node.sh init    <machine> [cluster-file]   once, on a data machine: start the replica set
 #   scripts/node.sh up      <machine> [cluster-file]   start this machine's containers
 #   scripts/node.sh down    <machine> [cluster-file]   stop and remove them (volumes kept)
-#   scripts/node.sh status  <machine> [cluster-file]   containers, Consul members, routing
+#   scripts/node.sh status  <machine> [cluster-file]   containers, Consul members, replica set, routing
 #   scripts/node.sh env     <machine> [cluster-file]   print the resolved settings
 #   scripts/node.sh control <machine> [cluster-file] -- <control flags>   (infra machine only)
 #
+# A new cluster starts in this order: data on every data machine, init once, then up everywhere,
+# infra first. init does nothing if the replica set already exists.
 # control also saves its output in dist/control/control-<UTC time>.txt, which scripts/collect.sh
 # send takes off the lab with the rest of the run (DECISIONS.md #24).
 # The cluster file defaults to $CLUSTER_FILE or deploy/cluster/lab.hosts. Format, one machine per
 # line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL):
-#   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [port=N] [serf=N]
-# port= (worker HTTP port, default 7000) and serf= (Consul gossip port, default 8301) only change
-# when two machines of the file share one computer, as in deploy/cluster/single-host.hosts.
+#   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [data] [port=N] [serf=N] [mongo=N]
+# data marks the machines with a member of the MongoDB replica set; the infra machine is the
+# preferred primary. port= (worker HTTP port, default 7000), serf= (Consul gossip port, default 8301)
+# and mongo= (MongoDB port, default 27017) only change when two machines of the file share one
+# computer, as in deploy/cluster/single-host.hosts.
 # Works unchanged in Git Bash on Windows and in bash on Linux.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -24,9 +30,11 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "node.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
+
+replica_set="boogle"
 
 is_ipv4() {
   [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
@@ -55,6 +63,37 @@ load_cluster() {
     [[ "${kind:-}" == infra || "${kind:-}" == worker ]] || die "$file: machine '$name' has kind '${kind:-}', not infra or worker"
     MACHINES+=("$name $ip $kind ${roles:--} ${extra:-}")
   done < "$file"
+}
+
+has_flag() {
+  local flag="$1" option; shift
+  for option in "$@"; do
+    [[ "$option" == "$flag" ]] && return 0
+  done
+  return 1
+}
+
+data_lines() {
+  local line name ip kind roles extra
+  for line in "${MACHINES[@]}"; do
+    read -r name ip kind roles extra <<<"$line"
+    if has_flag data $extra; then echo "$line"; fi
+  done
+}
+
+mongo_member() {
+  local name ip kind roles extra
+  read -r name ip kind roles extra <<<"$1"
+  echo "$ip:$(option_of mongo 27017 $extra)"
+}
+
+mongo_uri() {
+  local line members=""
+  while read -r line; do
+    [[ -n "$line" ]] && members="${members:+$members,}$(mongo_member "$line")"
+  done < <(data_lines)
+  [[ -n "$members" ]] || die "the cluster file marks no machine as data (DECISIONS.md #26)"
+  echo "mongodb://$members/?replicaSet=$replica_set"
 }
 
 machine_line() {
@@ -98,6 +137,10 @@ resolve_machine() {
   export WORKER_PORT="$(option_of port 7000 $extra)" SERF_PORT="$(option_of serf 8301 $extra)"
   export INFRA_IP="$infra_ip" INFRA_SERF_PORT="$(option_of serf 8301 $infra_extra)"
   export INGESTION_URL="$(first_ingestion_url)"
+  MONGO_URI="$(mongo_uri)" || exit 1
+  export MONGO_URI MONGO_PORT="$(option_of mongo 27017 $extra)" MONGO_REPLICA_SET="$replica_set"
+  IS_DATA=no
+  if has_flag data $extra; then IS_DATA=yes; fi
   [[ "$KIND" == infra || "$ROLES" != "-" ]] || die "worker '$machine' has no roles"
 }
 
@@ -113,12 +156,61 @@ warn_if_not_local() {
 }
 
 compose() {
-  (cd "$repo" && docker compose --project-directory . -p "boogle-$NODE" -f "deploy/compose.$KIND.yml" "$@")
+  local files=(-f "deploy/compose.$KIND.yml")
+  if [[ "$IS_DATA" == yes ]]; then files+=(-f deploy/compose.data.yml); fi
+  (cd "$repo" && docker compose --project-directory . -p "boogle-$NODE" "${files[@]}" "$@")
+}
+
+require_data() {
+  [[ "$IS_DATA" == yes ]] || die "'$NODE' is not marked data in the cluster file: it has no MongoDB member"
+}
+
+start_data() {
+  require_data
+  show_env
+  compose up -d --wait mongo
+}
+
+replica_set_config() {
+  local line kind members="" id=0 priority
+  while read -r line; do
+    [[ -n "$line" ]] || continue
+    read -r _ _ kind _ <<<"$line"
+    priority=1
+    if [[ "$kind" == infra ]]; then priority=2; fi
+    members="${members:+$members, }{_id: $id, host: '$(mongo_member "$line")', priority: $priority}"
+    id=$((id + 1))
+  done < <(data_lines)
+  echo "{_id: '$replica_set', members: [$members]}"
+}
+
+init_replica_set() {
+  require_data
+  local script
+  script="const config = $(replica_set_config);
+try { rs.status(); print('replica set already initiated') }
+catch (e) { if (e.codeName !== 'NotYetInitialized') throw e; rs.initiate(config); print('replica set initiated: ' + JSON.stringify(config)) }
+for (let second = 0; second < 90; second++) {
+  const primary = rs.status().members.find(member => member.stateStr === 'PRIMARY');
+  if (primary) { print('primary: ' + primary.name); quit(0) }
+  sleep(1000);
+}
+print('no primary after 90 s'); quit(1)"
+  compose exec -T mongo mongosh --quiet --eval "$script"
+}
+
+show_replica_set() {
+  [[ "$IS_DATA" == yes ]] || return 0
+  echo
+  echo "MongoDB replica set ($replica_set):"
+  compose exec -T mongo mongosh --quiet --eval \
+    "rs.status().members.forEach(member => print(member.name + ' ' + member.stateStr + ' ' + (member.health === 1 ? 'up' : 'down')))" || true
 }
 
 show_env() {
-  echo "machine=$NODE kind=$KIND ip=$NODE_IP roles=$ROLES worker_port=$WORKER_PORT serf_port=$SERF_PORT"
+  echo "machine=$NODE kind=$KIND ip=$NODE_IP roles=$ROLES worker_port=$WORKER_PORT serf_port=$SERF_PORT data=$IS_DATA"
   echo "infra=$INFRA_IP:$INFRA_SERF_PORT mirror=${MIRROR_URL:-<official mirror>} ingestion_url=${INGESTION_URL:-<none>}"
+  echo "mongo_uri=$MONGO_URI"
   echo "publish_quiet=${PUBLISH_QUIET:-0s (automatic publication off)} publish_max_wait=${PUBLISH_MAX_WAIT:-2m} search_index=${SEARCH_INDEX:-datamart}"
 }
 
@@ -126,6 +218,7 @@ show_status() {
   compose ps
   echo
   compose exec -T consul consul members || true
+  show_replica_set
   [[ "$KIND" == infra ]] || return 0
   echo
   echo "Search routing pool (gateway):"
@@ -164,6 +257,8 @@ main() {
   load_cluster "$file"
   resolve_machine "$machine"
   case "$command" in
+    data)    warn_if_not_local; start_data ;;
+    init)    init_replica_set ;;
     up)      warn_if_not_local; show_env; compose up -d --wait ;;
     down)    compose down ;;
     status)  show_status ;;
