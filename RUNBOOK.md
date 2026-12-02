@@ -671,8 +671,8 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
    scripts/bundle.sh build lab-2026-12-04
    ```
 
-3. Ask for the password of the `entrar` account if nobody knows it. It is needed once, to install
-   `pc-1427`'s SSH key on the workers for the discovery trace (step 4).
+3. Nothing to prepare for SSH: `pc-1427`'s key is copied to `pc-1416` by hand in step 4, because
+   `entrar` has no password.
 
 ### 1. Set up
 
@@ -770,13 +770,30 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
 
 ### 4. Run `lab-2026-12-04-discovery-a`
 
-Needs `pc-1427`'s SSH key on `pc-1416`. Install it once from `pc-1427`; it asks for the password of
-`entrar`:
+Needs `pc-1427`'s SSH key on `pc-1416`. The `entrar` account has no password, and Fedora's SSH
+refuses empty passwords, so `ssh-copy-id` cannot install it: the public key is copied by hand.
+`pc-1427` serves it for two minutes from a folder that holds only the public part, and `pc-1416`
+appends it to its `authorized_keys`.
+
+On `pc-1427`:
 
 ```bash
 [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-ssh-copy-id -o StrictHostKeyChecking=accept-new entrar@10.22.146.80
-ssh -o BatchMode=yes entrar@10.22.146.80 hostname
+mkdir -p ~/pubkey && cp ~/.ssh/id_ed25519.pub ~/pubkey/ && (cd ~/pubkey && timeout 120 python3 -m http.server 8765)
+```
+
+While it serves, on `pc-1416`:
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+curl -fsS http://10.22.146.91:8765/id_ed25519.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+restorecon -R ~/.ssh 2>/dev/null || true
+```
+
+Back on `pc-1427` (Ctrl+C stops the server if it is still running):
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new entrar@10.22.146.80 hostname
 ```
 
 The last command must print `pc-1416` without asking anything. Then:
@@ -797,7 +814,8 @@ The last command must print `pc-1416` without asking anything. Then:
 3. `collect.sh send lab-2026-12-04-discovery-a <machine>` on the five machines, then `accept` on the
    laptop. The trace itself is in `pc-1427`'s folder.
 
-Without the password, skip this run: it moves to the next session.
+If the key cannot be installed (for example, `curl` on `pc-1416` times out), skip this run: it
+moves to the next session.
 
 ### 5. Run `lab-2026-12-04-fault-a` (a first one-node fault)
 
