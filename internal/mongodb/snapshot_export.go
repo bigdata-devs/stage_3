@@ -20,10 +20,20 @@ type exportedPosting struct {
 
 // ExportPublishedSnapshot reads the published index version whole, for Design A (DECISIONS.md #25):
 // the books whose status is published, sorted by ID, and the postings of those books grouped by
-// term in ascending order. It reads the version pointer once, so books and postings come from the
-// same version. It is meant for a datamart that is not indexing at that moment: a book reindexed
-// while it runs may be exported with part of its postings.
+// term in ascending order. Every read runs in one snapshot session (DECISIONS.md #26), so the
+// version pointer, the books and the postings are one committed state of the datamart even while
+// books are being indexed. Snapshot reads need a replica set, and MongoDB keeps a snapshot for five
+// minutes by default, which bounds how long an export may take.
 func (reader DatamartReader) ExportPublishedSnapshot(ctx context.Context) (memindex.Snapshot, error) {
+	session, err := reader.client.connection.StartSession(options.Session().SetSnapshot(true))
+	if err != nil {
+		return memindex.Snapshot{}, fmt.Errorf("start a snapshot session on %s: %w", reader.client.Describe(), err)
+	}
+	defer session.EndSession(context.WithoutCancel(ctx))
+	return reader.exportFrom(mongo.NewSessionContext(ctx, session))
+}
+
+func (reader DatamartReader) exportFrom(ctx context.Context) (memindex.Snapshot, error) {
 	version, err := reader.client.PublishedVersion(ctx)
 	if err != nil {
 		return memindex.Snapshot{}, err

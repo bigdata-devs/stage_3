@@ -11,7 +11,9 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readconcern"
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo/writeconcern"
 )
 
 const DefaultConnectTimeout = 10 * time.Second
@@ -24,7 +26,7 @@ type Client struct {
 }
 
 func Connect(ctx context.Context, config Config, timeout time.Duration) (Client, error) {
-	connection, err := mongo.Connect(options.Client().ApplyURI(config.URI))
+	connection, err := mongo.Connect(clientOptions(config.URI))
 	if err != nil {
 		return Client{}, connectionError("connect to", config.URI, err)
 	}
@@ -33,6 +35,12 @@ func Connect(ctx context.Context, config Config, timeout time.Duration) (Client,
 		return Client{}, connectionError("ping", config.URI, err)
 	}
 	return Client{connection: connection, database: connection.Database(config.Database)}, nil
+}
+
+func clientOptions(uri string) *options.ClientOptions {
+	return options.Client().ApplyURI(uri).
+		SetWriteConcern(writeconcern.Majority()).
+		SetReadConcern(readconcern.Majority())
 }
 
 func (client Client) Close(ctx context.Context) error {

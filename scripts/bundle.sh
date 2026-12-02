@@ -22,7 +22,7 @@ platform="linux/amd64"
 server="boogle-bundle"
 
 THIRD_PARTY_IMAGES=(
-  "infra mongo mongo:7"
+  "data mongo mongo:7"
   "infra garage dxflrs/garage:v2.5.0"
   "infra,worker consul hashicorp/consul:2.0.4"
 )

@@ -5,8 +5,10 @@
 # pulled, chained and finished by the workers; that a replayed run skips them; that an unknown book
 # fails once and can be offered again; and that every task log line names its task and node.
 #
-# Needs a MongoDB reachable at MONGO_URI (default mongodb://localhost:27017), e.g.
-#   docker run -d --name boogle-mongo -p 27017:27017 mongo:7
+# Needs a MongoDB reachable at MONGO_URI (default mongodb://localhost:27017), a replica set of one
+# member as in docs/mongodb.md (DECISIONS.md #26), e.g.
+#   docker run -d --name boogle-mongo -p 27017:27017 mongo:7 --replSet boogle --bind_ip_all
+#   docker exec boogle-mongo mongosh --quiet --eval "rs.initiate({_id: 'boogle', members: [{_id: 0, host: 'localhost:27017'}]})"
 # and the Gutenberg mirror the ingestion worker downloads from: the official one by default, or the
 # team's local copy with BASE_URL=http://localhost:8080 (go run ./cmd/corpus serve).
 set -euo pipefail

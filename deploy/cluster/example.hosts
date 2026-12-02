@@ -12,9 +12,12 @@
 MIRROR_URL=http://192.168.1.50:8080
 RESULTS_URL=http://192.168.1.50:8090/upload
 
-# name    lan_ip          kind    roles
-infra     192.168.1.10    infra   -
-lab-2     192.168.1.11    worker  ingestion,indexing,search
-lab-3     192.168.1.12    worker  ingestion,indexing,search
+# `data` marks the three machines with a member of the MongoDB replica set (DECISIONS.md #26): the
+# infra machine, the preferred primary, and two workers. Start them with `node.sh data`, then
+# `node.sh init` once on the infra machine, then `node.sh up` everywhere.
+# name    lan_ip          kind    roles                      options
+infra     192.168.1.10    infra   -                          data
+lab-2     192.168.1.11    worker  ingestion,indexing,search  data
+lab-3     192.168.1.12    worker  ingestion,indexing,search  data
 lab-4     192.168.1.13    worker  ingestion,indexing,search
 lab-5     192.168.1.14    worker  ingestion,indexing,search

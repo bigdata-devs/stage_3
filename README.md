@@ -32,7 +32,7 @@ the full map with driving and driven ports is in
 | `cmd/corpus`, `corpus/` | Corpus tool, the fixed list of books with their checksums, and the fixed queries with their expected results ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
-| `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`), cluster files (`cluster/`), gateway image and Garage configuration |
+| `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`, and `compose.data.yml` for the MongoDB replica set members on the machines marked `data`), cluster files (`cluster/`), gateway image and Garage configuration |
 | `scripts/` | Multi-machine deployment (`node.sh`, `net_check.sh`), lab bundle (`bundle.sh`, `fetch.sh`, `lab_inventory.sh`), results off the lab (`collect.sh`), end-to-end and API validation scripts, discovery trace, corpus load measurement |
 | `test/load/` | k6 load benchmarks, corpus seeder, resource samplers |
 

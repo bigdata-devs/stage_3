@@ -1,10 +1,11 @@
-# Support infrastructure machine of a multi-machine cluster (DECISIONS.md #20): MongoDB (datamart
-# and task list), Garage (book store), the Consul server and the search gateway. This machine stays
-# outside the fault plan; the worker machines (deploy/compose.worker.yml) are the ones the chaos
-# tests stop. Started by scripts/node.sh, never by hand: it sets NODE, NODE_IP and SERF_PORT from
-# the cluster file (deploy/cluster/*.hosts) and runs compose with the repository as project
+# Support infrastructure machine of a multi-machine cluster (DECISIONS.md #20, #26): Garage (book
+# store), the Consul server and the search gateway. The gateway and the Consul server are declared
+# dependencies outside the failure limit (DECISIONS.md #26). MongoDB is no longer here: it is a
+# replica set on the machines marked `data` (deploy/compose.data.yml), this one included in the
+# lab. Started by scripts/node.sh, never by hand: it sets NODE, NODE_IP, SERF_PORT and MONGO_URI
+# from the cluster file (deploy/cluster/*.hosts) and runs compose with the repository as project
 # directory, so the paths below and the repository's .env work as in docker-compose.yml.
-#   scripts/node.sh up infra deploy/cluster/lab.hosts
+#   scripts/node.sh up pc-1427 deploy/cluster/lab.hosts
 
 x-object-store-credentials: &object-store-credentials
   OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
@@ -32,20 +33,6 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
-
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    ports:
-      - "${MONGO_PORT:-27017}:27017"
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 5s
-      timeout: 5s
-      retries: 24
-      start_period: 15s
 
   garage:
     image: dxflrs/garage:v2.5.0
@@ -100,16 +87,12 @@ services:
     image: boogle-engine/control:latest
     profiles: ["tools"]
     environment:
-      MONGO_URI: "mongodb://mongo:27017"
+      MONGO_URI: "${MONGO_URI:?}"
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
       INGESTION_URL: "${INGESTION_URL:-}"
       SEARCH_URL: "http://nginx:7003"
       <<: *object-store-credentials
-    depends_on:
-      mongo:
-        condition: service_healthy
 
 volumes:
   consul-data:
   garage-data:
-  mongo-data:
