@@ -48,15 +48,18 @@ y Laboratorio, en paralelo.
      - la sección de la S1 en el `RUNBOOK.md` (con la limpieza inicial y la clave SSH), su fichero
        de máquinas y `corpus/expected/smoke+base+update.json`.
 
-     Falta, antes de salir de casa el viernes: la etiqueta `lab-2026-12-04` y el paquete. Hay que
-     conseguir la contraseña de `entrar` para la traza.
+   - ensayo completo del Diseño A en el portátil (2026-12-02, #25 "paso 5", punto 4): despliegue,
+     matriz, traza de descubrimiento y caída de una trabajadora con datos, todo bien. Corrige dos
+     fallos de la traza y la clave SSH de la S1 se copia a mano (`entrar` no tiene contraseña).
+
+     Falta, antes de salir de casa el viernes: la etiqueta `lab-2026-12-04` y el paquete.
 2. **Contarle a Tomás** las decisiones #3, #25 y #26 (incluida la readiness con Garage caído y el
    recorte de Garage) y el calendario.
 3. **Diseño B** (Fase 3), con MongoDB troceado (#3), del sábado 5 al domingo 6.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-12-02.
-**Último commit (asunto):** `docs: prepare the 2026-12-04 lab session`
+**Último commit (asunto):** `docs: record the design a rehearsal and copy the ssh key by hand`
 
 ---
 
@@ -259,10 +262,11 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       Comprobada en el portátil el 2026-12-01: 29 de 29 respuestas desde la versión publicada, la
       versión 2 llega sola, y sigue lista y respondiendo con MongoDB caído (#25). No entra en el
       paquete del miércoles.
-- [ ] Replicación de la lista de tareas y el datamart (MongoDB replica set), compartida con el
+- [x] Replicación de la lista de tareas y el datamart (MongoDB replica set), compartida con el
       Diseño B (`DECISIONS.md` #26): tres máquinas de datos (`pc-1427`, `pc-1424`, `pc-1423`), y
       Garage, la pasarela y Consul en `pc-1427` como dependencias declaradas (Garage sin replicar,
-      recorte del 2026-12-02). Falta comprobarla en el portátil (ver "Tarea inmediata").
+      recorte del 2026-12-02). Comprobada en el portátil el 2026-12-02, también con el primario
+      caído a mitad de una carga. Falta desplegarla en el laboratorio (S1).
 - [x] `deploy/design-a/` (2026-12-02, #25 "paso 5"): el Diseño A se elige con `DESIGN=a`; en el
       laboratorio, 4 instancias de cada servicio en 4 máquinas. Falta desplegarlo allí (S1).
 - [x] Documentar el Diseño A (2026-12-02, `docs/design_a.md`): colocación y durabilidad de
@@ -275,6 +279,8 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       completo (S1, `lab-2026-12-04-design-a`) y con el B.
 - [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
       con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
+      `scripts/trace_discovery.sh` ensayado con el Diseño A en el portátil (2026-12-02, dos fallos
+      corregidos, #25 "paso 5"). Falta en el laboratorio (S1, `lab-2026-12-04-discovery-a`).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.

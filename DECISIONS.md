@@ -1319,6 +1319,49 @@ descarga solo las de su tipo.)*
      terminadas y las búsquedas servidas, con un ID de ejemplo de cada. Comprueba también que cada
      libro se ingirió e indexó una sola vez, y cuenta los indexados en otra máquina. Con
      `results/lab-2026-12-02-base/` da lo mismo que la tabla hecha a mano de su `README.md`.
+  4. **Ensayo completo en el portátil (2026-12-02).** Javier, con `single-host.hosts` más
+     `DESIGN=a`: una máquina de infraestructura y tres trabajadoras en un solo ordenador (`w1` y
+     `w2` con los tres oficios, `w3` solo búsqueda), y un replica set de tres miembros. Los
+     resultados no se suben (`results/rehearsal-*`), porque un solo ordenador no cuenta como
+     clúster.
+     - **Montón humo, 20 libros.** La pasarela respondió 503 hasta la primera versión, y las tres
+       búsquedas cargaron cada versión en unos 2 s. `-check-queries` dio 29 de 29, todas con
+       `index_version=2`. `collect.sh` y `node_task_matrix.sh` funcionan: ingestas, indexaciones,
+       publicaciones y búsquedas fueron `w1` 10/11/1/10, `w2` 10/9/1/10 y `w3` 0/0/0/9. Ningún
+       libro se repitió, y 13 se indexaron en otra máquina.
+     - **Una versión parcial.** En el portátil cada libro tarda ~21 s en indexarse, más que X
+       (10 s). La regla vio 10 s sin tareas nuevas a mitad de la carga y publicó la versión 1 con
+       19 libros, y la 2 con los 20 llegó 16 s después. No es un fallo: cada versión es una foto
+       coherente (sesión `snapshot`, #26), y la siguiente la completa. Pero X tiene que ser mayor
+       que el hueco entre dos tareas `index` terminadas, o se paga una exportación de más. En el
+       laboratorio la base va a 26 libros/s, así que 10 s sobran.
+     - **Caída de una trabajadora con datos.** A los 8 s de una carga de 30 libros se mataron a la
+       vez el trabajador de `w2` y su `mongod`. La carga acabó igual: `indexed=30 failed=0` en
+       53 s. `w1` y `w3` cargaron la versión 3 (50 libros) unos 20 s después del último libro, y
+       la búsqueda respondió `200` con `X-Index-Version: 3`. Al volver con `node.sh up`, `w2`
+       cargó la versión 3 y el replica set quedó con un primario y dos secundarios.
+     - **La traza de descubrimiento tenía dos fallos, ya corregidos.**
+       - Esperaba a que `JOIN_CMD` terminara antes de mirar Consul, y `node.sh up` tarda 13–17 s
+         porque espera a que los contenedores estén sanos. Los tiempos del *join* eran "cuándo
+         empecé a mirar": la primera petición servida (+13,4 s) salía antes que `consul_passing`
+         (+17,2 s). Ahora `JOIN_CMD` va en segundo plano. Repetida: registro +10,4 s, `passing`
+         +14,6 s, en la pasarela +14,6 s, primera petición +15,5 s, sin ninguna petición fallida
+         en las tres fases.
+       - Cada cambio se fechaba después de las dos consultas y del registro del estado. En Git
+         Bash cada proceso tarda en arrancar, así que una vuelta del bucle dura 1–3 s y Consul
+         parecía ir por detrás de la pasarela. Ahora cada cambio se fecha al volver la consulta que
+         lo vio. Aun así la resolución es una vuelta, así que los tiempos que se publiquen salen
+         de las máquinas Linux del laboratorio.
+     - **Detalles.**
+       - En git, `scripts/trace_discovery.sh` no tenía permiso de ejecución: en Fedora habría dado
+         "Permission denied". Ya lo tiene.
+       - En el portátil, `collect.sh` subió también salidas antiguas de `control` que quedaban de
+         otros ensayos. No cambia la matriz, que solo lee los logs de las trabajadoras, y en el
+         laboratorio cada sesión empieza con el paquete limpio.
+     - **Clave SSH en el laboratorio.** `entrar` no tiene contraseña, y el SSH de Fedora no acepta
+       contraseñas vacías, así que `ssh-copy-id` no sirve. `pc-1427` sirve su clave pública
+       durante 2 minutos desde una carpeta que solo contiene esa parte, y `pc-1416` la añade a su
+       `authorized_keys` (`RUNBOOK.md`, S1, paso 4).
 
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 
