@@ -25,9 +25,8 @@ está decidida (#26). Lo siguiente, en este orden:
 | Día | Trabajo |
 |---|---|
 | Mié 2 | Resultados del laboratorio (hecho); Diseño B con MongoDB troceado (#3) y Garage sin replicar (#26) |
-| Jue 3 | Cerrar el Diseño A: PR (d), `deploy/design-a/`, documentación, script de la matriz; preparar la S1 |
-| **Vie 4** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH |
-| Sáb 5 – Dom 6 | Diseño B y su ensayo en el portátil |
+| **Jue 3** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH (Javier, como Laboratorio) |
+| Jue 3 – Dom 6 | Diseño B y su ensayo en el portátil (Tomás, Integrador) |
 | Lun 7 – Mar 8 | Herramientas de experimentos, caídas e integridad; ensayo completo; paquete |
 | **Mié 9** | **S2 (2–3 h): Diseño B:** despliegue, matriz, trazas, caídas |
 | **Jue 10** | **S3 (3–4 h): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** |
@@ -38,7 +37,7 @@ está decidida (#26). Lo siguiente, en este orden:
 El informe (objetivos, cambios desde el Stage 2, diagramas, método) lo pueden empezar ya Auditoría
 y Laboratorio, en paralelo.
 
-1. **Cerrar el Diseño A** (antes de la S1 del viernes 4):
+1. **Cerrar el Diseño A** (antes de la S1 del jueves 3; se adelantó del viernes 4 el 2026-12-02):
    - PR (d), replica set de MongoDB (#26, "Implementación, paso 1"): comprobado en el portátil el
      2026-12-02, también parando el primario a mitad de una carga, y fusionado;
    - PR (f), escrito (#25, "Implementación, paso 5"):
@@ -46,20 +45,22 @@ y Laboratorio, en paralelo.
      - `docs/design_a.md`;
      - `scripts/node_task_matrix.sh`;
      - la sección de la S1 en el `RUNBOOK.md` (con la limpieza inicial y la clave SSH), su fichero
-       de máquinas y `corpus/expected/smoke+base+update.json`.
-
+       de máquinas y `corpus/expected/smoke+base+update.json`;
    - ensayo completo del Diseño A en el portátil (2026-12-02, #25 "paso 5", punto 4): despliegue,
      matriz, traza de descubrimiento y caída de una trabajadora con datos, todo bien. Corrige dos
      fallos de la traza y la clave SSH de la S1 se copia a mano (`entrar` no tiene contraseña).
 
-     Falta, antes de salir de casa el viernes: la etiqueta `lab-2026-12-04` y el paquete.
+     Falta, antes de salir de casa el jueves: la etiqueta `lab-2026-12-03` y el paquete (los hace
+     Javier al fusionar este PR, antes del relevo).
 2. **Contarle a Tomás** las decisiones #3, #25 y #26 (incluida la readiness con Garage caído y el
    recorte de Garage) y el calendario.
-3. **Diseño B** (Fase 3), con MongoDB troceado (#3), del sábado 5 al domingo 6.
+3. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás.
 
-**Integrador en este momento:** Javier.
+**Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
+2026-12-02 para empezar el Diseño B). Javier hace la S1 del jueves como Laboratorio: sus
+resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-02.
-**Último commit (asunto):** `docs: record the design a rehearsal and copy the ssh key by hand`
+**Último commit (asunto):** `docs: move the design a lab session to 2026-12-03 and hand over to tomas`
 
 ---
 
@@ -276,11 +277,11 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       worker. Con la base común ya está (`results/lab-2026-12-02-base/README.md`): las cuatro
       trabajadoras ingirieron, indexaron y respondieron búsquedas, y dos hicieron una publicación.
       El script `scripts/node_task_matrix.sh` ya la saca de los logs. Falta repetirla con el Diseño A
-      completo (S1, `lab-2026-12-04-design-a`) y con el B.
+      completo (S1, `lab-2026-12-03-design-a`) y con el B.
 - [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
       con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
       `scripts/trace_discovery.sh` ensayado con el Diseño A en el portátil (2026-12-02, dos fallos
-      corregidos, #25 "paso 5"). Falta en el laboratorio (S1, `lab-2026-12-04-discovery-a`).
+      corregidos, #25 "paso 5"). Falta en el laboratorio (S1, `lab-2026-12-03-discovery-a`).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.

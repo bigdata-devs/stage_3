@@ -9,7 +9,7 @@ The lab machines start empty and cannot clone the private repository. They get t
 images from the **lab bundle** ([The lab bundle](#the-lab-bundle), `DECISIONS.md` #21). The first
 session follows [First lab session](#first-lab-session), the second
 [Second lab session](#second-lab-session-2026-12-02), the third
-[Third lab session](#third-lab-session-2026-12-04-design-a). Benchmark and chaos commands are added
+[Third lab session](#third-lab-session-2026-12-03-design-a). Benchmark and chaos commands are added
 here in Phase 4.
 
 ## 1. The machines
@@ -637,7 +637,7 @@ Goals, in this order:
   grep -hE "publication requested|snapshot exported|snapshot published" results/lab-2026-12-02-base/pc-14*/boogle-*-worker-1.txt
   ```
 
-## Third lab session (2026-12-04): Design A
+## Third lab session (2026-12-03): Design A
 
 About 2 hours, outside the Wednesday slot. The goal is to run **Design A complete** on the five
 machines, with the MongoDB replica set (`DECISIONS.md` #25, #26), and to collect its evidence:
@@ -660,15 +660,15 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
 1. Check that `corpus/expected/smoke+base+update.json` is in the repository: the answers with the
    three sets, used after the fault test. It is generated with
    `go run ./cmd/corpus expect -set smoke,base,update`.
-2. Tag `main` and push the tag, then build the bundle and copy `dist/lab-2026-12-04/` to a USB
+2. Tag `main` and push the tag, then build the bundle and copy `dist/lab-2026-12-03/` to a USB
    stick:
 
    ```bash
-   git tag -a lab-2026-12-04 -m "lab deployment" && git push origin lab-2026-12-04
+   git tag -a lab-2026-12-03 -m "lab deployment" && git push origin lab-2026-12-03
    ```
 
    ```bash
-   scripts/bundle.sh build lab-2026-12-04
+   scripts/bundle.sh build lab-2026-12-03
    ```
 
 3. Nothing to prepare for SSH: `pc-1427`'s key is copied to `pc-1416` by hand in step 4, because
@@ -682,7 +682,7 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
    in a second terminal:
 
    ```bash
-   scripts/bundle.sh serve lab-2026-12-04 && scripts/bundle.sh hosts lab-2026-12-04
+   scripts/bundle.sh serve lab-2026-12-03 && scripts/bundle.sh hosts lab-2026-12-03
    ```
 
    ```bash
@@ -727,7 +727,7 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
    - an **empty search routing pool**. That is expected in Design A: no instance is ready until the
      first snapshot is published.
 
-### 3. Run `lab-2026-12-04-design-a`
+### 3. Run `lab-2026-12-03-design-a`
 
 1. Load the smoke set from `pc-1427`:
 
@@ -761,14 +761,14 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
    scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke+base.json
    ```
 
-6. Take the results off with the ID `lab-2026-12-04-design-a`: `collect.sh send` on the five
+6. Take the results off with the ID `lab-2026-12-03-design-a`: `collect.sh send` on the five
    machines, then `collect.sh accept` on the laptop. On the laptop, the node-by-task matrix:
 
    ```bash
-   scripts/node_task_matrix.sh results/lab-2026-12-04-design-a
+   scripts/node_task_matrix.sh results/lab-2026-12-03-design-a
    ```
 
-### 4. Run `lab-2026-12-04-discovery-a`
+### 4. Run `lab-2026-12-03-discovery-a`
 
 Needs `pc-1427`'s SSH key on `pc-1416`. The `entrar` account has no password, and Fedora's SSH
 refuses empty passwords, so `ssh-copy-id` cannot install it: the public key is copied by hand.
@@ -804,20 +804,20 @@ The last command must print `pc-1416` without asking anything. Then:
    published snapshot:
 
    ```bash
-   NODE=pc-1416 RUN_ID=lab-2026-12-04-discovery-a COLLECT_COMPOSE_LOGS=0 \
+   NODE=pc-1416 RUN_ID=lab-2026-12-03-discovery-a COLLECT_COMPOSE_LOGS=0 \
    JOIN_CMD="ssh entrar@10.22.146.80 'cd ~/boogle && scripts/node.sh up pc-1416 deploy/cluster/lab.hosts'" \
    LEAVE_CMD="ssh entrar@10.22.146.80 docker kill boogle-pc-1416-worker-1" \
    RECOVER_CMD="ssh entrar@10.22.146.80 docker start boogle-pc-1416-worker-1" \
    scripts/trace_discovery.sh
    ```
 
-3. `collect.sh send lab-2026-12-04-discovery-a <machine>` on the five machines, then `accept` on the
+3. `collect.sh send lab-2026-12-03-discovery-a <machine>` on the five machines, then `accept` on the
    laptop. The trace itself is in `pc-1427`'s folder.
 
 If the key cannot be installed (for example, `curl` on `pc-1416` times out), skip this run: it
 moves to the next session.
 
-### 5. Run `lab-2026-12-04-fault-a` (a first one-node fault)
+### 5. Run `lab-2026-12-03-fault-a` (a first one-node fault)
 
 A rehearsal of the Phase 4 fault tests, done by hand. `pc-1415` (a worker without data, within the
 declared limit) is killed in the middle of a load, while searches go on.
@@ -844,7 +844,7 @@ declared limit) is killed in the middle of a load, while searches go on.
 
 5. Bring `pc-1415` back (`scripts/node.sh up pc-1415 deploy/cluster/lab.hosts`). It loads the
    current snapshot and rejoins the routing pool (`node.sh status pc-1427`).
-6. `collect.sh send lab-2026-12-04-fault-a <machine>` on the five machines, then `accept` on the
+6. `collect.sh send lab-2026-12-03-fault-a <machine>` on the five machines, then `accept` on the
    laptop.
 
 ### Before leaving
