@@ -19,24 +19,42 @@ laboratorio. Midió la carga de la base (37,9 s) y la exportación del Diseño A
 (#9). El Diseño A funciona entero en el portátil (#25). La replicación de libros y lista de tareas
 está decidida (#26). Lo siguiente, en este orden:
 
-1. **Implementar la replicación de los libros y la lista de tareas** (#26, decidida el
-   2026-12-01), por pasos y antes del laboratorio del 2026-12-09:
-   - PR (d), replica set de MongoDB: escrito en la rama `feat/mongodb-replica-set`, con un commit
-     `wip:`. Falta comprobarlo en el portátil;
-   - PR (e), Garage con 3 copias en las máquinas de datos y nodos pasarela en `pc-1415` y `pc-1416`;
-   - PR (f), la sesión del 9:
+**Entrega: domingo 2026-12-13.** El laboratorio se puede usar fuera de la sesión de los miércoles
+(2 h). Plan acordado el 2026-12-02:
+
+| Día | Trabajo |
+|---|---|
+| Mié 2 | Resultados del laboratorio (hecho); Diseño B con MongoDB troceado (#3) y Garage sin replicar (#26) |
+| Jue 3 | Cerrar el Diseño A: PR (d), `deploy/design-a/`, documentación, script de la matriz; preparar la S1 |
+| **Vie 4** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH |
+| Sáb 5 – Dom 6 | Diseño B y su ensayo en el portátil |
+| Lun 7 – Mar 8 | Herramientas de experimentos, caídas e integridad; ensayo completo; paquete |
+| **Mié 9** | **S2 (2–3 h): Diseño B:** despliegue, matriz, trazas, caídas |
+| **Jue 10** | **S3 (3–4 h): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** |
+| Vie 11 | Reserva de laboratorio; análisis y gráficas |
+| Sáb 12 | Informe final, README, vídeo subido |
+| Dom 13 | Entrega |
+
+El informe (objetivos, cambios desde el Stage 2, diagramas, método) lo pueden empezar ya Auditoría
+y Laboratorio, en paralelo.
+
+1. **Cerrar el Diseño A** (antes de la S1 del viernes 4):
+   - PR (d), replica set de MongoDB (#26): escrito en la rama `feat/mongodb-replica-set`. Falta
+     comprobarlo en el portátil;
+   - PR (f), la S1:
      - `deploy/design-a/`, el fichero de máquinas, la sección del `RUNBOOK.md`, la etiqueta y el
        paquete;
      - borrar al empezar los restos de la sesión anterior (#9);
      - una clave SSH de `pc-1427` en las trabajadoras, porque SSH pide credenciales (lo necesitan
-       la traza de descubrimiento y el caos).
-2. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
-3. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
-   la Fase 3.
+       la traza de descubrimiento y el caos);
+   - documentación del Diseño A en inglés (§2.3) y script de la matriz nodo×tarea.
+2. **Contarle a Tomás** las decisiones #3, #25 y #26 (incluida la readiness con Garage caído y el
+   recorte de Garage) y el calendario.
+3. **Diseño B** (Fase 3), con MongoDB troceado (#3), del sábado 5 al domingo 6.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-12-02.
-**Último commit (asunto):** `docs: record the 2026-12-02 lab session`
+**Último commit (asunto):** `docs: plan the remaining stage 3 work until delivery`
 
 ---
 
@@ -141,10 +159,8 @@ Estado: 🔲 en curso. Lo que queda de esta fase **no bloquea** empezar la Fase 
 - [x] Registrado que el laboratorio se borra al reiniciar, con sus consecuencias (`DECISIONS.md`
       #9). En la comprobación del primer miércoles, mirar también si Docker sigue instalado tras
       reiniciar.
-- [ ] Decidir la tecnología del Diseño B (**decisión de grupo**, `DECISIONS.md` #3). Necesaria
-      antes de la Fase 3.
-- [ ] Fecha de entrega: desconocida, más de 3 semanas a 2026-11-13. Poner fechas a las fases
-      cuando se sepa.
+- [x] Tecnología del Diseño B (2026-12-02, `DECISIONS.md` #3): MongoDB troceado.
+- [x] Fecha de entrega: domingo 2026-12-13; calendario en "Tarea inmediata".
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
@@ -241,11 +257,10 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       Comprobada en el portátil el 2026-12-01: 29 de 29 respuestas desde la versión publicada, la
       versión 2 llega sola, y sigue lista y respondiendo con MongoDB caído (#25). No entra en el
       paquete del miércoles.
-- [ ] Replicación de los libros (Garage) y la lista de tareas (MongoDB replica set), compartida
-      con el Diseño B (`DECISIONS.md` #26). Diseño decidido el 2026-12-01: tres máquinas de
-      datos (`pc-1427`, `pc-1424`, `pc-1423`), nodos pasarela de Garage en las otras dos, y la
-      pasarela y Consul en `pc-1427` como dependencias declaradas. Falta implementarla (ver
-      "Tarea inmediata").
+- [ ] Replicación de la lista de tareas y el datamart (MongoDB replica set), compartida con el
+      Diseño B (`DECISIONS.md` #26): tres máquinas de datos (`pc-1427`, `pc-1424`, `pc-1423`), y
+      Garage, la pasarela y Consul en `pc-1427` como dependencias declaradas (Garage sin replicar,
+      recorte del 2026-12-02). Falta comprobarla en el portátil (ver "Tarea inmediata").
 - [ ] `deploy/design-a/`: despliegue con ≥2 instancias de cada servicio en máquinas distintas.
 - [ ] Documentar para el Diseño A: dónde viven documentos e índice, durabilidad, réplicas, regla de
       visibilidad de una actualización y componentes de los que sigue dependiendo el clúster.
@@ -352,7 +367,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 1. Reparto en 3 roles; Integrador Tomás con relevo de Javier; Laboratorio Alejandro y Carlos;
    Auditoría Aythami.
 2. Todas las cuentas son Pro; protocolo de relevo.
-3. Tecnología del Diseño B — **pendiente**.
+3. Diseño B con MongoDB troceado (2026-12-02); Hazelcast no cabe en el tiempo.
 4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
 5. Copia del enunciado en `docs/assignment/`.
 6. Laboratorio (arrancado en Linux) para lo oficial, portátiles (Windows) para desarrollar.
@@ -398,9 +413,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 25. Diseño A: versiones completas del índice (índice y catálogo) publicadas en Garage por una
     tarea `publish`; cada instancia de búsqueda las descarga y sirve desde memoria; readiness con
     un retraso máximo T; publicación tras X segundos sin indexar o como mucho cada T_max.
-26. Libros (Garage) y lista de tareas (MongoDB replica set) replicados en varias máquinas, igual
-    en los dos diseños: 3 máquinas de datos (`pc-1427`, `pc-1424`, `pc-1423`); límite, cualquier
-    caída sin `pc-1427` y con como mucho una de las otras dos.
+26. Lista de tareas y datamart en un replica set de MongoDB, igual en los dos diseños: 3 máquinas
+    de datos (`pc-1427`, `pc-1424`, `pc-1423`); Garage sin replicar en `pc-1427` (recorte del
+    2026-12-02); límite, cualquier caída sin `pc-1427` y con como mucho una de las otras dos.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
@@ -410,7 +425,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - ~~Si el espejo de libros pasa al sexto ordenador~~: sí (`DECISIONS.md` #22).
 - ~~Tiempo de carga de la base en las máquinas del laboratorio~~: 37,9 s (26,4 libros/s) el
   2026-12-02 con la base común; en el portátil, ~6 min (`results/lab-2026-12-02-base/`).
-- Tecnología del Diseño B (Mongo sharding vs Hazelcast).
+- ~~Tecnología del Diseño B~~: MongoDB troceado, decidido el 2026-12-02 (`DECISIONS.md` #3).
 - ~~Valores de T, X y T_max del Diseño A~~: fijados el 2026-11-29 (`DECISIONS.md` #25); se revisan
   con las medidas del laboratorio.
 - ~~Readiness del Diseño A con Garage caído justo después de publicar una versión~~: decidido
@@ -421,7 +436,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
   cuatro trabajadoras sean iguales (`docs/cluster/inventory.md`).
 - ~~Cómo sacar del laboratorio los resultados y los logs de cada máquina sin GitHub~~:
   `scripts/collect.sh` (`DECISIONS.md` #24).
-- Fecha de entrega (más de 3 semanas).
+- ~~Fecha de entrega~~: domingo 2026-12-13 (calendario en "Tarea inmediata").
 - Feedback del profesor sobre el Stage 2: todavía no dado; si llega y pide cambios que afecten al
   código importado, se añaden como tareas aquí.
 
