@@ -1,0 +1,37 @@
+# scripts/node.sh control pc-1427 -- -check-queries /usr/share/boogle/expected/smoke+base.json (started 2026-12-02T13:20:56Z)
+ Container boogle-pc-1427-mongo-1 Running 
+ Container boogle-pc-1427-mongo-1 Waiting 
+ Container boogle-pc-1427-mongo-1 Healthy 
+ Container boogle-pc-1427-control-run-594dc00cfccf Creating 
+ Container boogle-pc-1427-control-run-594dc00cfccf Created 
+time=2026-12-02T13:20:57.093Z level=INFO msg="[CONTROL] checking queries" file=/usr/share/boogle/expected/smoke+base.json queries=29 search_url=http://nginx:7003
+time=2026-12-02T13:20:57.100Z level=INFO msg="[CONTROL] query matches" request_id=75ea0d7af1492a49c362b4cab3be2946 served_by=pc-1423 query=alice total=115
+time=2026-12-02T13:20:57.107Z level=INFO msg="[CONTROL] query matches" request_id=a1117aac675634d43445762a5b14cb18 served_by=pc-1424 query=whale total=119
+time=2026-12-02T13:20:57.109Z level=INFO msg="[CONTROL] query matches" request_id=767af2e8b1bdf966205ab53a8243aa24 served_by=pc-1415 query=frankenstein total=15
+time=2026-12-02T13:20:57.111Z level=INFO msg="[CONTROL] query matches" request_id=db82d641253dace4e24fe9c38c3e6d9f served_by=pc-1416 query=scrooge total=5
+time=2026-12-02T13:20:57.116Z level=INFO msg="[CONTROL] query matches" request_id=fd345e553a247bc078be2ee7d29f7a78 served_by=pc-1423 query=holmes total=105
+time=2026-12-02T13:20:57.128Z level=INFO msg="[CONTROL] query matches" request_id=cd3ef22add1db2ef5f18a8010748a019 served_by=pc-1424 query=monster total=286
+time=2026-12-02T13:20:57.145Z level=INFO msg="[CONTROL] query matches" request_id=d7865daf1dc47b1b8aa585267055e428 served_by=pc-1415 query=island total=447
+time=2026-12-02T13:20:57.158Z level=INFO msg="[CONTROL] query matches" request_id=250f3704f1b6b739a6dce3f42eead683 served_by=pc-1416 query=ghost total=331
+time=2026-12-02T13:20:57.181Z level=INFO msg="[CONTROL] query matches" request_id=d059c12484dab700647fce50a58941ee served_by=pc-1423 query=love total=674
+time=2026-12-02T13:20:57.205Z level=INFO msg="[CONTROL] query matches" request_id=247df2c467cff0dc45f393cf6ce516c4 served_by=pc-1424 query=house total=721
+time=2026-12-02T13:20:57.208Z level=INFO msg="[CONTROL] query matches" request_id=e14e04f5fe7c808ed383b3a4c02394c1 served_by=pc-1415 query="sherlock holmes" total=22
+time=2026-12-02T13:20:57.212Z level=INFO msg="[CONTROL] query matches" request_id=86c0ebfc93574f22ae7cd375a0811fc4 served_by=pc-1416 query="captain ahab" total=19
+time=2026-12-02T13:20:57.215Z level=INFO msg="[CONTROL] query matches" request_id=70d8cce2b00b32e12d6ba6fff401da2e served_by=pc-1423 query="elizabeth darcy" total=6
+time=2026-12-02T13:20:57.218Z level=INFO msg="[CONTROL] query matches" request_id=7d294fb7150938b6547d4ca3c09e361e served_by=pc-1424 query="jane rochester" total=27
+time=2026-12-02T13:20:57.233Z level=INFO msg="[CONTROL] query matches" request_id=25625c90b428881693c34f36c7958ff0 served_by=pc-1415 query="ship sea captain" total=337
+time=2026-12-02T13:20:57.246Z level=INFO msg="[CONTROL] query matches" request_id=7d771767a4302a13e2273a8ca7370d5b served_by=pc-1416 query="christmas spirit" total=283
+time=2026-12-02T13:20:57.252Z level=INFO msg="[CONTROL] query matches" request_id=a334db2e5fa5bfd13cc7158ab2613cdc served_by=pc-1423 query="river raft" total=76
+time=2026-12-02T13:20:57.274Z level=INFO msg="[CONTROL] query matches" request_id=df8dbff5489bc036367eb3c6e2cd9f4b served_by=pc-1424 query="dark night storm" total=479
+time=2026-12-02T13:20:57.290Z level=INFO msg="[CONTROL] query matches" request_id=4b9a7d1f29bc1dca891e60deada28ede served_by=pc-1415 query="king queen" total=390
+time=2026-12-02T13:20:57.300Z level=INFO msg="[CONTROL] query matches" request_id=5c57d0cebfebf712347a50077bacdb86 served_by=pc-1416 query="dimensions square" total=162
+time=2026-12-02T13:20:57.303Z level=INFO msg="[CONTROL] query matches" request_id=d3cb394226990a22f89746851ced4b29 served_by=pc-1423 query=Moby-Dick total=2
+time=2026-12-02T13:20:57.306Z level=INFO msg="[CONTROL] query matches" request_id=a6ba0db7b3f52dbe66202fbb65c5a48c served_by=pc-1424 query="SHERLOCK Holmes" total=22
+time=2026-12-02T13:20:57.318Z level=INFO msg="[CONTROL] query matches" request_id=daa0d0998be6be71d4ae93a4129a72c0 served_by=pc-1415 query="pride 1813 prejudice" total=235
+time=2026-12-02T13:20:57.324Z level=INFO msg="[CONTROL] query matches" request_id=7fe8d7ffd69016b51b3963e6784b2c33 served_by=pc-1416 query="whale whale whale" total=119
+time=2026-12-02T13:20:57.330Z level=INFO msg="[CONTROL] query matches" request_id=bd1a2493f68e2678eb670467d2ed2cbc served_by=pc-1423 query="the whale" total=119
+time=2026-12-02T13:20:57.349Z level=INFO msg="[CONTROL] query matches" request_id=4f19de7fdca469f9d013f1183b89e5a5 served_by=pc-1424 query="chapter xii" total=506
+time=2026-12-02T13:20:57.351Z level=INFO msg="[CONTROL] query matches" request_id=81bbcf938b4b2841cf5c933b709c0eea served_by=pc-1415 query=zzzzqx total=0
+time=2026-12-02T13:20:57.353Z level=INFO msg="[CONTROL] query matches" request_id=2de12f85c629745561abaa48ccedea34 served_by=pc-1416 query="whale zzzzqx" total=0
+time=2026-12-02T13:20:57.353Z level=INFO msg="[CONTROL] query matches" request_id=8e27f13ac82751470052b41ad65deacb served_by=pc-1423 query="the and of" total=0
+time=2026-12-02T13:20:57.353Z level=INFO msg="[CONTROL] query check finished" checked=29 mismatched=0 sets="[smoke base]" books=1020

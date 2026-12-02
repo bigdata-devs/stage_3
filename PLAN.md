@@ -12,41 +12,31 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). Los huecos
-de su revisión están cerrados; el último, sacar los resultados del laboratorio, el 2026-11-18
-(`scripts/collect.sh`, `DECISIONS.md` #24). El paquete ya se construye en el portátil de Javier
-(2026-11-18, `DECISIONS.md` #21). El diseño del Diseño A está decidido (2026-11-25,
-`DECISIONS.md` #25), y también replicar los libros y la lista de tareas (#26). Lo siguiente, en
-este orden:
+**Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). La sesión
+del 2026-12-02 (`results/lab-2026-12-02-smoke/` y `-base/`) cerró sus últimos huecos en el
+laboratorio. Midió la carga de la base (37,9 s) y la exportación del Diseño A en ese hardware
+(21,4 s; no se acelera, `DECISIONS.md` #25), y comprobó que los discos se conservan entre sesiones
+(#9). El Diseño A funciona entero en el portátil (#25). La replicación de libros y lista de tareas
+está decidida (#26). Lo siguiente, en este orden:
 
-1. **Sesión de laboratorio del miércoles 2026-12-02** (`RUNBOOK.md`, "Second lab session"):
-   - preparado (2026-11-30): la sección del `RUNBOOK.md`, el borrador de `deploy/cluster/lab.hosts`
-     con la publicación automática encendida, y `corpus/expected/smoke+base.json` para comprobar
-     las respuestas con los dos montones cargados;
-   - falta, antes de salir de casa: etiqueta `lab-2026-12-02`, paquete construido y copiado al USB,
-     y espejo comprobado (`corpus verify`).
-
-   Qué se prueba allí, por orden:
-   - ejecución `lab-2026-12-02-smoke`: lo pendiente de la Fase 1 (sacar resultados con
-     `collect.sh`, 29 respuestas por la pasarela, líneas del log de accesos) y la publicación
-     automática entre varias máquinas;
-   - ejecución `lab-2026-12-02-base`: el tiempo de carga de la base en el clúster y, de paso, lo
-     que tarda en exportarse y publicarse en ese hardware;
-   - si sobra tiempo, si las máquinas aceptan SSH (lo necesitan la traza de descubrimiento y el
-     caos de la Fase 4) y otra prueba de reinicio (#9).
-2. **Implementar la replicación de los libros y la lista de tareas** (#26, decidida el
+1. **Implementar la replicación de los libros y la lista de tareas** (#26, decidida el
    2026-12-01), por pasos y antes del laboratorio del 2026-12-09:
-   - replica set de MongoDB en `pc-1427`, `pc-1424` y `pc-1423`, con escrituras con mayoría y la
-     exportación con `readConcern: snapshot`;
-   - Garage con 3 copias en esas máquinas y nodos pasarela en `pc-1415` y `pc-1416`;
-   - paso de montaje único en `pc-1427` y ensayo en el portátil.
-3. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
-4. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
+   - PR (d), replica set de MongoDB: escrito en la rama `feat/mongodb-replica-set`, con un commit
+     `wip:`. Falta comprobarlo en el portátil;
+   - PR (e), Garage con 3 copias en las máquinas de datos y nodos pasarela en `pc-1415` y `pc-1416`;
+   - PR (f), la sesión del 9:
+     - `deploy/design-a/`, el fichero de máquinas, la sección del `RUNBOOK.md`, la etiqueta y el
+       paquete;
+     - borrar al empezar los restos de la sesión anterior (#9);
+     - una clave SSH de `pc-1427` en las trabajadoras, porque SSH pide credenciales (lo necesitan
+       la traza de descubrimiento y el caos).
+2. **Contarle a Tomás** las decisiones #25 y #26, incluida la readiness con Garage caído.
+3. **Decisión de grupo pendiente:** tecnología del Diseño B (`DECISIONS.md` #3), necesaria antes de
    la Fase 3.
 
 **Integrador en este momento:** Javier.
-**Última actualización:** 2026-12-01.
-**Último commit (asunto):** `docs: decide where the books and the task list are replicated`
+**Última actualización:** 2026-12-02.
+**Último commit (asunto):** `docs: record the 2026-12-02 lab session`
 
 ---
 
@@ -172,7 +162,9 @@ abiertas.
 ### Fase 2 — Diseño A: copias locales completas
 Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 
-- [ ] Huecos de la revisión de la Fase 1 (antes de la próxima sesión de laboratorio):
+- [x] Huecos de la revisión de la Fase 1, comprobados en el laboratorio el 2026-12-02
+      (`results/lab-2026-12-02-smoke/`): 58 líneas de la pasarela para 58 búsquedas,
+      `collect.sh` en las cinco máquinas, y 29 de 29 respuestas por la pasarela:
   - [x] Líneas de acceso de la pasarela (2026-11-18):
         - en el laboratorio están las 8 búsquedas de las 13:42, pero faltan las 18 de las
           13:16-13:20, que fueron anteriores a las recargas de las 13:32;
@@ -217,8 +209,9 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       exportación. T, X y T_max quedan fijados.
 - [x] Readiness con Garage caído (2026-11-29, `DECISIONS.md` #25): no se castigan los fallos
       compartidos, y el puntero solo cambia tras subir la versión y comprobar que se lee.
-- [ ] Acelerar la exportación desde MongoDB en la tarea `publish`, o declararla como límite
-      (`DECISIONS.md` #25).
+- [x] Velocidad de la exportación (2026-12-02, `DECISIONS.md` #25): no se acelera. En el
+      laboratorio, 21,4 s para 1020 libros y la versión publicada ~34 s después del último libro;
+      se reporta como coste del Diseño A.
 - [x] Publicación a mano, PR (a) (2026-11-29, `DECISIONS.md` #25, "Implementación, paso 2"):
       - tareas `publish:<n>`;
       - `internal/indexpublisher`: exportar, subir a Garage, volver a leer y mover el puntero
@@ -257,7 +250,10 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 - [ ] Documentar para el Diseño A: dónde viven documentos e índice, durabilidad, réplicas, regla de
       visibilidad de una actualización y componentes de los que sigue dependiendo el clúster.
 - [ ] Matriz nodo×tarea con evidencia (task ID + nodo) de ingestion, indexing y search para cada
-      worker.
+      worker. Con la base común ya está (`results/lab-2026-12-02-base/README.md`): las cuatro
+      trabajadoras ingirieron, indexaron y respondieron búsquedas, y dos hicieron una publicación.
+      Falta repetirla con el Diseño A completo (la búsqueda desde las versiones) y sacar la tabla
+      con un script, no a mano.
 - [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
       con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
@@ -412,7 +408,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 - ~~Dónde corre el generador de carga~~: en un sexto ordenador del laboratorio (`DECISIONS.md`
   #22).
 - ~~Si el espejo de libros pasa al sexto ordenador~~: sí (`DECISIONS.md` #22).
-- Tiempo de carga de la base en las máquinas del laboratorio (en el portátil, ~6 min).
+- ~~Tiempo de carga de la base en las máquinas del laboratorio~~: 37,9 s (26,4 libros/s) el
+  2026-12-02 con la base común; en el portátil, ~6 min (`results/lab-2026-12-02-base/`).
 - Tecnología del Diseño B (Mongo sharding vs Hazelcast).
 - ~~Valores de T, X y T_max del Diseño A~~: fijados el 2026-11-29 (`DECISIONS.md` #25); se revisan
   con las medidas del laboratorio.

@@ -1,0 +1,122 @@
+2026-12-02T12:55:41.366Z [INFO] consul-template v0.43.1 (8e6aee4)
+2026-12-02T12:55:41.366Z [INFO] (runner) creating new runner (dry: false, once: false)
+2026-12-02T12:55:41.366Z [INFO] (runner) creating watcher
+2026-12-02T12:55:41.366Z [INFO] (runner) starting
+2026-12-02T12:55:41.369Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:55:41.369Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:55:41.369Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-02T12:55:41Z [GATEWAY] routing membership search_replicas=[]
+2026-12-02T12:55:41.370Z [INFO] (child) spawning: nginx -g daemon off;
+2026/12/02 12:55:41 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+nginx: [warn] 4096 worker_connections exceed open file resource limit: 1024
+2026-12-02T12:57:37.312Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:37.312Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:37.312Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-02T12:57:37Z [GATEWAY] routing membership search_replicas=[10.22.146.88:7000]
+2026-12-02T12:57:37.313Z [INFO] (child) reloading process
+2026/12/02 12:57:37 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-02T12:57:38.431Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:38.431Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:38.431Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-02T12:57:38Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.88:7000]
+2026-12-02T12:57:38.433Z [INFO] (child) reloading process
+2026/12/02 12:57:38 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-02T12:57:54.515Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:54.515Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:54.515Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-02T12:57:54Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-02T12:57:54.516Z [INFO] (child) reloading process
+2026/12/02 12:57:54 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-02T12:57:54.775Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:54.775Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-02T12:57:54.775Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-02T12:57:54Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-02T12:57:54.777Z [INFO] (child) reloading process
+2026/12/02 12:57:54 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-02T13:05:51+00:00 request_id=9b4d9c46321cb683165d32e146fd3ff7 "GET /search?limit=20&q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=3c22b91c76224085d731e94190765e7f "GET /search?limit=20&q=whale HTTP/1.1" 200 420 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=12862980c3bfe5a49e843e80f5b01891 "GET /search?limit=20&q=frankenstein HTTP/1.1" 200 214 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=5dbbdb55986ab6a985d8f399be5bb5ba "GET /search?limit=20&q=scrooge HTTP/1.1" 200 218 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=fc541bb52689d024806940a2354078fb "GET /search?limit=20&q=holmes HTTP/1.1" 200 195 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=5bde304991d8729ecf465ff37a946bb5 "GET /search?limit=20&q=monster HTTP/1.1" 200 1226 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=a4aa06c6d5fdb38c8ec41837fa143576 "GET /search?limit=20&q=island HTTP/1.1" 200 1665 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=0ecb0942bce4c5cc540b3d82d7e09780 "GET /search?limit=20&q=ghost HTTP/1.1" 200 1229 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=9c322ac575d23846183f9c020550a1a1 "GET /search?limit=20&q=love HTTP/1.1" 200 2168 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=749e20ea0c7bbb1ac950427acbfb848e "GET /search?limit=20&q=house HTTP/1.1" 200 2281 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.003
+2026-12-02T13:05:51+00:00 request_id=aab7dd6b0b437d6372dc3f861c96a34f "GET /search?limit=20&q=sherlock+holmes HTTP/1.1" 200 204 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=bf51006304f3aad660cd32f4eb0dc661 "GET /search?limit=20&q=captain+ahab HTTP/1.1" 200 301 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.001 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=649cefa8c46f90b6efd115f11cf3d328 "GET /search?limit=20&q=elizabeth+darcy HTTP/1.1" 200 183 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=83718d2891c1fd1e82e19476af0353c2 "GET /search?limit=20&q=jane+rochester HTTP/1.1" 200 196 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.001 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=936fac7d2a9b3fbf26245de725b3b174 "GET /search?limit=20&q=ship+sea+captain HTTP/1.1" 200 1221 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=3db52ae894b96bd0905976406b785538 "GET /search?limit=20&q=christmas+spirit HTTP/1.1" 200 971 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=c424aaf61b642219c3dd50fce8abcd0f "GET /search?limit=20&q=river+raft HTTP/1.1" 200 553 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=609fb499f4f2d19ff16ed4f0c488abaa "GET /search?limit=20&q=dark+night+storm HTTP/1.1" 200 1681 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.003
+2026-12-02T13:05:51+00:00 request_id=d9eb0ff544a28f5fab7a042d339306e0 "GET /search?limit=20&q=king+queen HTTP/1.1" 200 1295 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=78eb54b181975104e2cdf39c25b3f83d "GET /search?limit=20&q=dimensions+square HTTP/1.1" 200 621 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=e900f4d95f47928e8e840f4ff9d763fb "GET /search?limit=20&q=Moby-Dick HTTP/1.1" 200 186 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=cba2a6739e823636e181d9a45103191d "GET /search?limit=20&q=SHERLOCK+Holmes HTTP/1.1" 200 204 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.001 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=3fa68970a633e10a1d30353f6c3fb569 "GET /search?limit=20&q=pride+1813+prejudice HTTP/1.1" 200 773 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=d787990a70735ccf6139269497d741e8 "GET /search?limit=20&q=whale+whale+whale HTTP/1.1" 200 432 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.001 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=8b9268b9e3de203039b96747c674bacc "GET /search?limit=20&q=the+whale HTTP/1.1" 200 424 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:05:51+00:00 request_id=d6f84c885ebf092df42d774a1d734c85 "GET /search?limit=20&q=chapter+xii HTTP/1.1" 200 1571 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.003 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=c4a8e7c7c269b729a7dd57cb89c487dd "GET /search?limit=20&q=zzzzqx HTTP/1.1" 200 77 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.001 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=4e8f226f759cd8fe7473248ff4553417 "GET /search?limit=20&q=whale+zzzzqx HTTP/1.1" 200 83 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:05:51+00:00 request_id=bd488893a3f1dcbdc21090283d881020 "GET /search?limit=20&q=the+and+of HTTP/1.1" 200 81 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.000 upstream_time=0.000
+2026-12-02T13:07:55+00:00 request_id=4ba42fa05cd23a6ea746b9af237bf64e "GET /search?limit=20&q=alice HTTP/1.1" 200 417 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.001 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=6c5f680aa388341aeb25461caf7da576 "GET /search?limit=20&q=whale HTTP/1.1" 200 420 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=26d8d2dde42c821f048b141f96ab5d85 "GET /search?limit=20&q=frankenstein HTTP/1.1" 200 214 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=3e998b8e608206d5b6fe502844c61d4e "GET /search?limit=20&q=scrooge HTTP/1.1" 200 218 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=d6fff7362db22b56344dd9be66497463 "GET /search?limit=20&q=holmes HTTP/1.1" 200 195 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.001 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=1fa627a39067602ada909fd8aaa9e1ea "GET /search?limit=20&q=monster HTTP/1.1" 200 1226 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=13fc1b0b888fdc8954951e2cc3def22e "GET /search?limit=20&q=island HTTP/1.1" 200 1665 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=6e70f4e1a0a2dad26d5f6ebe97f16fbf "GET /search?limit=20&q=ghost HTTP/1.1" 200 1229 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=f457ac04475fd9a552280d3599a69f63 "GET /search?limit=20&q=love HTTP/1.1" 200 2168 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=6680cba389b6a81669da86ed79104d44 "GET /search?limit=20&q=house HTTP/1.1" 200 2281 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=fb4a34782899817279a3784256746709 "GET /search?limit=20&q=sherlock+holmes HTTP/1.1" 200 204 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=19c7332c5e02bf26e21b93b1e052aa03 "GET /search?limit=20&q=captain+ahab HTTP/1.1" 200 301 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=8e7f62edde3b0d34cf145ea0702f9ea2 "GET /search?limit=20&q=elizabeth+darcy HTTP/1.1" 200 183 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=e4c3c12ac54d89e6aec8db1d3c53a6a5 "GET /search?limit=20&q=jane+rochester HTTP/1.1" 200 196 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=da974629b0be994ea9910c3193856246 "GET /search?limit=20&q=ship+sea+captain HTTP/1.1" 200 1221 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=844a9c73bd6a10a28d7310a8bcfa4e0a "GET /search?limit=20&q=christmas+spirit HTTP/1.1" 200 971 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=e3e55dafed25f7ea3e896fb98ab12d01 "GET /search?limit=20&q=river+raft HTTP/1.1" 200 553 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=de56397d2684aa38114f7af69140ae2d "GET /search?limit=20&q=dark+night+storm HTTP/1.1" 200 1681 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=3eb0cc48cf706006753b564ab38bc2e6 "GET /search?limit=20&q=king+queen HTTP/1.1" 200 1295 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=f4acb4a2451b964dbf240a2b9f28f417 "GET /search?limit=20&q=dimensions+square HTTP/1.1" 200 621 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=e27a7ee0ed6a729ffe1db81bbcdaabf4 "GET /search?limit=20&q=Moby-Dick HTTP/1.1" 200 186 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.001 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=11388d9ca7ffa41a61ab8e27b44d915e "GET /search?limit=20&q=SHERLOCK+Holmes HTTP/1.1" 200 204 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=e08ec4983c2c0091c7e0c7ab734071c4 "GET /search?limit=20&q=pride+1813+prejudice HTTP/1.1" 200 773 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.002 upstream_time=0.002
+2026-12-02T13:07:55+00:00 request_id=c6ec1f5bf6a1e694261b0c065d0700c0 "GET /search?limit=20&q=whale+whale+whale HTTP/1.1" 200 432 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=18a43c4cb2bc1e4a6b25ce783fd85416 "GET /search?limit=20&q=the+whale HTTP/1.1" 200 424 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=7d2594c68ca40da770ebf22864ed72e3 "GET /search?limit=20&q=chapter+xii HTTP/1.1" 200 1571 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.002 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=7460321a34cff4eb2c5c1c2a9984cd8c "GET /search?limit=20&q=zzzzqx HTTP/1.1" 200 77 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=07d73ebca4fa71d49cb13272a2977ede "GET /search?limit=20&q=whale+zzzzqx HTTP/1.1" 200 83 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:07:55+00:00 request_id=17aa8dda3ac8ecbd5b89b876448762ab "GET /search?limit=20&q=the+and+of HTTP/1.1" 200 81 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.001 upstream_time=0.001
+2026-12-02T13:20:57+00:00 request_id=75ea0d7af1492a49c362b4cab3be2946 "GET /search?limit=20&q=alice HTTP/1.1" 200 2436 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.006 upstream_time=0.007
+2026-12-02T13:20:57+00:00 request_id=a1117aac675634d43445762a5b14cb18 "GET /search?limit=20&q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.007 upstream_time=0.006
+2026-12-02T13:20:57+00:00 request_id=767af2e8b1bdf966205ab53a8243aa24 "GET /search?limit=20&q=frankenstein HTTP/1.1" 200 1845 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.002 upstream_time=0.002
+2026-12-02T13:20:57+00:00 request_id=db82d641253dace4e24fe9c38c3e6d9f "GET /search?limit=20&q=scrooge HTTP/1.1" 200 672 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.001
+2026-12-02T13:20:57+00:00 request_id=fd345e553a247bc078be2ee7d29f7a78 "GET /search?limit=20&q=holmes HTTP/1.1" 200 2803 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.005 upstream_time=0.005
+2026-12-02T13:20:57+00:00 request_id=cd3ef22add1db2ef5f18a8010748a019 "GET /search?limit=20&q=monster HTTP/1.1" 200 2614 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.011 upstream_time=0.012
+2026-12-02T13:20:57+00:00 request_id=d7865daf1dc47b1b8aa585267055e428 "GET /search?limit=20&q=island HTTP/1.1" 200 2716 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.017 upstream_time=0.017
+2026-12-02T13:20:57+00:00 request_id=250f3704f1b6b739a6dce3f42eead683 "GET /search?limit=20&q=ghost HTTP/1.1" 200 2638 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.013 upstream_time=0.013
+2026-12-02T13:20:57+00:00 request_id=d059c12484dab700647fce50a58941ee "GET /search?limit=20&q=love HTTP/1.1" 200 2584 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.023 upstream_time=0.023
+2026-12-02T13:20:57+00:00 request_id=247df2c467cff0dc45f393cf6ce516c4 "GET /search?limit=20&q=house HTTP/1.1" 200 2526 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.024 upstream_time=0.024
+2026-12-02T13:20:57+00:00 request_id=e14e04f5fe7c808ed383b3a4c02394c1 "GET /search?limit=20&q=sherlock+holmes HTTP/1.1" 200 2387 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.003 upstream_time=0.002
+2026-12-02T13:20:57+00:00 request_id=86c0ebfc93574f22ae7cd375a0811fc4 "GET /search?limit=20&q=captain+ahab HTTP/1.1" 200 2752 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.004 upstream_time=0.004
+2026-12-02T13:20:57+00:00 request_id=70d8cce2b00b32e12d6ba6fff401da2e "GET /search?limit=20&q=elizabeth+darcy HTTP/1.1" 200 877 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.003 upstream_time=0.002
+2026-12-02T13:20:57+00:00 request_id=7d294fb7150938b6547d4ca3c09e361e "GET /search?limit=20&q=jane+rochester HTTP/1.1" 200 2662 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.003 upstream_time=0.003
+2026-12-02T13:20:57+00:00 request_id=25625c90b428881693c34f36c7958ff0 "GET /search?limit=20&q=ship+sea+captain HTTP/1.1" 200 2620 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.015 upstream_time=0.015
+2026-12-02T13:20:57+00:00 request_id=7d771767a4302a13e2273a8ca7370d5b "GET /search?limit=20&q=christmas+spirit HTTP/1.1" 200 2704 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.013 upstream_time=0.013
+2026-12-02T13:20:57+00:00 request_id=a334db2e5fa5bfd13cc7158ab2613cdc "GET /search?limit=20&q=river+raft HTTP/1.1" 200 3098 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.006 upstream_time=0.006
+2026-12-02T13:20:57+00:00 request_id=df8dbff5489bc036367eb3c6e2cd9f4b "GET /search?limit=20&q=dark+night+storm HTTP/1.1" 200 2358 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.022 upstream_time=0.022
+2026-12-02T13:20:57+00:00 request_id=4b9a7d1f29bc1dca891e60deada28ede "GET /search?limit=20&q=king+queen HTTP/1.1" 200 2782 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.016 upstream_time=0.016
+2026-12-02T13:20:57+00:00 request_id=5c57d0cebfebf712347a50077bacdb86 "GET /search?limit=20&q=dimensions+square HTTP/1.1" 200 2732 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.010 upstream_time=0.009
+2026-12-02T13:20:57+00:00 request_id=d3cb394226990a22f89746851ced4b29 "GET /search?limit=20&q=Moby-Dick HTTP/1.1" 200 282 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.003 upstream_time=0.003
+2026-12-02T13:20:57+00:00 request_id=a6ba0db7b3f52dbe66202fbb65c5a48c "GET /search?limit=20&q=SHERLOCK+Holmes HTTP/1.1" 200 2387 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.003 upstream_time=0.003
+2026-12-02T13:20:57+00:00 request_id=daa0d0998be6be71d4ae93a4129a72c0 "GET /search?limit=20&q=pride+1813+prejudice HTTP/1.1" 200 2594 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.011 upstream_time=0.011
+2026-12-02T13:20:57+00:00 request_id=7fe8d7ffd69016b51b3963e6784b2c33 "GET /search?limit=20&q=whale+whale+whale HTTP/1.1" 200 2656 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.006 upstream_time=0.007
+2026-12-02T13:20:57+00:00 request_id=bd1a2493f68e2678eb670467d2ed2cbc "GET /search?limit=20&q=the+whale HTTP/1.1" 200 2648 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.006 upstream_time=0.006
+2026-12-02T13:20:57+00:00 request_id=4f19de7fdca469f9d013f1183b89e5a5 "GET /search?limit=20&q=chapter+xii HTTP/1.1" 200 2618 upstream=10.22.146.88:7000 served_by=pc-1424 request_time=0.019 upstream_time=0.019
+2026-12-02T13:20:57+00:00 request_id=81bbcf938b4b2841cf5c933b709c0eea "GET /search?limit=20&q=zzzzqx HTTP/1.1" 200 77 upstream=10.22.146.79:7000 served_by=pc-1415 request_time=0.001 upstream_time=0.001
+2026-12-02T13:20:57+00:00 request_id=2de12f85c629745561abaa48ccedea34 "GET /search?limit=20&q=whale+zzzzqx HTTP/1.1" 200 83 upstream=10.22.146.80:7000 served_by=pc-1416 request_time=0.002 upstream_time=0.002
+2026-12-02T13:20:57+00:00 request_id=8e27f13ac82751470052b41ad65deacb "GET /search?limit=20&q=the+and+of HTTP/1.1" 200 81 upstream=10.22.146.87:7000 served_by=pc-1423 request_time=0.000 upstream_time=0.001
