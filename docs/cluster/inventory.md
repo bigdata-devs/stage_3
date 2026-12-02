@@ -62,3 +62,46 @@ La segunda IP que imprime el script en cada máquina, `172.17.0.1`, es la red in
 - La segunda IP que imprime `lab_inventory.sh` (`172.17.0.1`) es la red interna de Docker; no va
   en `lab.hosts`.
 - Lo que se desplegó y sus logs: `results/lab-2026-11-18-phase1/`.
+
+## Sesión 2026-12-02
+
+Etiqueta desplegada: `lab-2026-12-02` (`0f2452d`). Ejecuciones: `results/lab-2026-12-02-smoke/` y
+`results/lab-2026-12-02-base/`. Mismas máquinas, puestos y papeles que el 2026-11-18; las cuatro
+trabajadoras con `ingestion,indexing,search`.
+
+| hostname | IPv4 LAN | CPU | núcleos | RAM | disco libre | arquitectura | sistema | docker | compose | docker sin sudo |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pc-1424 | 10.22.146.88 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 85G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1423 | 10.22.146.87 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 85G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1415 | 10.22.146.79 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 84G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1416 | 10.22.146.80 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 85G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1427 | 10.22.146.91 | 12th Gen Intel(R) Core(TM) i5-12400F | 12 | 31.2 GiB | 79G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+
+Las IPs de las cinco máquinas son las mismas que el 2026-11-18. El script imprime además
+`172.17.0.1` y `172.18.0.1`: redes internas de Docker, la segunda de los contenedores que quedaban
+de la sesión anterior. No van en `lab.hosts`.
+
+### Red
+
+- Entre las máquinas del laboratorio: todos los puertos `refused` antes de arrancar, ningún
+  `timeout` (`net_check.sh` desde `pc-1427`). Con el clúster arrancado, los cinco agentes de Consul
+  `alive` y las cuatro trabajadoras en el reparto de la pasarela.
+- El portátil, en la wifi eduroam con otra IP (`10.195.38.167`; el 2026-11-18 era `10.195.15.75`):
+  paquete, espejo y subida de resultados funcionan desde las cinco máquinas. Hay que mirar su IP al
+  llegar y corregir `lab.hosts` antes de que las máquinas descarguen el paquete.
+- **SSH:** el puerto 22 está abierto en las cuatro trabajadoras, pero la cuenta `entrar` pide clave
+  o contraseña. Desde `pc-1427`, `ssh entrar@10.22.146.88` da
+  `Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password)`. Hay que dejar una clave de
+  `pc-1427` en las trabajadoras antes de la traza de descubrimiento o del caos.
+
+### Disco y Docker entre sesiones
+
+- **Las cinco máquinas conservaban todo lo del 2026-11-18:** imágenes, volúmenes y contenedores de
+  Boogle. Docker los había vuelto a arrancar solo al encender, porque tienen
+  `restart: unless-stopped`; llevaban entre 7 y 15 minutos `Up` con las imágenes viejas.
+  `pc-1427` seguía con el datamart de aquel día. Se borraron (contenedores, volúmenes y redes
+  `boogle-`) antes del primer `up` (`DECISIONS.md` #9).
+- `pc-1415`, reiniciada al terminar (después de `node.sh down`): `up 1 minute`, Docker 29.6.2,
+  `~/boogle` y el volumen `boogle-pc-1415_consul-data` siguen ahí.
+- En total: las cinco máquinas en dos semanas, y dos reinicios comprobados (`pc-1416` el
+  2026-11-18, `pc-1415` hoy), sin ningún borrado.

@@ -227,6 +227,18 @@ que una entrada nueva de este fichero diga lo contrario.
   - la regla 5 cambia: **un reinicio no garantiza un nodo vacío**. Para la caída "nodo vacío"
     hay que vaciarlo a propósito (contenedores, volúmenes e imágenes) y registrarlo así;
   - se vuelve a comprobar en cada sesión y se anota en el inventario.
+- **Observado el 2026-12-02** (`docs/cluster/inventory.md`,
+  `results/lab-2026-12-02-smoke/README.md`): **las cinco máquinas conservaron el disco desde el
+  2026-11-18**: imágenes, volúmenes y contenedores de Boogle. Docker volvió a arrancar esos
+  contenedores al encender (`restart: unless-stopped`), con las imágenes viejas, y `pc-1427` seguía
+  teniendo el datamart de aquel día. `pc-1415`, reiniciada al final de la sesión, conservó Docker,
+  `~/boogle` y su volumen de Consul. Consecuencias:
+  - **cada sesión empieza borrando los contenedores, volúmenes y redes `boogle-` de la anterior**,
+    antes del primer `up`. Si no, se arranca con datos de otra sesión y las respuestas esperadas
+    no cuadran. Se añade al procedimiento del `RUNBOOK.md` de la siguiente sesión;
+  - la regla 5 queda confirmada: un reinicio no vacía el nodo, así que "nodo vacío" se hace a
+    propósito;
+  - las reglas 1 a 4 siguen: que el disco se conserve solo ahorra tiempo, nunca se cuenta con ello.
 
 ## #10 — Herramienta del corpus fuera de los servicios
 
@@ -1255,6 +1267,21 @@ descarga solo las de su tipo.)*
     a encontrar el servidor. Está por debajo del tope de 60 s, así que no cuenta como cuelgue;
   - en Git Bash, `control -check-queries /usr/share/…` necesita `MSYS_NO_PATHCONV=1`, como cualquier
     ruta que empiece por `/` dentro de un contenedor; `node.sh` ya lo pone.
+- **Medido en el laboratorio (2026-12-02, `results/lab-2026-12-02-base/README.md`).** Base de
+  1020 libros en las cinco máquinas, con la publicación automática encendida:
+  - exportar el índice entero de MongoDB: **21,4 s** (51 s en el portátil); escribir el fichero de
+    24,7 MB, 1,1 s; subirlo a Garage y releerlo, 0,5 s. La tarea `publish` entera, 23,0 s;
+  - la versión quedó publicada unos **34 s después del último libro indexado**: 10,8 s de espera
+    (X) más la tarea;
+  - pidió la publicación una trabajadora (`pc-1423`) y la ejecutó otra (`pc-1416`). Una sola tarea,
+    sin líder.
+- **Velocidad de la exportación (2026-12-02): no se acelera.** Propuesto a Javier tras las medidas.
+  Con 21 s de exportación en este hardware, la frescura tras una tanda queda en ~34 s, y con un
+  goteo continuo en ~2,5 min (T_max más la tarea). Una exportación incremental, o desde varios
+  procesos a la vez, añadiría código y fallos posibles a cambio de segundos. Esto se reporta como el
+  coste del Diseño A en la comparación de frescura (§4.2). Se revisa solo si la Fase 4 pide un
+  corpus mucho mayor: la exportación crece con los postings (6,1 millones aquí), y MongoDB guarda
+  una lectura `snapshot` 5 minutos por defecto (#26).
 
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 

@@ -1,11 +1,11 @@
-# Cluster file of the lab session of 2026-12-02 (tag lab-2026-12-02; DECISIONS.md #20), written
-# before the session from the one of 2026-11-18. In the lab, check every IP against
-# scripts/lab_inventory.sh and the laptop's ipconfig, fix them here and publish the file with
-# scripts/bundle.sh hosts. The file committed after the session is the record of what ran.
+# Cluster file of the lab session of 2026-12-02 (tag lab-2026-12-02; DECISIONS.md #20), as used in
+# the runs lab-2026-12-02-smoke and lab-2026-12-02-base. The machine IPs were the same as on
+# 2026-11-18; the laptop's eduroam IP had changed, so MIRROR_URL and RESULTS_URL were fixed in the
+# lab and republished with scripts/bundle.sh hosts before any machine fetched the bundle.
 # Machine names are the lab hostnames (docs/cluster/inventory.md). The infra machine is the one
 # with different hardware, so the four workers are identical.
-MIRROR_URL=http://10.195.15.75:8080
-RESULTS_URL=http://10.195.15.75:8090/upload
+MIRROR_URL=http://10.195.38.167:8080
+RESULTS_URL=http://10.195.38.167:8090/upload
 # Design A automatic snapshot publication (DECISIONS.md #25), on every worker with indexing.
 PUBLISH_QUIET=10s
 
