@@ -40,21 +40,23 @@ y Laboratorio, en paralelo.
 
 1. **Cerrar el Diseño A** (antes de la S1 del viernes 4):
    - PR (d), replica set de MongoDB (#26, "Implementación, paso 1"): comprobado en el portátil el
-     2026-12-02, también parando el primario a mitad de una carga;
-   - PR (f), la S1:
-     - `deploy/design-a/`, el fichero de máquinas, la sección del `RUNBOOK.md`, la etiqueta y el
-       paquete;
-     - borrar al empezar los restos de la sesión anterior (#9);
-     - una clave SSH de `pc-1427` en las trabajadoras, porque SSH pide credenciales (lo necesitan
-       la traza de descubrimiento y el caos);
-   - documentación del Diseño A en inglés (§2.3) y script de la matriz nodo×tarea.
+     2026-12-02, también parando el primario a mitad de una carga, y fusionado;
+   - PR (f), escrito (#25, "Implementación, paso 5"):
+     - `deploy/design-a/`, elegido con `DESIGN=a` en el fichero de máquinas;
+     - `docs/design_a.md`;
+     - `scripts/node_task_matrix.sh`;
+     - la sección de la S1 en el `RUNBOOK.md` (con la limpieza inicial y la clave SSH), su fichero
+       de máquinas y `corpus/expected/smoke+base+update.json`.
+
+     Falta, antes de salir de casa el viernes: la etiqueta `lab-2026-12-04` y el paquete. Hay que
+     conseguir la contraseña de `entrar` para la traza.
 2. **Contarle a Tomás** las decisiones #3, #25 y #26 (incluida la readiness con Garage caído y el
    recorte de Garage) y el calendario.
 3. **Diseño B** (Fase 3), con MongoDB troceado (#3), del sábado 5 al domingo 6.
 
 **Integrador en este momento:** Javier.
 **Última actualización:** 2026-12-02.
-**Último commit (asunto):** `feat: run mongodb as a replica set on the data machines`
+**Último commit (asunto):** `docs: prepare the 2026-12-04 lab session`
 
 ---
 
@@ -261,14 +263,16 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       Diseño B (`DECISIONS.md` #26): tres máquinas de datos (`pc-1427`, `pc-1424`, `pc-1423`), y
       Garage, la pasarela y Consul en `pc-1427` como dependencias declaradas (Garage sin replicar,
       recorte del 2026-12-02). Falta comprobarla en el portátil (ver "Tarea inmediata").
-- [ ] `deploy/design-a/`: despliegue con ≥2 instancias de cada servicio en máquinas distintas.
-- [ ] Documentar para el Diseño A: dónde viven documentos e índice, durabilidad, réplicas, regla de
-      visibilidad de una actualización y componentes de los que sigue dependiendo el clúster.
+- [x] `deploy/design-a/` (2026-12-02, #25 "paso 5"): el Diseño A se elige con `DESIGN=a`; en el
+      laboratorio, 4 instancias de cada servicio en 4 máquinas. Falta desplegarlo allí (S1).
+- [x] Documentar el Diseño A (2026-12-02, `docs/design_a.md`): colocación y durabilidad de
+      documentos e índice, réplicas, regla de visibilidad con las medidas del laboratorio,
+      readiness, dependencias y límite de fallos.
 - [ ] Matriz nodo×tarea con evidencia (task ID + nodo) de ingestion, indexing y search para cada
       worker. Con la base común ya está (`results/lab-2026-12-02-base/README.md`): las cuatro
       trabajadoras ingirieron, indexaron y respondieron búsquedas, y dos hicieron una publicación.
-      Falta repetirla con el Diseño A completo (la búsqueda desde las versiones) y sacar la tabla
-      con un script, no a mano.
+      El script `scripts/node_task_matrix.sh` ya la saca de los logs. Falta repetirla con el Diseño A
+      completo (S1, `lab-2026-12-04-design-a`) y con el B.
 - [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
       con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado

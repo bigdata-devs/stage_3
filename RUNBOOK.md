@@ -8,7 +8,8 @@ design behind them is `DECISIONS.md` #20; how the pieces coordinate and fail is 
 The lab machines start empty and cannot clone the private repository. They get the code and the
 images from the **lab bundle** ([The lab bundle](#the-lab-bundle), `DECISIONS.md` #21). The first
 session follows [First lab session](#first-lab-session), the second
-[Second lab session](#second-lab-session-2026-12-02). Benchmark and chaos commands are added
+[Second lab session](#second-lab-session-2026-12-02), the third
+[Third lab session](#third-lab-session-2026-12-04-design-a). Benchmark and chaos commands are added
 here in Phase 4.
 
 ## 1. The machines
@@ -104,6 +105,19 @@ means a wrong IP, a closed firewall or an isolating network: fix it before going
 The images must already be on every machine. On a laptop, build them from the repository
 (`docker compose build`). In the lab, `fetch.sh` loads them from the lab bundle
 ([The lab bundle](#the-lab-bundle)), and every command below runs from `~/boogle`.
+
+**Start from clean machines.** The lab disks keep everything between sessions, and Docker restarts
+the previous session's containers at boot (`DECISIONS.md` #9). On every machine, before the first
+command below, remove the Boogle containers, volumes and networks:
+
+```bash
+docker ps -aq --filter "name=boogle-" | xargs -r docker rm -f
+docker volume ls -q | grep '^boogle-' | xargs -r docker volume rm
+docker network ls -q --filter "name=boogle-" | xargs -r docker network rm
+```
+
+A cluster file with `DESIGN=a` or `DESIGN=b` deploys that design: `node.sh` loads
+`deploy/design-<x>/design.env` ([deploy/design-a](deploy/design-a/README.md)).
 
 First the MongoDB replica set (`DECISIONS.md` #26). On each of the three `data` machines, with its
 own name, start only its member:
@@ -622,3 +636,200 @@ Goals, in this order:
   ```bash
   grep -hE "publication requested|snapshot exported|snapshot published" results/lab-2026-12-02-base/pc-14*/boogle-*-worker-1.txt
   ```
+
+## Third lab session (2026-12-04): Design A
+
+About 2 hours, outside the Wednesday slot. The goal is to run **Design A complete** on the five
+machines, with the MongoDB replica set (`DECISIONS.md` #25, #26), and to collect its evidence:
+- the node-by-task matrix;
+- the discovery trace;
+- a first one-node fault.
+
+The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` machines:
+
+| Machine | Kind | Roles | `data` | Runs |
+|---|---|---|---|---|
+| `pc-1427` | infra | – | yes | gateway, Consul server, Garage, MongoDB (preferred primary) |
+| `pc-1424` | worker | ingestion, indexing, search | yes | worker, Consul agent, MongoDB |
+| `pc-1423` | worker | ingestion, indexing, search | yes | worker, Consul agent, MongoDB |
+| `pc-1415` | worker | ingestion, indexing, search | no | worker, Consul agent |
+| `pc-1416` | worker | ingestion, indexing, search | no | worker, Consul agent |
+
+### Before leaving home (Integrador)
+
+1. Check that `corpus/expected/smoke+base+update.json` is in the repository: the answers with the
+   three sets, used after the fault test. It is generated with
+   `go run ./cmd/corpus expect -set smoke,base,update`.
+2. Tag `main` and push the tag, then build the bundle and copy `dist/lab-2026-12-04/` to a USB
+   stick:
+
+   ```bash
+   git tag -a lab-2026-12-04 -m "lab deployment" && git push origin lab-2026-12-04
+   ```
+
+   ```bash
+   scripts/bundle.sh build lab-2026-12-04
+   ```
+
+3. Ask for the password of the `entrar` account if nobody knows it. It is needed once, to install
+   `pc-1427`'s SSH key on the workers for the discovery trace (step 4).
+
+### 1. Set up
+
+1. On the laptop, check the IP (`ipconfig`, "Dirección IPv4" of the Wi-Fi or Ethernet adapter, not
+   VirtualBox's `192.168.56.1`). If it is not the one in `MIRROR_URL` and `RESULTS_URL`, fix
+   `deploy/cluster/lab.hosts`. Then serve the bundle, publish the cluster file, and start the mirror
+   in a second terminal:
+
+   ```bash
+   scripts/bundle.sh serve lab-2026-12-04 && scripts/bundle.sh hosts lab-2026-12-04
+   ```
+
+   ```bash
+   go run ./cmd/corpus serve -addr :8080
+   ```
+
+2. On every machine, remove the previous session's containers, volumes and networks
+   ([section 4](#4-bring-the-cluster-up)).
+3. On every machine, fetch the bundle with its kinds: `infra,data` on `pc-1427`, `worker,data` on
+   `pc-1424` and `pc-1423`, `worker` on `pc-1415` and `pc-1416`. Then check its inventory line:
+
+   ```bash
+   cd ~ && curl -fsSO http://<laptop-ip>:8090/fetch.sh && bash fetch.sh http://<laptop-ip>:8090 worker,data
+   ```
+
+   ```bash
+   cd ~/boogle && scripts/lab_inventory.sh | tail -1
+   ```
+
+4. From `pc-1427`, `scripts/net_check.sh deploy/cluster/lab.hosts`: every port must be `refused`,
+   including `mongo:27017` on the three `data` machines.
+
+### 2. Start Design A
+
+1. On `pc-1427`, `pc-1424` and `pc-1423`, each with its own name, start its MongoDB member:
+
+   ```bash
+   scripts/node.sh data pc-1424 deploy/cluster/lab.hosts
+   ```
+
+2. On `pc-1427`, start the replica set. It must end with `primary: 10.22.146.91:27017`:
+
+   ```bash
+   scripts/node.sh init pc-1427 deploy/cluster/lab.hosts
+   ```
+
+3. `scripts/node.sh up pc-1427 deploy/cluster/lab.hosts`, then `up` on the four workers. Each one
+   prints `design=a publish_quiet=10s publish_max_wait=2m search_index=snapshots`.
+4. `scripts/node.sh status pc-1427 deploy/cluster/lab.hosts`:
+   - five Consul members `alive`;
+   - the replica set with one `PRIMARY` and two `SECONDARY`;
+   - an **empty search routing pool**. That is expected in Design A: no instance is ready until the
+     first snapshot is published.
+
+### 3. Run `lab-2026-12-04-design-a`
+
+1. Load the smoke set from `pc-1427`:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+2. About 10 s later one worker publishes snapshot 1. Within a few seconds every search instance
+   loads it, and the routing pool fills with the four workers. On each worker:
+
+   ```bash
+   docker logs boogle-<machine>-worker-1 2>&1 | grep -E "publication requested|snapshot published|index snapshot loaded"
+   ```
+
+3. Check the answers through the gateway. Every line must say `index_version=1`:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke.json
+   ```
+
+4. Load the base set, then wait until every worker logs `index snapshot loaded snapshot_sequence=2
+   ... books=1020` (about 40 s after the load ends):
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "base" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+5. Check the answers with both sets: 29 of 29, every line with `index_version=2`:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke+base.json
+   ```
+
+6. Take the results off with the ID `lab-2026-12-04-design-a`: `collect.sh send` on the five
+   machines, then `collect.sh accept` on the laptop. On the laptop, the node-by-task matrix:
+
+   ```bash
+   scripts/node_task_matrix.sh results/lab-2026-12-04-design-a
+   ```
+
+### 4. Run `lab-2026-12-04-discovery-a`
+
+Needs `pc-1427`'s SSH key on `pc-1416`. Install it once from `pc-1427`; it asks for the password of
+`entrar`:
+
+```bash
+[ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+ssh-copy-id -o StrictHostKeyChecking=accept-new entrar@10.22.146.80
+ssh -o BatchMode=yes entrar@10.22.146.80 hostname
+```
+
+The last command must print `pc-1416` without asking anything. Then:
+
+1. Take `pc-1416` out: on `pc-1416`, `scripts/node.sh down pc-1416 deploy/cluster/lab.hosts`.
+2. On `pc-1427`, run the trace. It joins `pc-1416`, kills its worker, starts it again, and keeps
+   searching through the gateway the whole time. In Design A, joining includes loading the
+   published snapshot:
+
+   ```bash
+   NODE=pc-1416 RUN_ID=lab-2026-12-04-discovery-a COLLECT_COMPOSE_LOGS=0 \
+   JOIN_CMD="ssh entrar@10.22.146.80 'cd ~/boogle && scripts/node.sh up pc-1416 deploy/cluster/lab.hosts'" \
+   LEAVE_CMD="ssh entrar@10.22.146.80 docker kill boogle-pc-1416-worker-1" \
+   RECOVER_CMD="ssh entrar@10.22.146.80 docker start boogle-pc-1416-worker-1" \
+   scripts/trace_discovery.sh
+   ```
+
+3. `collect.sh send lab-2026-12-04-discovery-a <machine>` on the five machines, then `accept` on the
+   laptop. The trace itself is in `pc-1427`'s folder.
+
+Without the password, skip this run: it moves to the next session.
+
+### 5. Run `lab-2026-12-04-fault-a` (a first one-node fault)
+
+A rehearsal of the Phase 4 fault tests, done by hand. `pc-1415` (a worker without data, within the
+declared limit) is killed in the middle of a load, while searches go on.
+
+1. On `pc-1427`, start the update set (200 books):
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "update" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+2. When its progress line passes `indexed=50`, on `pc-1415` (write down the time):
+
+   ```bash
+   date -u +%T; docker kill boogle-pc-1415-worker-1 boogle-pc-1415-consul-1
+   ```
+
+3. The load must still end with `indexed=200 failed=0`. The tasks `pc-1415` held are claimed again
+   by the other workers after their 30 s lease. A new snapshot (`snapshot_sequence=3`) is published.
+4. Check the answers with the three sets: 29 of 29, served by the three remaining workers:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab.hosts -- -check-queries /usr/share/boogle/expected/smoke+base+update.json
+   ```
+
+5. Bring `pc-1415` back (`scripts/node.sh up pc-1415 deploy/cluster/lab.hosts`). It loads the
+   current snapshot and rejoins the routing pool (`node.sh status pc-1427`).
+6. `collect.sh send lab-2026-12-04-fault-a <machine>` on the five machines, then `accept` on the
+   laptop.
+
+### Before leaving
+
+`node.sh down` on the four workers and then on `pc-1427`, after the last `accept`. Then
+`scripts/bundle.sh stop` on the laptop.
