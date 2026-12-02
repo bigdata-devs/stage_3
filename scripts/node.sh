@@ -15,7 +15,9 @@
 # control also saves its output in dist/control/control-<UTC time>.txt, which scripts/collect.sh
 # send takes off the lab with the rest of the run (DECISIONS.md #24).
 # The cluster file defaults to $CLUSTER_FILE or deploy/cluster/lab.hosts. Format, one machine per
-# line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL):
+# line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL). DESIGN=a or DESIGN=b loads the
+# settings of that design from deploy/design-<x>/design.env, for every key the cluster file does
+# not set, and adds its deploy/design-<x>/compose.<kind>.yml overrides when it has them:
 #   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [data] [port=N] [serf=N] [mongo=N]
 # data marks the machines with a member of the MongoDB replica set; the infra machine is the
 # preferred primary. port= (worker HTTP port, default 7000), serf= (Consul gossip port, default 8301)
@@ -30,7 +32,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "node.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -62,6 +64,17 @@ load_cluster() {
     is_ipv4 "${ip:-}" || die "$file: machine '$name' has no valid LAN IP: '${ip:-}'"
     [[ "${kind:-}" == infra || "${kind:-}" == worker ]] || die "$file: machine '$name' has kind '${kind:-}', not infra or worker"
     MACHINES+=("$name $ip $kind ${roles:--} ${extra:-}")
+  done < "$file"
+}
+
+load_design() {
+  [[ -n "${DESIGN:-}" ]] || return 0
+  local file="$repo/deploy/design-$DESIGN/design.env" line key
+  [[ -f "$file" ]] || die "DESIGN=$DESIGN, but $file does not exist"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    key="${line%%=*}"
+    if [[ -z "${!key+set}" ]]; then export "${line?}"; fi
   done < "$file"
 }
 
@@ -156,8 +169,12 @@ warn_if_not_local() {
 }
 
 compose() {
-  local files=(-f "deploy/compose.$KIND.yml")
+  local files=(-f "deploy/compose.$KIND.yml") design_dir="deploy/design-${DESIGN:-none}" base
   if [[ "$IS_DATA" == yes ]]; then files+=(-f deploy/compose.data.yml); fi
+  for base in "${files[@]}"; do
+    [[ "$base" == -f ]] && continue
+    if [[ -f "$repo/$design_dir/${base#deploy/}" ]]; then files+=(-f "$design_dir/${base#deploy/}"); fi
+  done
   (cd "$repo" && docker compose --project-directory . -p "boogle-$NODE" "${files[@]}" "$@")
 }
 
@@ -211,7 +228,7 @@ show_env() {
   echo "machine=$NODE kind=$KIND ip=$NODE_IP roles=$ROLES worker_port=$WORKER_PORT serf_port=$SERF_PORT data=$IS_DATA"
   echo "infra=$INFRA_IP:$INFRA_SERF_PORT mirror=${MIRROR_URL:-<official mirror>} ingestion_url=${INGESTION_URL:-<none>}"
   echo "mongo_uri=$MONGO_URI"
-  echo "publish_quiet=${PUBLISH_QUIET:-0s (automatic publication off)} publish_max_wait=${PUBLISH_MAX_WAIT:-2m} search_index=${SEARCH_INDEX:-datamart}"
+  echo "design=${DESIGN:-<none>} publish_quiet=${PUBLISH_QUIET:-0s (automatic publication off)} publish_max_wait=${PUBLISH_MAX_WAIT:-2m} search_index=${SEARCH_INDEX:-datamart}"
 }
 
 show_status() {
@@ -255,6 +272,7 @@ main() {
   local file="${CLUSTER_FILE:-$repo/deploy/cluster/lab.hosts}"
   if [[ $# -gt 0 && "$1" != "--" ]]; then file="$1"; shift; fi
   load_cluster "$file"
+  load_design
   resolve_machine "$machine"
   case "$command" in
     data)    warn_if_not_local; start_data ;;
