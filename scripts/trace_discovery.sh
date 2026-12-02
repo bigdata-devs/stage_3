@@ -6,12 +6,19 @@
 # when the instance served (or stopped serving) requests, plus every request's status, serving node
 # and request ID. Everything lands in results/<run_id>/.
 #
+# Consul and the routing pool are polled in a loop, and each change is timed when the probe that
+# first saw it returned, so the resolution is one loop. In Git Bash on Windows, where every process
+# start is slow, a loop takes 1-3 s and the order of two changes inside one loop means nothing:
+# reported propagation times come from runs on the Linux lab machines.
+#
 # Default actions drive the local compose stack (docker compose up -d --build first):
 #   join     docker compose up -d --no-recreate --scale search=<current+1>
 #   leave    docker kill <node>        (an unavailable instance, not a graceful stop)
 #   recover  docker start <node>
 # In the lab, run it on the gateway machine and give the node and the three actions explicitly,
-# for example through ssh to the worker's machine:
+# for example through ssh to the worker's machine. JOIN_CMD runs in the background, so a command
+# that blocks until the instance is healthy (node.sh up) does not delay the measurements; the
+# trace waits for it at the end of the join phase:
 #   NODE=lab-pc-3 JOIN_CMD='ssh lab-pc-3 ./start-search.sh' LEAVE_CMD='ssh lab-pc-3 docker kill boogle-search' \
 #   RECOVER_CMD='ssh lab-pc-3 docker start boogle-search' COLLECT_COMPOSE_LOGS=0 scripts/trace_discovery.sh
 #
@@ -83,30 +90,33 @@ record() {
 }
 
 sample() {
-  local phase="$1" node="$2" status="$3" routing="$4"
+  local phase="$1" node="$2" status="$3" routing="$4" at="$5"
   local line="$status $routing"
   if [ "$line" != "${LAST_SAMPLE:-}" ]; then
-    echo "$(now_ms) $phase $node consul=$status routing=$routing pool=[$(routing_members)]" >>"$OUT_DIR/states.log"
+    echo "$at $phase $node consul=$status routing=$routing pool=[$(routing_members)]" >>"$OUT_DIR/states.log"
     LAST_SAMPLE="$line"
   fi
 }
 
 wait_state() {
   local phase="$1" node="$2" action="$3" want_status="$4" want_routing="$5"
-  local deadline=$(($(now_ms) + PHASE_TIMEOUT_S * 1000)) status routing status_done="" routing_done=""
-  while [ -z "$status_done" ] || [ -z "$routing_done" ]; do
-    [ "$(now_ms)" -lt "$deadline" ] || fail "$phase: $node did not reach consul=$want_status routing=$want_routing"
+  local deadline=$(($(now_ms) + PHASE_TIMEOUT_S * 1000)) status routing status_at routing_at status_done="" routing_done=""
+  while :; do
     status="$(consul_status "$node")"
+    status_at="$(now_ms)"
     routing="$(routing_state "$node")"
-    sample "$phase" "$node" "$status" "$routing"
+    routing_at="$(now_ms)"
+    sample "$phase" "$node" "$status" "$routing" "$routing_at"
     if [ -z "$status_done" ] && [[ "$status" =~ ^($want_status)$ ]]; then
       status_done=1
-      record "$phase" "consul_$status" "$node" "$(now_ms)" "$action"
+      record "$phase" "consul_$status" "$node" "$status_at" "$action"
     fi
     if [ -z "$routing_done" ] && [ "$routing" = "$want_routing" ]; then
       routing_done=1
-      record "$phase" "routing_$routing" "$node" "$(now_ms)" "$action"
+      record "$phase" "routing_$routing" "$node" "$routing_at" "$action"
     fi
+    [ -z "$status_done" ] || [ -z "$routing_done" ] || return 0
+    [ "$routing_at" -lt "$deadline" ] || fail "$phase: $node did not reach consul=$want_status routing=$want_routing"
     sleep 0.2
   done
 }
@@ -125,11 +135,21 @@ wait_served() {
   done
 }
 
+wait_registered() {
+  for _ in $(seq 1 $((PHASE_TIMEOUT_S * 5))); do
+    if search_ids | grep -qxF "$NODE"; then return 0; fi
+    sleep 0.2
+  done
+  fail "join: $NODE did not register in Consul"
+}
+
 join_instance() {
   local before replicas
   before="$(search_ids | tr '\n' ' ')"
   if [ -n "$JOIN_CMD" ]; then
-    bash -c "$JOIN_CMD" >>"$OUT_DIR/actions.log" 2>&1
+    bash -c "$JOIN_CMD" >>"$OUT_DIR/actions.log" 2>&1 &
+    JOIN_PID=$!
+    wait_registered
     return
   fi
   replicas="$(docker compose ps -q search | wc -l | tr -d ' ')"
@@ -195,6 +215,7 @@ echo "  node $NODE"
 record join registered "$NODE" "$(now_ms)" "$JOIN_AT"
 wait_state join "$NODE" "$JOIN_AT" passing in
 wait_served join "$NODE" "$JOIN_AT"
+[ -z "${JOIN_PID:-}" ] || wait "$JOIN_PID" || fail "join: JOIN_CMD failed (see $OUT_DIR/actions.log)"
 
 echo "== leave: $NODE becomes unavailable =="
 LEAVE_AT="$(now_ms)"
