@@ -44,9 +44,26 @@ que una entrada nueva de este fichero diga lo contrario.
 
 ## #3 — Tecnología del Diseño B
 
-- **Fecha:** pendiente.
-- **Decisión:** pendiente, de grupo (`PLAN.md` Fase 0). No hace falta hasta la Fase 3.
-- **Opciones sobre la mesa:**
+- **Fecha:** 2026-12-02. **Decidida por:** Javier (Integrador), con el plan de entrega del
+  2026-12-13 en la mano.
+- **Decisión: MongoDB troceado (sharding).** El índice del Diseño B se reparte por término entre
+  varios trozos (shards), cada uno con sus copias, y la búsqueda consulta a través del enrutador
+  `mongos`, que reparte cada consulta entre los trozos que tienen sus términos. La arquitectura
+  concreta (cuántos trozos, en qué máquinas, la clave de reparto, la readiness) se decide al empezar
+  la Fase 3.
+- **Por qué:**
+  - el formato del índice ya es una ficha por par término-libro (H6 y H7, concretadas el
+    2026-11-14), que se puede repartir por término, y la búsqueda del Stage 2 ya lee de MongoDB.
+    El trabajo es sobre todo de despliegue: servidores de configuración, trozos y `mongos`. Unas
+    12–16 horas;
+  - Hazelcast sí tiene cliente oficial en Go, pero exige un clúster Java nuevo (imagen, cómo se
+    encuentran sus miembros entre máquinas Windows y Linux), un modelo de datos nuevo y adaptadores
+    nuevos para indexar y buscar. Unas 30 horas, que no caben antes de la entrega;
+  - es una arquitectura distinta de verdad a la del Diseño A: allí cada instancia tiene una copia
+    entera en memoria, aquí el índice está partido y cada consulta se reparte. El enunciado dice
+    que ningún producto puntúa por sí mismo, y el riesgo de que parezca "solo una base de datos"
+    se cubre explicando y midiendo el reparto.
+- **Opciones que había:**
   1. **MongoDB replica set + sharding.** Reutiliza casi todo `internal/mongodb` del Stage 2;
      menor riesgo de ingeniería con el tiempo disponible. Obliga a cambiar antes el formato del
      índice (ver herencia H6 y H7 abajo).
@@ -1374,6 +1391,14 @@ descarga solo las de su tipo.)*
     clave. Se estima en unos 5 minutos más, y se ensaya en el portátil con varios contenedores.
   - Si el Diseño B acaba siendo MongoDB troceado (#3), sus trozos se suman a esta colocación y
     pesan más en 5 máquinas: hay que tenerlo en cuenta al decidir #3.
+- **Recorte (2026-12-02): Garage no se replica.** Decidido por Javier al planificar la entrega del
+  2026-12-13. Garage se queda con un solo nodo en `pc-1427`, como dependencia declarada fuera del
+  límite de fallos, junto a la pasarela y el servidor Consul.
+  - El límite declarado no cambia: `pc-1427` ya estaba fuera por la pasarela.
+  - Se ahorran unas 6 horas y el riesgo de montar tres nodos de Garage y dos pasarelas en cada
+    sesión.
+  - Replicar Garage queda como trabajo futuro en el informe, como Consul y la pasarela. El replica
+    set de MongoDB sí se hace, porque protege la lista de tareas y el datamart.
 
 ---
 
