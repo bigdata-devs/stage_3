@@ -1303,6 +1303,22 @@ descarga solo las de su tipo.)*
   coste del Diseño A en la comparación de frescura (§4.2). Se revisa solo si la Fase 4 pide un
   corpus mucho mayor: la exportación crece con los postings (6,1 millones aquí), y MongoDB guarda
   una lectura `snapshot` 5 minutos por defecto (#26).
+- **Implementación, paso 5 (2026-12-02): el despliegue propio del Diseño A.** Lo hizo Claude con el
+  visto bueno de Javier al plan del día.
+  1. **Cómo se elige el diseño.** Una línea `DESIGN=a` en el fichero de máquinas. `node.sh` carga
+     entonces `deploy/design-a/design.env` (`PUBLISH_QUIET=10s`, `PUBLISH_MAX_WAIT=2m`,
+     `SEARCH_INDEX=snapshots`) para cada clave que el fichero de máquinas no fije él mismo. También
+     añade los `deploy/design-a/compose.<tipo>.yml` que existan: el Diseño A no necesita ninguno,
+     y el B los usará para lo suyo. Así cada diseño tiene su configuración de despliegue separada
+     (§6.2) sin copiar los compose comunes, y añadir el B no toca nada del A.
+  2. **Documentación** en inglés (`docs/design_a.md`): topología, dónde viven los documentos y el
+     índice y cuántas copias tienen, cómo se publica, cuándo se ve una actualización (con las
+     medidas del laboratorio), la readiness, las dependencias y el límite de fallos (§2.3).
+  3. **Matriz nodo×tarea** (`scripts/node_task_matrix.sh`): sale de los logs que trae
+     `collect.sh`. Cuenta, por trabajadora, las tareas de ingesta, indexación y publicación
+     terminadas y las búsquedas servidas, con un ID de ejemplo de cada. Comprueba también que cada
+     libro se ingirió e indexó una sola vez, y cuenta los indexados en otra máquina. Con
+     `results/lab-2026-12-02-base/` da lo mismo que la tabla hecha a mano de su `README.md`.
 
 ## #26 — Los libros y la lista de tareas se replican en varias máquinas
 
