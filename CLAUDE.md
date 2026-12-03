@@ -141,11 +141,14 @@ each session, since the machines are shared.
     `/search/filters` from memory;
   - readiness tolerates a bounded lag, and every response names its index version.
 - **Design B — a partitioned/shared distributed index:** the index is split (and backed up) across
-  cluster members instead of copied whole. The exact backing technology (MongoDB replica set +
-  sharding, which reuses most of Stage 2's `internal/mongodb` code, vs. Hazelcast, the example
-  named in the assignment but which introduces a JVM dependency into an all-Go stack) is an open
-  decision — see `PLAN.md` Phase 0 and `DECISIONS.md`. Do not implement Design B's backend before
-  that decision is recorded.
+  cluster members instead of copied whole. Decided in `DECISIONS.md` #3 (MongoDB sharding, chosen
+  over Hazelcast on 2026-12-02; architecture on 2026-12-03):
+  - two shards, each a 3-member replica set: `rs0` is the replica set of #26, `rs1` runs on
+    `pc-1415`, `pc-1416` and `pc-1427`;
+  - each `postings_v<n>` is sharded on `{term: 1}` by range, split at one fixed term, with the
+    balancer off;
+  - a separate config server replica set, and one `mongos` on every machine;
+  - search reads through `mongos` and is ready only while both shards can be read.
 
 ---
 
@@ -343,7 +346,7 @@ would change the decision**.
 
 This tree is a **starting proposal, not a contract**. It will change as the work advances: package
 names, the split between `cmd/` binaries, and the per-design adapters depend on decisions still
-open in `PLAN.md` (for instance the Design B technology). Rules for changing it:
+open in `PLAN.md` (for instance where Design B's sharding code lives). Rules for changing it:
 - A structural change that departs from this tree (new top-level folder, a package renamed or
   merged, a design-specific folder reorganised) is recorded as a one-line entry in `DECISIONS.md`
   and this tree is updated **in the same commit**, so the next account never works from a stale map.
