@@ -260,6 +260,11 @@ Then edit `deploy/cluster/single-host.hosts` to put your LAN IP on every line, a
 file, `scripts/node.sh data` on `infra`, `w1` and `w2`, `init infra`, and `up` on `infra`, `w1`, `w2`
 and `w3`. Stop the local `docker compose` stack first: it uses the same host ports.
 
+Design B has its own file, `deploy/cluster/single-host-b.example.hosts` (copied to the ignored
+`single-host-b.hosts`): the lab layout of its two shards and config servers on one computer, with
+machines named `b-infra`, `b-w1`…`b-w4` so that they never reuse the volumes of the Design A
+rehearsal. Its header has the commands ([deploy/design-b](deploy/design-b/README.md)).
+
 ## The lab bundle
 
 Built on the load-generator laptop from one git ref. In the lab that ref is the session's

@@ -35,9 +35,13 @@ ports_of() {
   fi
   for option in "$@"; do
     [[ "$option" == data ]] && echo "mongo:$(option_of mongo 27017 "$@")"
+    [[ "$option" == data && "$design" == b ]] && echo "mongo-config:$(option_of config 27019 "$@")"
+    [[ "$option" == rs1 ]] && echo "mongo-rs1:$(option_of mongo1 27018 "$@")"
   done
   return 0
 }
+
+design="$(sed -n 's/^DESIGN=\([a-z]*\).*/\1/p' "$file" | tail -1)"
 
 probe() {
   local ip="$1" port="$2"
@@ -50,13 +54,13 @@ probe() {
 }
 
 failures=0
-printf '%-12s %-16s %-15s %s\n' MACHINE IP PORT RESULT
+printf '%-12s %-16s %-19s %s\n' MACHINE IP PORT RESULT
 while read -r name ip kind roles extra || [[ -n "${name:-}" ]]; do
   [[ -z "${name:-}" || "$name" == \#* || "$name" == *=* ]] && continue
   for entry in $(ports_of "$kind" ${extra:-}); do
     result="$(probe "$ip" "${entry#*:}")"
     [[ "$result" == timeout ]] && failures=$((failures + 1))
-    printf '%-12s %-16s %-15s %s\n' "$name" "$ip" "$entry" "$result"
+    printf '%-12s %-16s %-19s %s\n' "$name" "$ip" "$entry" "$result"
   done
 done < "$file"
 

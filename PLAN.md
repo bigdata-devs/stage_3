@@ -61,9 +61,10 @@ y Laboratorio, en paralelo.
      Las ejecuciones de la S1 son `lab-2026-12-07-design-a`, `-discovery-a` y `-fault-a`
      (`RUNBOOK.md`, "Third lab session").
 2. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás. Su
-   arquitectura está decidida (2026-12-03, #3 "Arquitectura"). Lo siguiente es el paso 1 de la Fase
-   3: el despliegue del clúster troceado, ensayado en el portátil. Se intenta dejar hecho el máximo
-   durante el fin de semana.
+   arquitectura está decidida (2026-12-03, #3 "Arquitectura"), y el paso 1, el despliegue del
+   clúster troceado, está hecho y ensayado en el portátil (2026-12-03). Lo siguiente es el paso 2:
+   trocear cada `postings_v<n>` al crearla y la readiness con los dos trozos, proponiéndolo antes
+   de escribir código. Se intenta dejar hecho el máximo durante el fin de semana.
 3. **Domingo 6: lista para Javier.** Con lo que esté hecho del B, Tomás le pasa a Javier lo que
    tiene que preparar para la S1 del lunes. Lo mínimo es construir el paquete desde la etiqueta y
    seguir `RUNBOOK.md`. Si el B ya está ensayado en el portátil, se decide entonces si se añade un
@@ -74,7 +75,7 @@ y Laboratorio, en paralelo.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-03.
-**Último commit (asunto):** `docs: describe the decided design b in claude.md`
+**Último commit (asunto):** `feat: deploy design b as a sharded mongodb cluster`
 
 ---
 
@@ -317,10 +318,16 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
       - servidores de configuración en las tres máquinas de datos y un `mongos` en cada máquina;
       - readiness que toca los dos trozos;
       - límite de hasta 2 máquinas (en el A, 3).
-- [ ] Paso 1, despliegue: `deploy/design-b/` y `DESIGN=b` en el fichero de máquinas, con los
-      servidores de configuración, `rs1`, un `mongos` por máquina, el tope de caché de cada `mongod`
-      y las órdenes de montaje de `node.sh`. Ensayado en el portátil, comprobando también de dónde
-      sale `$$NOW` a través de `mongos` (#3, "Por comprobar").
+- [x] Paso 1, despliegue (2026-12-03, #3 "Implementación, paso 1"):
+      - `deploy/design-b/` y `DESIGN=b`, con la marca `rs1`, los servidores de configuración, un
+        `mongos` por máquina y el tope de caché de cada `mongod`;
+      - `node.sh data`, `init` y `status` para el clúster troceado, y `net_check.sh` con los puertos
+        nuevos. El Diseño A no cambia.
+
+      Ensayado en el portátil: el clúster arranca, el montón humo da 29 de 29 por `mongos`, y aguanta
+      la caída del primario de cada trozo. Falta comprobar, en la S2, de qué reloj sale `$$NOW` a
+      través de `mongos` (la documentación no lo dice): comparar la hora de las cinco máquinas antes
+      de medir.
 - [ ] Paso 2, código: trocear cada `postings_v<n>` al crearla (término de corte calculado desde el
       espejo), la readiness de la búsqueda con los dos trozos y las lecturas `majority` y
       `primaryPreferred`, sin tocar el código del Diseño A (`CLAUDE.md` §2.4). Si hace falta un

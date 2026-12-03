@@ -1,0 +1,16 @@
+# Design B on the infrastructure machine (DECISIONS.md #3): its own mongos, used by `node.sh init`
+# to add the shards and by the control (MONGO_URI=mongodb://mongos:27017/, set by scripts/node.sh).
+# It is not published. CONFIG_DB lists the config servers.
+
+services:
+  mongos:
+    image: mongo:7
+    restart: unless-stopped
+    entrypoint: ["mongos"]
+    command: ["--configdb", "${CONFIG_DB:?}", "--port", "27017", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s

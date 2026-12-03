@@ -144,6 +144,61 @@ que una entrada nueva de este fichero diga lo contrario.
   del reloj de la máquina de cada `mongos`, no del primario. Los leases (#16) dependen de esa hora.
   Se comprueba en el ensayo; si es así, se mira en el laboratorio que las cinco máquinas estén
   sincronizadas (NTP) y se declara.
+- **Implementación, paso 1 (2026-12-03): el despliegue del clúster troceado.** Tomás aprobó en el
+  chat la propuesta.
+  1. **Cómo se elige.** `DESIGN=b` carga `deploy/design-b/design.env`, con `MONGO_SHARDED=yes`,
+     `SEARCH_INDEX=datamart`, `PUBLISH_QUIET=0s` y los topes de caché (2 GB por trozo y 0,5 GB por
+     servidor de configuración). Todo lo del B vive en `deploy/design-b/` y en ramas de `node.sh`
+     que solo se activan con `MONGO_SHARDED=yes`.
+  2. **Fichero de máquinas.**
+     - `data` sigue marcando los miembros de `boogle`; en el B, esas máquinas llevan además su
+       servidor de configuración (`config=`, 27019 por defecto).
+     - Marca nueva `rs1` para los miembros de `boogle-rs1` (`mongo1=`, 27018 por defecto). Su
+       primera línea de trabajadora es el primario preferente.
+     - `rs1` sin el Diseño B, o el Diseño B sin máquinas `rs1`, es un error al arrancar.
+  3. **Compose.** Cada `mongod` escucha en 27017 dentro de su contenedor (`--port 27017`, porque
+     `--shardsvr` y `--configsvr` cambian el puerto por defecto), y el fichero de máquinas fija el
+     publicado. Cada máquina lleva su `mongos` sin publicar, y su trabajador espera a que esté sano.
+     `MONGO_URI` pasa a ser `mongodb://mongos:27017/`.
+  4. **Montaje.** El orden de siempre:
+     - `data` en cada máquina con miembros;
+     - `init` una vez en la infra: inicia los tres replica sets y espera a cada primario, arranca su
+       `mongos`, añade los dos trozos, deja `boogle` como trozo primario de la base y apaga el
+       balanceador. Repetido, no cambia nada;
+     - `up` en todas.
+
+     `status` en la infra enseña los tres replica sets, los trozos y el balanceador.
+  5. **Paquete y red.** Las máquinas `rs1` sin `data` descargan el paquete con `worker,data`, por la
+     imagen de MongoDB. `net_check.sh` comprueba también los puertos de `boogle-rs1` y, con
+     `DESIGN=b`, los de los servidores de configuración.
+  6. **El Diseño A no cambia.** `node.sh env` da exactamente la misma salida que antes con
+     `lab.hosts` y con `single-host.example.hosts`, y `net_check.sh` solo comprueba en él los puertos
+     de siempre.
+- **Comprobado (paso 1), en el portátil de Tomás (2026-12-03).** Docker Desktop, con
+  `deploy/cluster/single-host-b.hosts`: la misma colocación que el laboratorio en un solo ordenador
+  (`b-infra`, `b-w1`…`b-w4`), con nueve `mongod`, cinco `mongos` y la caché al mínimo. Las imágenes
+  se reconstruyeron desde `main` antes del ensayo.
+  - `data`, `init` (45 s) y `up` dejan los tres replica sets con su primario, los dos trozos, el
+    balanceador apagado, cinco agentes `alive` y cuatro búsquedas en la pasarela. `boogle-rs1`
+    empieza con primario en la infra y pasa solo a `b-w3`, su preferente.
+  - **Montón humo por `mongos`:** 20 libros en 5 s, sin fallos, y `-check-queries` da 29 de 29,
+    repartidas entre las cuatro búsquedas (8, 7, 7 y 7). Todo queda sin trocear en `boogle` (133.200
+    fichas en `postings_v1`), como corresponde a este paso.
+  - **Primario de `boogle` parado** (`docker stop`) y 10 libros de la base cargados a la vez: 10
+    indexados, ninguno fallido. La búsqueda sigue respondiendo `200`, el catálogo tiene 30 libros
+    publicados, y al volver con `node.sh up` el miembro de la infra recupera el primario.
+  - **Primario de `boogle-rs1` parado:** otro primario en ~1 s y la búsqueda sigue respondiendo; al
+    volver, `b-w3` recupera el primario.
+  - **Volúmenes viejos.** El primer intento con los nombres `infra`, `w1`… chocó con volúmenes de
+    un ensayo del 2026-11-16 que seguían en el portátil: Consul se negó a arrancar ("server has been
+    offline for more than … 168h"), y el `mongod` de la infra traía una base `boogle` antigua, que
+    pasó a la lista de bases del clúster. Por eso el ensayo del B usa nombres propios. En el
+    laboratorio no pasa: cada sesión empieza borrando los volúmenes (`RUNBOOK.md`).
+  - **`$$NOW` a través de `mongos`: sin resolver.** En el portátil no se puede comprobar, porque
+    todos los contenedores comparten reloj. La documentación de MongoDB 7.0 dice que `$$NOW` vale lo
+    mismo en todo el despliegue, pero no qué reloj se lee; tampoco aclara si el `localTime` de
+    `hello` es el de `mongos`. Queda para la S2: comparar la hora de las cinco máquinas (`chronyc
+    tracking` o `date` a la vez) antes de medir, y declararlo.
 
 ## #4 — Cómo se trae el código del Stage 2
 

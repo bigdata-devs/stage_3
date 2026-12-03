@@ -1,0 +1,29 @@
+# Design B on a machine marked `data` (DECISIONS.md #3): its member of the replica set `boogle` runs
+# as a shard (the first one, which also keeps the unsharded collections), and the machine adds its
+# member of the config server replica set `boogle-config`. Both listen on 27017 inside their
+# container; the cluster file sets the published ports (mongo=, config=). Added by scripts/node.sh
+# on top of deploy/compose.data.yml when DESIGN=b.
+
+services:
+  mongo:
+    command: ["--shardsvr", "--replSet", "${MONGO_REPLICA_SET:-boogle}", "--port", "27017",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB:-2}"]
+
+  mongo-config:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--configsvr", "--replSet", "${MONGO_CONFIG_REPLICA_SET:-boogle-config}", "--port", "27017",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CONFIG_CACHE_GB:-0.5}"]
+    ports:
+      - "${CONFIG_PORT:-27019}:27017"
+    volumes:
+      - mongo-config-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  mongo-config-data:
