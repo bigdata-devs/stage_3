@@ -74,7 +74,7 @@ y Laboratorio, en paralelo.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-03.
-**Último commit (asunto):** `docs: decide the design b architecture`
+**Último commit (asunto):** `docs: describe the decided design b in claude.md`
 
 ---
 
