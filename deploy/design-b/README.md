@@ -22,7 +22,8 @@ on top of the common base:
 
 | Setting | Value | What it does |
 |---|---|---|
-| `MONGO_SHARDED` | `yes` | `node.sh` runs MongoDB sharded and sets `MONGO_URI=mongodb://mongos:27017/` |
+| `MONGO_SHARDED` | `yes` | `node.sh` runs MongoDB sharded and sets `MONGO_URI=mongodb://mongos:27017/?readPreference=primaryPreferred` |
+| `MONGO_POSTINGS_SPLIT_TERM` | `lentement` | the term every `postings_v<n>` is split at (see below) |
 | `SEARCH_INDEX` | `datamart` | search reads the index from MongoDB (`-search-index`) |
 | `PUBLISH_QUIET` | `0s` | the Design A snapshot publication stays off (`-publish-quiet`) |
 | `MONGO_CACHE_GB` | `2` | WiredTiger cache of each shard member (`--wiredTigerCacheSizeGB`) |
@@ -57,8 +58,29 @@ infra machine's `mongos`, adds the two shards, makes `boogle` the primary shard 
 turns the balancer off. Run again, it changes nothing. `node.sh status` on the infra machine lists
 the three replica sets, the shards and the balancer state.
 
-Sharding each `postings_v<n>` at a fixed term is step 2 (`DECISIONS.md` #3). Until then every
-collection stays unsharded on `boogle`.
+`init` also puts `boogle` in the zone `postings-lower` and `boogle-rs1` in `postings-upper`.
+
+## How the index is split
+
+Every `postings_v<n>` is sharded on `{term: 1}` when it is created, before it holds any posting:
+the worker that creates it assigns the term range `MinKey`→`lentement` to `postings-lower` and
+`lentement`→`MaxKey` to `postings-upper`, then shards the empty collection, so each initial chunk
+is created on its shard and nothing ever moves (the balancer is off). The three commands are
+idempotent, so every worker may run them. Everything else (`books_v<n>`, the version pointer, the
+task list, the datamart) stays unsharded on `boogle`.
+
+`lentement` is the term that splits the postings of the base set in two halves (3,003,880 and
+3,003,907). It is computed from the mirror, not from the cluster:
+
+```bash
+go run ./cmd/corpus split-term -set base
+```
+
+A search query goes only to the shards that hold its terms. Search readiness reads one posting of
+the published version without a filter, which `mongos` sends to both shards, so an instance is
+ready only while both halves of the index can be read. Reads use `primaryPreferred`: a shard that
+lost its majority can still be read from a secondary, but its half of the index cannot be written
+until the majority comes back.
 
 To rehearse it on one computer, see
 [`deploy/cluster/single-host-b.example.hosts`](../cluster/single-host-b.example.hosts).

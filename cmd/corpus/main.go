@@ -19,6 +19,7 @@ commands:
   verify   check the mirror against the manifest without downloading anything
   serve    serve the mirror over HTTP with the Gutenberg cache URL layout
   expect   compute the expected search results of corpus/queries.txt for some corpus sets
+  split-term  print the term that splits the index of some corpus sets in two halves of postings
 
 run "corpus <command> -h" for the flags of a command`
 
@@ -47,11 +48,12 @@ func run(ctx context.Context, arguments []string) error {
 		return errUsage
 	}
 	commands := map[string]func(context.Context, []string) error{
-		"select": runSelect,
-		"fetch":  runFetch,
-		"verify": runVerify,
-		"serve":  runServe,
-		"expect": runExpect,
+		"select":     runSelect,
+		"fetch":      runFetch,
+		"verify":     runVerify,
+		"serve":      runServe,
+		"expect":     runExpect,
+		"split-term": runSplitTerm,
 	}
 	command, found := commands[arguments[0]]
 	if !found {

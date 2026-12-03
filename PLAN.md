@@ -61,10 +61,11 @@ y Laboratorio, en paralelo.
      Las ejecuciones de la S1 son `lab-2026-12-07-design-a`, `-discovery-a` y `-fault-a`
      (`RUNBOOK.md`, "Third lab session").
 2. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás. Su
-   arquitectura está decidida (2026-12-03, #3 "Arquitectura"), y el paso 1, el despliegue del
-   clúster troceado, está hecho y ensayado en el portátil (2026-12-03). Lo siguiente es el paso 2:
-   trocear cada `postings_v<n>` al crearla y la readiness con los dos trozos, proponiéndolo antes
-   de escribir código. Se intenta dejar hecho el máximo durante el fin de semana.
+   arquitectura está decidida (2026-12-03, #3 "Arquitectura"). Los pasos 1 (el despliegue del
+   clúster troceado) y 2 (cada `postings_v<n>` troceada en `lentement`) están hechos y ensayados en
+   el portátil (2026-12-03). Lo siguiente es el paso 3: `docs/design_b.md`, la sección de la S2 en
+   `RUNBOOK.md` con su fichero de máquinas y el ensayo completo, proponiéndolo antes de escribirlo.
+   Se intenta dejar hecho el máximo durante el fin de semana.
 3. **Domingo 6: lista para Javier.** Con lo que esté hecho del B, Tomás le pasa a Javier lo que
    tiene que preparar para la S1 del lunes. Lo mínimo es construir el paquete desde la etiqueta y
    seguir `RUNBOOK.md`. Si el B ya está ensayado en el portátil, se decide entonces si se añade un
@@ -75,7 +76,7 @@ y Laboratorio, en paralelo.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-03.
-**Último commit (asunto):** `feat: deploy design b as a sharded mongodb cluster`
+**Último commit (asunto):** `feat: shard each postings version by term in design b`
 
 ---
 
@@ -87,7 +88,8 @@ común funciona en 5 ordenadores del laboratorio (1 infra y 4 trabajadores), con
 de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fase 2
 (Diseño A) en curso:** hecho y ensayado en el portátil, con el replica set de MongoDB (#25, #26);
 falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** arquitectura decidida
-(#3), falta construirlo.
+(#3); clúster troceado y reparto del índice hechos y ensayados en el portátil, faltan su
+documentación, la sección de la S2 y el laboratorio.
 
 ---
 
@@ -328,10 +330,17 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
       la caída del primario de cada trozo. Falta comprobar, en la S2, de qué reloj sale `$$NOW` a
       través de `mongos` (la documentación no lo dice): comparar la hora de las cinco máquinas antes
       de medir.
-- [ ] Paso 2, código: trocear cada `postings_v<n>` al crearla (término de corte calculado desde el
-      espejo), la readiness de la búsqueda con los dos trozos y las lecturas `majority` y
-      `primaryPreferred`, sin tocar el código del Diseño A (`CLAUDE.md` §2.4). Si hace falta un
-      paquete nuevo, se anota en `DECISIONS.md` y en el árbol de `CLAUDE.md` §4.
+- [x] Paso 2, reparto del índice (2026-12-03, #3 "Implementación, paso 2"):
+      - `corpus split-term` calcula el término de corte desde el espejo: `lentement`, fijado en
+        `deploy/design-b/design.env`;
+      - zonas `postings-lower` (`boogle`) y `postings-upper` (`boogle-rs1`) en `init`, y cada
+        `postings_v<n>` troceada al crearla;
+      - lecturas `primaryPreferred` en el B. La readiness ya tocaba los dos trozos. Sin paquete
+        nuevo ni cambios en el Diseño A.
+
+      Ensayado en el portátil: 29 de 29 con el índice partido; sin mayoría en `boogle-rs1` la
+      búsqueda sigue y la indexación de esa mitad espera; con `boogle-rs1` entero parado, la
+      pasarela responde 503 y todo vuelve a estar listo 14 s después de arrancarlo.
 - [ ] Paso 3: `docs/design_b.md` (qué miembro guarda cada parte del índice, cómo llega una consulta
       a sus datos, durabilidad, visibilidad, dependencias y límite), la sección de la S2 en
       `RUNBOOK.md` con su fichero de máquinas, y el ensayo completo en el portátil.

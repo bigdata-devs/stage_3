@@ -29,7 +29,9 @@
 # machines' replica set is the first shard and each data machine adds a config server (config=,
 # default 27019); rs1 marks the members of the second shard, boogle-rs1 (mongo1=, default 27018),
 # whose first worker line is its preferred primary; and every machine runs a mongos that its
-# processes use (MONGO_URI=mongodb://mongos:27017/).
+# processes use (MONGO_URI=mongodb://mongos:27017/?readPreference=primaryPreferred).
+# init also puts the shard boogle in the zone postings-lower and boogle-rs1 in postings-upper, which
+# every new postings collection uses (MONGO_POSTINGS_SPLIT_TERM, DECISIONS.md #3).
 # Works unchanged in Git Bash on Windows and in bash on Linux.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -39,7 +41,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "node.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^# Works unchanged/p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -193,7 +195,7 @@ resolve_machine() {
   if has_flag data $extra; then IS_DATA=yes; fi
   if has_flag rs1 $extra; then IS_RS1=yes; fi
   if is_sharded; then
-    export MONGO_URI="mongodb://mongos:27017/" CONFIG_DB="$(config_db)"
+    export MONGO_URI="mongodb://mongos:27017/?readPreference=primaryPreferred" CONFIG_DB="$(config_db)"
     export CONFIG_PORT="$(option_of config 27019 $extra)" MONGO1_PORT="$(option_of mongo1 27018 $extra)"
     export MONGO_RS1_REPLICA_SET="$rs1_replica_set" MONGO_CONFIG_REPLICA_SET="$config_replica_set"
   fi
@@ -293,6 +295,9 @@ for (const shard of shards) {
   if (known.includes(name)) { print(name + ': shard already added'); continue }
   run({addShard: shard, name: name}); print(name + ': shard added: ' + shard);
 }
+run({addShardToZone: '$replica_set', zone: 'postings-lower'});
+run({addShardToZone: '$rs1_replica_set', zone: 'postings-upper'});
+print('zones: $replica_set postings-lower, $rs1_replica_set postings-upper');
 const database = '${MONGO_DATABASE:-boogle}';
 const entry = db.getSiblingDB('config').databases.findOne({_id: database});
 if (entry) { print(database + ': primary shard ' + entry.primary) }
@@ -336,7 +341,8 @@ show_shards() {
   echo
   echo "MongoDB shards (mongos):"
   compose exec -T mongos mongosh --quiet --eval \
-    "db.adminCommand({listShards: 1}).shards.forEach(shard => print(shard._id + ' ' + shard.host)); print('balancer: ' + sh.getBalancerState())" || true
+    "db.adminCommand({listShards: 1}).shards.forEach(shard => print(shard._id + ' ' + shard.host + ' zones=' + (shard.tags || []).join(',')));
+print('balancer: ' + sh.getBalancerState())" || true
 }
 
 show_env() {
@@ -346,6 +352,7 @@ show_env() {
   echo "design=${DESIGN:-<none>} publish_quiet=${PUBLISH_QUIET:-0s (automatic publication off)} publish_max_wait=${PUBLISH_MAX_WAIT:-2m} search_index=${SEARCH_INDEX:-datamart}"
   is_sharded || return 0
   echo "sharded=yes rs1=$IS_RS1 mongo1_port=$MONGO1_PORT config_port=$CONFIG_PORT config_db=$CONFIG_DB"
+  echo "postings_split_term=${MONGO_POSTINGS_SPLIT_TERM:-<none>}"
 }
 
 show_status() {
