@@ -25,4 +25,4 @@ wins over `design.env`.
 | `SEARCH_INDEX` | `snapshots` | search answers from the latest published snapshot held in memory (`-search-index`) |
 
 To deploy it on the lab machines, follow `RUNBOOK.md` with a cluster file that has `DESIGN=a`, as
-`deploy/cluster/lab.hosts` of the session of 2026-12-03.
+`deploy/cluster/lab.hosts` of the session of 2026-12-07.

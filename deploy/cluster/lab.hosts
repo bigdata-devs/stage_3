@@ -1,4 +1,4 @@
-# Cluster file of the lab session of 2026-12-03 (tag lab-2026-12-03; DECISIONS.md #20), written
+# Cluster file of the lab session of 2026-12-07 (tag lab-2026-12-07; DECISIONS.md #20), written
 # before the session: Design A complete (DECISIONS.md #25) with the MongoDB replica set
 # (DECISIONS.md #26). In the lab, check every IP against scripts/lab_inventory.sh and the laptop's
 # ipconfig, fix them here and publish the file with scripts/bundle.sh hosts. The file committed

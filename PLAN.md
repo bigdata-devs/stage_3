@@ -17,17 +17,19 @@ del 2026-12-02 (`results/lab-2026-12-02-smoke/` y `-base/`) cerró sus últimos 
 laboratorio. Midió la carga de la base (37,9 s) y la exportación del Diseño A en ese hardware
 (21,4 s; no se acelera, `DECISIONS.md` #25), y comprobó que los discos se conservan entre sesiones
 (#9). El Diseño A funciona entero en el portátil (#25). La replicación de libros y lista de tareas
-está decidida (#26). Lo siguiente, en este orden:
+está decidida (#26). La S1 del jueves 2026-12-03 no se hizo y pasa al lunes 2026-12-07. Lo
+siguiente, en este orden:
 
 **Entrega: domingo 2026-12-13.** El laboratorio se puede usar fuera de la sesión de los miércoles
-(2 h). Plan acordado el 2026-12-02:
+(2 h). Plan acordado el 2026-12-02 y cambiado el 2026-12-03 (S1 al lunes 7, decidido por Tomás):
 
 | Día | Trabajo |
 |---|---|
 | Mié 2 | Resultados del laboratorio (hecho); Diseño B con MongoDB troceado (#3) y Garage sin replicar (#26) |
-| **Jue 3** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH (Javier, como Laboratorio) |
+| Jue 3 | S1 prevista, **no se hizo**; relevo a Tomás y nuevo calendario |
 | Jue 3 – Dom 6 | Diseño B y su ensayo en el portátil (Tomás, Integrador) |
-| Lun 7 – Mar 8 | Herramientas de experimentos, caídas e integridad; ensayo completo; paquete |
+| **Lun 7** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH (Javier, como Laboratorio, con su portátil) |
+| Lun 7 – Mar 8 | Arreglos de lo que salga en la S1; herramientas de experimentos, caídas e integridad; ensayo completo del B; paquete |
 | **Mié 9** | **S2 (2–3 h): Diseño B:** despliegue, matriz, trazas, caídas |
 | **Jue 10** | **S3 (3–4 h): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** |
 | Vie 11 | Reserva de laboratorio; análisis y gráficas |
@@ -37,7 +39,7 @@ está decidida (#26). Lo siguiente, en este orden:
 El informe (objetivos, cambios desde el Stage 2, diagramas, método) lo pueden empezar ya Auditoría
 y Laboratorio, en paralelo.
 
-1. **Cerrar el Diseño A** (antes de la S1 del jueves 3; se adelantó del viernes 4 el 2026-12-02):
+1. **Cerrar el Diseño A** (antes de la S1, ahora el lunes 7):
    - PR (d), replica set de MongoDB (#26, "Implementación, paso 1"): comprobado en el portátil el
      2026-12-02, también parando el primario a mitad de una carga, y fusionado;
    - PR (f), escrito (#25, "Implementación, paso 5"):
@@ -50,27 +52,36 @@ y Laboratorio, en paralelo.
      matriz, traza de descubrimiento y caída de una trabajadora con datos, todo bien. Corrige dos
      fallos de la traza y la clave SSH de la S1 se copia a mano (`entrar` no tiene contraseña).
 
-     Falta, antes de salir de casa el jueves: la etiqueta `lab-2026-12-03` y el paquete (los hace
-     Javier al fusionar este PR, antes del relevo).
-2. **Contarle a Tomás** las decisiones #3, #25 y #26 (incluida la readiness con Garage caído y el
-   recorte de Garage) y el calendario.
-3. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás.
+     La etiqueta `lab-2026-12-03` (`93f3915`) se creó para la S1 del jueves, pero no se desplegó:
+     ninguna ejecución la usa y no se mueve. Falta, antes del lunes:
+     - la etiqueta `lab-2026-12-07` sobre el commit de `main` que deja este cambio de calendario,
+       el Diseño A tal como se ensayó y sin nada del B (la pone Tomás al fusionar este PR);
+     - el paquete `dist/lab-2026-12-07/`, que construye Javier en su portátil desde esa etiqueta.
+
+     Las ejecuciones de la S1 son `lab-2026-12-07-design-a`, `-discovery-a` y `-fault-a`
+     (`RUNBOOK.md`, "Third lab session").
+2. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás. Lo
+   primero: proponer su arquitectura (trozos y máquinas, clave de reparto, servidores de
+   configuración y `mongos`, readiness, visibilidad, límite de fallos) y registrarla en #3 antes de
+   escribir código (`CLAUDE.md` §5.2).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
-2026-12-02 para empezar el Diseño B). Javier hace la S1 del jueves como Laboratorio: sus
+2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
+contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-02.
-**Último commit (asunto):** `docs: move the design a lab session to 2026-12-03 and hand over to tomas`
+**Última actualización:** 2026-12-03.
+**Último commit (asunto):** `docs: move the design a lab session to 2026-12-07`
 
 ---
 
 ## Resumen de una línea
 
-Fase 0 (decidir y preparar) en curso: faltan la matriz de requisitos de Auditoría y la decisión
-del Diseño B. **Fase 1 cerrada el 2026-11-18:** la base común funciona en 5 ordenadores del
-laboratorio (1 infra y 4 trabajadores), con 32 libros que pasan de unas máquinas a otras y un
-trabajador que cambia de oficio solo con configuración. **Fase 2 (Diseño A) en curso:** su
-diseño está decidido (`DECISIONS.md` #25) y también replicar los libros y la lista de tareas (#26).
+Fase 0 (decidir y preparar) en curso: falta la matriz de requisitos de Auditoría (el Diseño B ya
+está decidido: MongoDB troceado, `DECISIONS.md` #3). **Fase 1 cerrada el 2026-11-18:** la base
+común funciona en 5 ordenadores del laboratorio (1 infra y 4 trabajadores), con 32 libros que pasan
+de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fase 2
+(Diseño A) en curso:** hecho y ensayado en el portátil, con el replica set de MongoDB (#25, #26);
+falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** falta su arquitectura.
 
 ---
 
@@ -277,11 +288,11 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
       worker. Con la base común ya está (`results/lab-2026-12-02-base/README.md`): las cuatro
       trabajadoras ingirieron, indexaron y respondieron búsquedas, y dos hicieron una publicación.
       El script `scripts/node_task_matrix.sh` ya la saca de los logs. Falta repetirla con el Diseño A
-      completo (S1, `lab-2026-12-03-design-a`) y con el B.
+      completo (S1, `lab-2026-12-07-design-a`) y con el B.
 - [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
       con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
       `scripts/trace_discovery.sh` ensayado con el Diseño A en el portátil (2026-12-02, dos fallos
-      corregidos, #25 "paso 5"). Falta en el laboratorio (S1, `lab-2026-12-03-discovery-a`).
+      corregidos, #25 "paso 5"). Falta en el laboratorio (S1, `lab-2026-12-07-discovery-a`).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
@@ -290,8 +301,13 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 guardada.
 
 ### Fase 3 — Diseño B: índice repartido
-Estado: 🔲 pendiente (bloqueada por Fase 1 y por la decisión `DECISIONS.md` #3).
+Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología decidida el
+2026-12-02, MongoDB troceado, `DECISIONS.md` #3).
 
+- [ ] Arquitectura del Diseño B, propuesta antes de escribir código (`CLAUDE.md` §5.2) y registrada
+      en `DECISIONS.md` #3: cuántos trozos y en qué máquinas (con el replica set de #26), clave de
+      reparto, dónde corren los servidores de configuración y `mongos`, readiness, regla de
+      visibilidad, límite de fallos y lo que queda en una sola máquina.
 - [ ] `internal/indexstore` con la tecnología decidida.
 - [ ] Particionado del índice entre nodos, con réplica de cada partición; documentar qué miembro
       guarda cada partición y cómo llega una consulta a los datos que necesita.
