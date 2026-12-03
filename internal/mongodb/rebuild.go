@@ -45,7 +45,7 @@ func (indexer BookIndexer) prepareVersion(ctx context.Context) (previous int, ta
 	if err := indexer.dropVersionsExcept(ctx, pointer.Current); err != nil {
 		return 0, 0, err
 	}
-	if err := ensureVersionIndexes(ctx, indexer.client.collectionsAt(target)); err != nil {
+	if err := indexer.client.prepareVersionCollections(ctx, target); err != nil {
 		return 0, 0, err
 	}
 	if err := indexer.client.startBuilding(ctx, target); err != nil {

@@ -199,6 +199,53 @@ que una entrada nueva de este fichero diga lo contrario.
     mismo en todo el despliegue, pero no qué reloj se lee; tampoco aclara si el `localTime` de
     `hello` es el de `mongos`. Queda para la S2: comparar la hora de las cinco máquinas (`chronyc
     tracking` o `date` a la vez) antes de medir, y declararlo.
+- **Implementación, paso 2 (2026-12-03): cada `postings_v<n>` troceada al crearla.** Tomás aprobó en
+  el chat la propuesta.
+  1. **Término de corte: `lentement`.** Lo calcula `go run ./cmd/corpus split-term -set base` desde
+     el espejo, con el mismo oráculo que los resultados esperados (#23). Recorre los términos en
+     orden y elige el corte que deja la diferencia mínima de fichas a cada lado: 3.003.880 por
+     debajo y 3.003.907 desde él. Cuenta fichas (pares palabra-libro), no apariciones, porque eso es
+     lo que se guarda. Va fijo en `deploy/design-b/design.env` (`MONGO_POSTINGS_SPLIT_TERM`), así
+     que la colocación es la misma en cada ejecución.
+  2. **Zonas.** `init` añade `boogle` a la zona `postings-lower` y `boogle-rs1` a `postings-upper`.
+     Al preparar una versión nueva (el esquema inicial y cada reconstrucción), el adaptador de
+     MongoDB fija los rangos `MinKey`→`lentement` (`postings-lower`) y `lentement`→`MaxKey`
+     (`postings-upper`) y luego trocea la colección vacía con `{term: 1}`. Con las zonas puestas
+     antes, `shardCollection` crea ya cada trozo inicial en su `rs`, sin mover nada y con el
+     balanceador apagado. Los tres comandos se pueden repetir sin efecto, así que las cuatro
+     trabajadoras pueden hacerlo a la vez.
+  3. **Sin código nuevo del Diseño A ni paquete nuevo.** Es un paso más de `internal/mongodb` al
+     crear las colecciones de una versión, y solo se hace si hay término de corte
+     (`MONGO_POSTINGS_SPLIT_TERM`, que el Diseño A no define). No hace falta `internal/indexstore`:
+     las búsquedas e indexaciones son las mismas consultas, y `mongos` las reparte.
+  4. **Lecturas.** `readConcern: majority` y `writeConcern: majority` ya venían de #26. En el B,
+     `MONGO_URI` añade `readPreference=primaryPreferred`, para todas las lecturas de la máquina
+     (también la lista de tareas, cuyas reclamaciones son escrituras y van siempre al primario).
+  5. **Readiness, sin cambios en el código.** La comprobación `published_index` ya lee una ficha de
+     `postings_v<n>` sin filtro. En una colección troceada, `mongos` manda esa lectura a los dos
+     trozos y falla si uno no responde (`allowPartialResults` apagado), así que la búsqueda solo
+     está lista mientras se pueden leer los dos.
+- **Comprobado (paso 2), en el portátil de Tomás (2026-12-03).** Volúmenes nuevos, imágenes
+  reconstruidas desde la rama y `single-host-b.hosts`. `gofmt`, `go vet` y `go test ./...` limpios
+  (los de MongoDB, contra un replica set de usar y tirar).
+  - `postings_v1` troceada desde el principio: `MinKey`→`lentement` en `boogle` y
+    `lentement`→`MaxKey` en `boogle-rs1`. Las cuatro trabajadoras lo hicieron a la vez sin error.
+  - **Montón humo:** 29 de 29. Fichas por trozo: 67.638 en `boogle` y 65.562 en `boogle-rs1`.
+    De las 29 consultas, 19 van a un solo trozo, 9 a los dos y 1 no tiene términos.
+  - **Limit test, `boogle-rs1` sin mayoría** (sus miembros de `b-w3` y `b-w4` parados a las
+    21:00:03 UTC, queda el secundario de la infra): búsqueda `200` y 29 de 29, leyendo del
+    secundario. Tres libros de la base cargados con `-wait-timeout 60s`: `pending=3` al acabar el
+    plazo, porque su mitad del índice no se puede escribir. Al volver los dos miembros (21:01:31),
+    los tres se publican en 13 s, sin fallos.
+  - **Todo `boogle-rs1` parado** (21:03:22): las cuatro búsquedas dejan de estar listas
+    (`published_index` falla por tiempo en `postings_v1`) y la pasarela responde `503`. Antes,
+    una petición que ya estaba en curso cuando cayó el trozo devolvió `500`: es el hueco entre la
+    caída y la salida de la pasarela, que se mide en la S2. Al volver (21:03:47), las cuatro
+    vuelven a estar listas a los 14 s. `-check-queries` da las 29 consultas con las respuestas
+    esperadas más los tres libros nuevos. Ninguna pierde nada: en "house", el libro 1080 queda
+    fuera de la página de 20 porque ahora hay 22.
+  - **El Diseño A no cambia:** `node.sh env` da la misma salida que en `main` con `lab.hosts` y
+    `single-host.example.hosts`.
 
 ## #4 — Cómo se trae el código del Stage 2
 

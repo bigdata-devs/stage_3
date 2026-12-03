@@ -36,7 +36,7 @@ func (client Client) EnsureIndexes(ctx context.Context) error {
 		return err
 	}
 	for _, version := range pointer.writableVersions() {
-		if err := ensureVersionIndexes(ctx, client.collectionsAt(version)); err != nil {
+		if err := client.prepareVersionCollections(ctx, version); err != nil {
 			return err
 		}
 	}

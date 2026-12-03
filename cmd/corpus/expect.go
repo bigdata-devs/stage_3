@@ -40,7 +40,7 @@ func runExpect(ctx context.Context, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	books, index, err := buildReferenceIndex(ctx, config)
+	books, index, err := buildReferenceIndex(ctx, config.store, config.sets)
 	if err != nil {
 		return err
 	}
@@ -97,15 +97,15 @@ func readQueryFile(path string) ([]string, error) {
 	return oracle.ReadQueries(file)
 }
 
-func buildReferenceIndex(ctx context.Context, config expectConfig) ([]models.BookID, *oracle.ReferenceIndex, error) {
-	manifest, mirror, err := openStore(config.store)
+func buildReferenceIndex(ctx context.Context, store storeConfig, sets []corpus.Set) ([]models.BookID, *oracle.ReferenceIndex, error) {
+	manifest, mirror, err := openStore(store)
 	if err != nil {
 		return nil, nil, err
 	}
 	index := oracle.NewReferenceIndex()
 	books := []models.BookID{}
 	wanted := map[corpus.Set]bool{}
-	for _, set := range config.sets {
+	for _, set := range sets {
 		wanted[set] = true
 	}
 	for _, entry := range manifest {
@@ -122,7 +122,7 @@ func buildReferenceIndex(ctx context.Context, config expectConfig) ([]models.Boo
 		index.Add(book)
 		books = append(books, entry.BookID)
 	}
-	slog.Info("[CORPUS] reference index built", "sets", config.sets, "books", index.Books())
+	slog.Info("[CORPUS] reference index built", "sets", sets, "books", index.Books())
 	return books, index, nil
 }
 

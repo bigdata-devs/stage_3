@@ -21,8 +21,9 @@ const DefaultConnectTimeout = 10 * time.Second
 const redactedText = "xxxxx"
 
 type Client struct {
-	connection *mongo.Client
-	database   *mongo.Database
+	connection        *mongo.Client
+	database          *mongo.Database
+	postingsSplitTerm string
 }
 
 func Connect(ctx context.Context, config Config, timeout time.Duration) (Client, error) {
@@ -34,7 +35,8 @@ func Connect(ctx context.Context, config Config, timeout time.Duration) (Client,
 		disconnectQuietly(connection)
 		return Client{}, connectionError("ping", config.URI, err)
 	}
-	return Client{connection: connection, database: connection.Database(config.Database)}, nil
+	database := connection.Database(config.Database)
+	return Client{connection: connection, database: database, postingsSplitTerm: config.PostingsSplitTerm}, nil
 }
 
 func clientOptions(uri string) *options.ClientOptions {

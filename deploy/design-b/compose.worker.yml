@@ -1,6 +1,7 @@
 # Design B on a worker machine (DECISIONS.md #3): the machine's own mongos, the router the worker
 # reaches MongoDB through (MONGO_URI=mongodb://mongos:27017/, set by scripts/node.sh). It is not
-# published: only the processes of this machine use it. CONFIG_DB lists the config servers.
+# published: only the processes of this machine use it. CONFIG_DB lists the config servers. The
+# worker shards every new postings collection at MONGO_POSTINGS_SPLIT_TERM (design.env).
 
 services:
   mongos:
@@ -16,6 +17,8 @@ services:
       start_period: 10s
 
   worker:
+    environment:
+      MONGO_POSTINGS_SPLIT_TERM: "${MONGO_POSTINGS_SPLIT_TERM:?}"
     depends_on:
       mongos:
         condition: service_healthy
