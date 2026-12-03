@@ -53,24 +53,28 @@ y Laboratorio, en paralelo.
      fallos de la traza y la clave SSH de la S1 se copia a mano (`entrar` no tiene contraseña).
 
      La etiqueta `lab-2026-12-03` (`93f3915`) se creó para la S1 del jueves, pero no se desplegó:
-     ninguna ejecución la usa y no se mueve. Falta, antes del lunes:
-     - la etiqueta `lab-2026-12-07` sobre el commit de `main` que deja este cambio de calendario,
-       el Diseño A tal como se ensayó y sin nada del B (la pone Tomás al fusionar este PR);
-     - el paquete `dist/lab-2026-12-07/`, que construye Javier en su portátil desde esa etiqueta.
+     ninguna ejecución la usa y no se mueve. La S1 despliega `lab-2026-12-07`, puesta el
+     2026-12-03 en `a94601c`: el Diseño A tal como se ensayó, sin nada del B. Falta, antes del
+     lunes, el paquete `dist/lab-2026-12-07/`, que construye Javier en su portátil desde esa
+     etiqueta (nunca desde `main`, que ya irá recibiendo el B).
 
      Las ejecuciones de la S1 son `lab-2026-12-07-design-a`, `-discovery-a` y `-fault-a`
      (`RUNBOOK.md`, "Third lab session").
-2. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás. Lo
-   primero: proponer su arquitectura (trozos y máquinas, clave de reparto, servidores de
-   configuración y `mongos`, readiness, visibilidad, límite de fallos) y registrarla en #3 antes de
-   escribir código (`CLAUDE.md` §5.2).
+2. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás. Su
+   arquitectura está decidida (2026-12-03, #3 "Arquitectura"). Lo siguiente es el paso 1 de la Fase
+   3: el despliegue del clúster troceado, ensayado en el portátil. Se intenta dejar hecho el máximo
+   durante el fin de semana.
+3. **Domingo 6: lista para Javier.** Con lo que esté hecho del B, Tomás le pasa a Javier lo que
+   tiene que preparar para la S1 del lunes. Lo mínimo es construir el paquete desde la etiqueta y
+   seguir `RUNBOOK.md`. Si el B ya está ensayado en el portátil, se decide entonces si se añade un
+   segundo despliegue el lunes con su propia etiqueta (`lab-2026-12-07-2`, #17).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-03.
-**Último commit (asunto):** `docs: move the design a lab session to 2026-12-07`
+**Último commit (asunto):** `docs: decide the design b architecture`
 
 ---
 
@@ -81,7 +85,8 @@ está decidido: MongoDB troceado, `DECISIONS.md` #3). **Fase 1 cerrada el 2026-1
 común funciona en 5 ordenadores del laboratorio (1 infra y 4 trabajadores), con 32 libros que pasan
 de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fase 2
 (Diseño A) en curso:** hecho y ensayado en el portátil, con el replica set de MongoDB (#25, #26);
-falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** falta su arquitectura.
+falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** arquitectura decidida
+(#3), falta construirlo.
 
 ---
 
@@ -304,15 +309,26 @@ guardada.
 Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología decidida el
 2026-12-02, MongoDB troceado, `DECISIONS.md` #3).
 
-- [ ] Arquitectura del Diseño B, propuesta antes de escribir código (`CLAUDE.md` §5.2) y registrada
-      en `DECISIONS.md` #3: cuántos trozos y en qué máquinas (con el replica set de #26), clave de
-      reparto, dónde corren los servidores de configuración y `mongos`, readiness, regla de
-      visibilidad, límite de fallos y lo que queda en una sola máquina.
-- [ ] `internal/indexstore` con la tecnología decidida.
-- [ ] Particionado del índice entre nodos, con réplica de cada partición; documentar qué miembro
-      guarda cada partición y cómo llega una consulta a los datos que necesita.
-- [ ] `deploy/design-b/`, documentación de colocación/durabilidad/visibilidad/dependencias, matriz
-      nodo×tarea y trazas de discovery, igual que en el Diseño A.
+- [x] Arquitectura del Diseño B (2026-12-03, `DECISIONS.md` #3 "Arquitectura"), aprobada por Tomás
+      antes de escribir código:
+      - 2 trozos de 3 copias: `rs0` es el replica set de #26 y `rs1` va en `pc-1415`, `pc-1416` y
+        `pc-1427`;
+      - clave `{term: 1}` por rangos, partida en un término fijo y con el balanceador apagado;
+      - servidores de configuración en las tres máquinas de datos y un `mongos` en cada máquina;
+      - readiness que toca los dos trozos;
+      - límite de hasta 2 máquinas (en el A, 3).
+- [ ] Paso 1, despliegue: `deploy/design-b/` y `DESIGN=b` en el fichero de máquinas, con los
+      servidores de configuración, `rs1`, un `mongos` por máquina, el tope de caché de cada `mongod`
+      y las órdenes de montaje de `node.sh`. Ensayado en el portátil, comprobando también de dónde
+      sale `$$NOW` a través de `mongos` (#3, "Por comprobar").
+- [ ] Paso 2, código: trocear cada `postings_v<n>` al crearla (término de corte calculado desde el
+      espejo), la readiness de la búsqueda con los dos trozos y las lecturas `majority` y
+      `primaryPreferred`, sin tocar el código del Diseño A (`CLAUDE.md` §2.4). Si hace falta un
+      paquete nuevo, se anota en `DECISIONS.md` y en el árbol de `CLAUDE.md` §4.
+- [ ] Paso 3: `docs/design_b.md` (qué miembro guarda cada parte del índice, cómo llega una consulta
+      a sus datos, durabilidad, visibilidad, dependencias y límite), la sección de la S2 en
+      `RUNBOOK.md` con su fichero de máquinas, y el ensayo completo en el portátil.
+- [ ] Matriz nodo×tarea y trazas de descubrimiento del Diseño B en el laboratorio (S2, miércoles 9).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
@@ -394,7 +410,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 1. Reparto en 3 roles; Integrador Tomás con relevo de Javier; Laboratorio Alejandro y Carlos;
    Auditoría Aythami.
 2. Todas las cuentas son Pro; protocolo de relevo.
-3. Diseño B con MongoDB troceado (2026-12-02); Hazelcast no cabe en el tiempo.
+3. Diseño B con MongoDB troceado (2026-12-02); Hazelcast no cabe en el tiempo. Arquitectura
+   (2026-12-03): 2 trozos de 3 copias por rangos de `term`, `mongos` en cada máquina, readiness
+   con los dos trozos, límite de hasta 2 máquinas.
 4. Importar el Stage 2 como copia de `c15b3bf`, sin historial ni evidencia del Stage 2.
 5. Copia del enunciado en `docs/assignment/`.
 6. Laboratorio (arrancado en Linux) para lo oficial, portátiles (Windows) para desarrollar.

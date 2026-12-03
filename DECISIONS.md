@@ -49,8 +49,8 @@ que una entrada nueva de este fichero diga lo contrario.
 - **Decisión: MongoDB troceado (sharding).** El índice del Diseño B se reparte por término entre
   varios trozos (shards), cada uno con sus copias, y la búsqueda consulta a través del enrutador
   `mongos`, que reparte cada consulta entre los trozos que tienen sus términos. La arquitectura
-  concreta (cuántos trozos, en qué máquinas, la clave de reparto, la readiness) se decide al empezar
-  la Fase 3.
+  concreta (cuántos trozos, en qué máquinas, la clave de reparto, la readiness) se decidió el
+  2026-12-03, al empezar la Fase 3 ("Arquitectura", abajo).
 - **Por qué:**
   - el formato del índice ya es una ficha por par término-libro (H6 y H7, concretadas el
     2026-11-14), que se puede repartir por término, y la búsqueda del Stage 2 ya lee de MongoDB.
@@ -71,6 +71,79 @@ que una entrada nueva de este fichero diga lo contrario.
      Java en un proyecto Go: los servicios se conectarían como clientes a miembros Hazelcast en JVM.
 - **Nota:** el enunciado dice explícitamente que los ejemplos son puntos de partida, no obligación
   ("Groups may use, adapt, or replace them").
+- **Arquitectura (2026-12-03).** Propuesta por Claude y aprobada por Tomás (Integrador) en el chat,
+  antes de escribir código (`CLAUDE.md` §5.2). Concreta §2.3 del enunciado para el Diseño B.
+  1. **Dos trozos, cada uno un replica set de 3 miembros:**
+     - **`rs0`** es el replica set `boogle` de #26 (`pc-1427` primario preferente, `pc-1424`,
+       `pc-1423`), arrancado como trozo (`--shardsvr`). Es el trozo primario de la base de datos:
+       guarda sin trocear la lista de tareas, el datamart, los `books_v<n>` y los punteros, y además
+       la primera mitad de cada `postings_v<n>`;
+     - **`rs1`**, nuevo, en `pc-1415` (primario preferente), `pc-1416` y `pc-1427`: la otra mitad.
+
+     Así cada trabajadora guarda solo una parte del índice: `pc-1424` y `pc-1423`, la de `rs0`;
+     `pc-1415` y `pc-1416`, la de `rs1`. Solo `pc-1427` tiene las dos.
+  2. **Clave de reparto: `{term: 1}`, por rangos.** Con hash, MongoDB no admite el índice único
+     `{term, book_id}` (#12). Cada `postings_v<n>` se trocea al crearla, antes de recibir fichas, y
+     se parte en **un término fijo**: el que deja la mitad de las fichas de la base a cada lado,
+     calculado desde el espejo y fijado en la configuración del Diseño B. La mitad baja va a `rs0` y
+     la alta a `rs1`. **El balanceador va apagado**, para que se sepa siempre qué máquina guarda
+     cada rango (§2.3) y la colocación sea la misma en cada ejecución.
+  3. **Servidores de configuración:** un replica set aparte de 3 miembros en `pc-1427`, `pc-1424` y
+     `pc-1423`. La imagen es `mongo:7`, que no admite que un trozo haga también de servidor de
+     configuración (llegó en la 8.0).
+  4. **`mongos` en las cinco máquinas.** Cada proceso usa el de su propia máquina (`MONGO_URI`
+     local), sin enrutador único: si cae una máquina, cae su `mongos` con sus trabajadores, como el
+     Garage local de la colocación original de #26. El control usa el de `pc-1427`.
+  5. **Lectura de la búsqueda:** `readConcern: majority`, `readPreference: primaryPreferred`, y sin
+     resultados parciales (`allowPartialResults` apagado). Una consulta de varias palabras va solo a
+     los trozos que tienen sus términos, y `mongos` junta las fichas.
+  6. **Regla de visibilidad.** Un libro se ve cuando su ficha en `books_v<n>` pasa a
+     `status=published` con mayoría. El indexador ya la escribe la última, después de todas sus
+     fichas, así que nunca se ve un libro a medias. No hay publicación: la regla de X y T_max va
+     apagada (#25, paso 3) y la búsqueda lee de MongoDB (`SEARCH_INDEX=datamart`). Se espera una
+     frescura de segundos, frente a los ~34 s a ~2,5 min del Diseño A.
+  7. **Readiness de la búsqueda:** lista si su `mongos` responde y una consulta de prueba que toca
+     los dos trozos (un término de cada mitad de la versión vigente) sale bien dentro de un tope.
+     Si un trozo no se puede leer, no está lista: nunca devuelve resultados incompletos sin avisar
+     (`CLAUDE.md` §2.4, L). Es un fallo compartido, así que todas las instancias salen de la
+     pasarela a la vez: es el precio del índice compartido, y se mide.
+  8. **Límite de fallos declarado del Diseño B:** sigue funcionando (ingesta, indexación y búsqueda)
+     con cualquier combinación que **no incluya `pc-1427` y tenga como mucho una de {`pc-1424`,
+     `pc-1423`} y una de {`pc-1415`, `pc-1416`}**, es decir, **hasta 2 máquinas**.
+     - **Limit tests:** tres máquinas, o las dos de una pareja. Con una pareja caída, su trozo
+       pierde la mayoría: su mitad del índice no se puede escribir y la indexación se para, pero la
+       búsqueda sigue leyendo del secundario de `pc-1427` (`primaryPreferred`). Si caen `pc-1424` y
+       `pc-1423`, también se paran la lista de tareas y los servidores de configuración, como en el
+       Diseño A.
+     - **Fuera del límite:** `pc-1427`, por la pasarela, el servidor Consul y Garage (#26).
+     - El Diseño A aguanta hasta 3 máquinas. Repartir el índice baja el número de caídas que se
+       aguantan con 5 máquinas, y es una de las diferencias que la comparación reporta (§4.3).
+  9. **Lo que queda en una sola máquina:** lo mismo que en el Diseño A (pasarela, servidor Consul y
+     Garage en `pc-1427`). `pc-1427` lleva además un miembro de cada replica set, un servidor de
+     configuración y su `mongos`. Es la máquina más fuerte (12 hilos, 31 GiB), pero hay que poner
+     un tope a la caché de WiredTiger de cada `mongod` (con varios por máquina, el valor por
+     defecto se queda con media RAM cada uno) y medir su CPU (§4.2). Si se satura con las
+     búsquedas, se reparten las lecturas entre las copias.
+  10. **Diferencias inevitables con el Diseño A** (§4.1), que van al informe: en el B todo MongoDB
+      pasa por `mongos`, también la lista de tareas, y hay más procesos de MongoDB en las máquinas
+      medidas.
+- **Comparación de dónde vive el índice:**
+
+  | | Diseño A (#25) | Diseño B |
+  |---|---|---|
+  | Índice que se sirve | entero, en la memoria de cada instancia de búsqueda | en MongoDB, partido por término en 2 trozos de 3 copias |
+  | Una consulta | en el proceso, sin red | por red: `mongos` y uno o dos trozos |
+  | Frescura | ~34 s tras una tanda, hasta ~2,5 min | segundos |
+  | Sin MongoDB | sigue respondiendo, atrasada | sin búsqueda |
+  | Límite declarado | hasta 3 máquinas | hasta 2 máquinas |
+
+- **Alternativa descartada: los dos trozos en las tres máquinas de datos.** Mantendría el límite de
+  3 máquinas, pero cada una de ellas guardaría el índice entero: solo se repartiría qué primario
+  escribe cada mitad, y eso apenas se distingue de un índice copiado.
+- **Por comprobar al implementar:** a través de `mongos`, `$$NOW` y la hora de `hello` podrían salir
+  del reloj de la máquina de cada `mongos`, no del primario. Los leases (#16) dependen de esa hora.
+  Se comprueba en el ensayo; si es así, se mira en el laboratorio que las cinco máquinas estén
+  sincronizadas (NTP) y se declara.
 
 ## #4 — Cómo se trae el código del Stage 2
 
