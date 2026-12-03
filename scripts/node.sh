@@ -2,8 +2,9 @@
 # Starts, stops or inspects this machine's part of a multi-machine cluster (DECISIONS.md #20, #26).
 # Every machine runs the same command with its own name; the cluster file says what it runs.
 #
-#   scripts/node.sh data    <machine> [cluster-file]   start only its MongoDB member (data machines)
+#   scripts/node.sh data    <machine> [cluster-file]   start only its MongoDB members (data, rs1)
 #   scripts/node.sh init    <machine> [cluster-file]   once, on a data machine: start the replica set
+#                                                      (Design B: the three replica sets and the shards)
 #   scripts/node.sh up      <machine> [cluster-file]   start this machine's containers
 #   scripts/node.sh down    <machine> [cluster-file]   stop and remove them (volumes kept)
 #   scripts/node.sh status  <machine> [cluster-file]   containers, Consul members, replica set, routing
@@ -18,11 +19,17 @@
 # line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL). DESIGN=a or DESIGN=b loads the
 # settings of that design from deploy/design-<x>/design.env, for every key the cluster file does
 # not set, and adds its deploy/design-<x>/compose.<kind>.yml overrides when it has them:
-#   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [data] [port=N] [serf=N] [mongo=N]
+#   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [data] [rs1] [port=N] [serf=N]
+#                                                                      [mongo=N] [mongo1=N] [config=N]
 # data marks the machines with a member of the MongoDB replica set; the infra machine is the
 # preferred primary. port= (worker HTTP port, default 7000), serf= (Consul gossip port, default 8301)
 # and mongo= (MongoDB port, default 27017) only change when two machines of the file share one
 # computer, as in deploy/cluster/single-host.hosts.
+# Design B (MONGO_SHARDED=yes in its design.env, DECISIONS.md #3) runs MongoDB sharded: the data
+# machines' replica set is the first shard and each data machine adds a config server (config=,
+# default 27019); rs1 marks the members of the second shard, boogle-rs1 (mongo1=, default 27018),
+# whose first worker line is its preferred primary; and every machine runs a mongos that its
+# processes use (MONGO_URI=mongodb://mongos:27017/).
 # Works unchanged in Git Bash on Windows and in bash on Linux.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -37,6 +44,12 @@ usage() {
 }
 
 replica_set="boogle"
+rs1_replica_set="boogle-rs1"
+config_replica_set="boogle-config"
+
+is_sharded() {
+  [[ "${MONGO_SHARDED:-no}" == yes ]]
+}
 
 is_ipv4() {
   [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
@@ -86,18 +99,42 @@ has_flag() {
   return 1
 }
 
-data_lines() {
-  local line name ip kind roles extra
+lines_with() {
+  local flag="$1" line name ip kind roles extra
   for line in "${MACHINES[@]}"; do
     read -r name ip kind roles extra <<<"$line"
-    if has_flag data $extra; then echo "$line"; fi
+    if has_flag "$flag" $extra; then echo "$line"; fi
   done
 }
 
+data_lines() {
+  lines_with data
+}
+
+member_address() {
+  local key="$1" fallback="$2" name ip kind roles extra
+  read -r name ip kind roles extra <<<"$3"
+  echo "$ip:$(option_of "$key" "$fallback" $extra)"
+}
+
 mongo_member() {
-  local name ip kind roles extra
-  read -r name ip kind roles extra <<<"$1"
-  echo "$ip:$(option_of mongo 27017 $extra)"
+  member_address mongo 27017 "$1"
+}
+
+config_db() {
+  local line members=""
+  while read -r line; do
+    [[ -n "$line" ]] && members="${members:+$members,}$(member_address config 27019 "$line")"
+  done < <(data_lines)
+  echo "$config_replica_set/$members"
+}
+
+check_sharding() {
+  if is_sharded; then
+    [[ -n "$(lines_with rs1)" ]] || die "Design B needs machines marked rs1 for the second shard (DECISIONS.md #3)"
+  else
+    [[ -z "$(lines_with rs1)" ]] || die "rs1 marks a shard member, but MONGO_SHARDED is not yes (DESIGN=b)"
+  fi
 }
 
 mongo_uri() {
@@ -152,8 +189,14 @@ resolve_machine() {
   export INGESTION_URL="$(first_ingestion_url)"
   MONGO_URI="$(mongo_uri)" || exit 1
   export MONGO_URI MONGO_PORT="$(option_of mongo 27017 $extra)" MONGO_REPLICA_SET="$replica_set"
-  IS_DATA=no
+  IS_DATA=no IS_RS1=no
   if has_flag data $extra; then IS_DATA=yes; fi
+  if has_flag rs1 $extra; then IS_RS1=yes; fi
+  if is_sharded; then
+    export MONGO_URI="mongodb://mongos:27017/" CONFIG_DB="$(config_db)"
+    export CONFIG_PORT="$(option_of config 27019 $extra)" MONGO1_PORT="$(option_of mongo1 27018 $extra)"
+    export MONGO_RS1_REPLICA_SET="$rs1_replica_set" MONGO_CONFIG_REPLICA_SET="$config_replica_set"
+  fi
   [[ "$KIND" == infra || "$ROLES" != "-" ]] || die "worker '$machine' has no roles"
 }
 
@@ -175,6 +218,7 @@ compose() {
     [[ "$base" == -f ]] && continue
     if [[ -f "$repo/$design_dir/${base#deploy/}" ]]; then files+=(-f "$design_dir/${base#deploy/}"); fi
   done
+  if [[ "$IS_RS1" == yes ]]; then files+=(-f "$design_dir/compose.rs1.yml"); fi
   (cd "$repo" && docker compose --project-directory . -p "boogle-$NODE" "${files[@]}" "$@")
 }
 
@@ -182,46 +226,117 @@ require_data() {
   [[ "$IS_DATA" == yes ]] || die "'$NODE' is not marked data in the cluster file: it has no MongoDB member"
 }
 
+member_services() {
+  if [[ "$IS_DATA" == yes ]]; then echo mongo; fi
+  if [[ "$IS_DATA" == yes ]] && is_sharded; then echo mongo-config; fi
+  if [[ "$IS_RS1" == yes ]]; then echo mongo-rs1; fi
+}
+
 start_data() {
-  require_data
+  local services
+  services="$(member_services)"
+  [[ -n "$services" ]] || die "'$NODE' is marked neither data nor rs1 in the cluster file: it has no MongoDB member"
   show_env
-  compose up -d --wait mongo
+  compose up -d --wait $services
 }
 
 replica_set_config() {
-  local line kind members="" id=0 priority
+  local set="$1" flag="$2" port_key="$3" port_default="$4" preferred_kind="$5" extra_fields="$6"
+  local line kind members="" id=0 priority preferred_given=no
   while read -r line; do
     [[ -n "$line" ]] || continue
     read -r _ _ kind _ <<<"$line"
     priority=1
-    if [[ "$kind" == infra ]]; then priority=2; fi
-    members="${members:+$members, }{_id: $id, host: '$(mongo_member "$line")', priority: $priority}"
+    if [[ "$kind" == "$preferred_kind" && "$preferred_given" == no ]]; then priority=2 preferred_given=yes; fi
+    members="${members:+$members, }{_id: $id, host: '$(member_address "$port_key" "$port_default" "$line")', priority: $priority}"
     id=$((id + 1))
-  done < <(data_lines)
-  echo "{_id: '$replica_set', members: [$members]}"
+  done < <(lines_with "$flag")
+  echo "{_id: '$set'$extra_fields, members: [$members]}"
+}
+
+initiate_script() {
+  echo "const config = $1;
+try { rs.status(); print(config._id + ': replica set already initiated') }
+catch (e) { if (e.codeName !== 'NotYetInitialized') throw e; rs.initiate(config); print(config._id + ': replica set initiated: ' + JSON.stringify(config)) }
+for (let second = 0; second < 90; second++) {
+  const primary = rs.status().members.find(member => member.stateStr === 'PRIMARY');
+  if (primary) { print(config._id + ': primary: ' + primary.name); quit(0) }
+  sleep(1000);
+}
+print(config._id + ': no primary after 90 s'); quit(1)"
+}
+
+initiate_replica_set() {
+  local config="$1" member="$2"
+  compose exec -T mongo mongosh "mongodb://$member/?directConnection=true" --quiet --eval "$(initiate_script "$config")"
+}
+
+first_member() {
+  local flag="$1" port_key="$2" port_default="$3"
+  member_address "$port_key" "$port_default" "$(lines_with "$flag" | head -1)"
+}
+
+shard_string() {
+  local set="$1" flag="$2" port_key="$3" port_default="$4" line members=""
+  while read -r line; do
+    [[ -n "$line" ]] && members="${members:+$members,}$(member_address "$port_key" "$port_default" "$line")"
+  done < <(lines_with "$flag")
+  echo "$set/$members"
+}
+
+add_shards_script() {
+  echo "const shards = ['$(shard_string "$replica_set" data mongo 27017)', '$(shard_string "$rs1_replica_set" rs1 mongo1 27018)'];
+const run = command => { const reply = db.adminCommand(command); if (!reply.ok) { printjson(reply); quit(1) } return reply };
+const known = run({listShards: 1}).shards.map(shard => shard._id);
+for (const shard of shards) {
+  const name = shard.split('/')[0];
+  if (known.includes(name)) { print(name + ': shard already added'); continue }
+  run({addShard: shard, name: name}); print(name + ': shard added: ' + shard);
+}
+const database = '${MONGO_DATABASE:-boogle}';
+const entry = db.getSiblingDB('config').databases.findOne({_id: database});
+if (entry) { print(database + ': primary shard ' + entry.primary) }
+else { run({enableSharding: database, primaryShard: '$replica_set'}); print(database + ': sharding enabled, primary shard $replica_set') }
+sh.stopBalancer(); print('balancer enabled: ' + sh.getBalancerState())"
+}
+
+init_sharded_cluster() {
+  initiate_replica_set "$(replica_set_config "$config_replica_set" data config 27019 none ", configsvr: true")" \
+    "$(first_member data config 27019)"
+  initiate_replica_set "$(replica_set_config "$replica_set" data mongo 27017 infra "")" "$(first_member data mongo 27017)"
+  initiate_replica_set "$(replica_set_config "$rs1_replica_set" rs1 mongo1 27018 worker "")" \
+    "$(first_member rs1 mongo1 27018)"
+  compose up -d --wait mongos
+  compose exec -T mongos mongosh --quiet --eval "$(add_shards_script)"
 }
 
 init_replica_set() {
   require_data
-  local script
-  script="const config = $(replica_set_config);
-try { rs.status(); print('replica set already initiated') }
-catch (e) { if (e.codeName !== 'NotYetInitialized') throw e; rs.initiate(config); print('replica set initiated: ' + JSON.stringify(config)) }
-for (let second = 0; second < 90; second++) {
-  const primary = rs.status().members.find(member => member.stateStr === 'PRIMARY');
-  if (primary) { print('primary: ' + primary.name); quit(0) }
-  sleep(1000);
+  if is_sharded; then init_sharded_cluster; return; fi
+  compose exec -T mongo mongosh --quiet --eval "$(initiate_script "$(replica_set_config "$replica_set" data mongo 27017 infra "")")"
 }
-print('no primary after 90 s'); quit(1)"
-  compose exec -T mongo mongosh --quiet --eval "$script"
+
+show_member() {
+  local service="$1" set="$2"
+  echo
+  echo "MongoDB replica set ($set):"
+  compose exec -T "$service" mongosh --quiet --eval \
+    "rs.status().members.forEach(member => print(member.name + ' ' + member.stateStr + ' ' + (member.health === 1 ? 'up' : 'down')))" || true
 }
 
 show_replica_set() {
-  [[ "$IS_DATA" == yes ]] || return 0
+  if [[ "$IS_DATA" == yes ]]; then show_member mongo "$replica_set"; fi
+  if [[ "$IS_DATA" == yes ]] && is_sharded; then show_member mongo-config "$config_replica_set"; fi
+  if [[ "$IS_RS1" == yes ]]; then show_member mongo-rs1 "$rs1_replica_set"; fi
+  return 0
+}
+
+show_shards() {
+  is_sharded || return 0
   echo
-  echo "MongoDB replica set ($replica_set):"
-  compose exec -T mongo mongosh --quiet --eval \
-    "rs.status().members.forEach(member => print(member.name + ' ' + member.stateStr + ' ' + (member.health === 1 ? 'up' : 'down')))" || true
+  echo "MongoDB shards (mongos):"
+  compose exec -T mongos mongosh --quiet --eval \
+    "db.adminCommand({listShards: 1}).shards.forEach(shard => print(shard._id + ' ' + shard.host)); print('balancer: ' + sh.getBalancerState())" || true
 }
 
 show_env() {
@@ -229,6 +344,8 @@ show_env() {
   echo "infra=$INFRA_IP:$INFRA_SERF_PORT mirror=${MIRROR_URL:-<official mirror>} ingestion_url=${INGESTION_URL:-<none>}"
   echo "mongo_uri=$MONGO_URI"
   echo "design=${DESIGN:-<none>} publish_quiet=${PUBLISH_QUIET:-0s (automatic publication off)} publish_max_wait=${PUBLISH_MAX_WAIT:-2m} search_index=${SEARCH_INDEX:-datamart}"
+  is_sharded || return 0
+  echo "sharded=yes rs1=$IS_RS1 mongo1_port=$MONGO1_PORT config_port=$CONFIG_PORT config_db=$CONFIG_DB"
 }
 
 show_status() {
@@ -237,6 +354,7 @@ show_status() {
   compose exec -T consul consul members || true
   show_replica_set
   [[ "$KIND" == infra ]] || return 0
+  show_shards
   echo
   echo "Search routing pool (gateway):"
   compose exec -T nginx wget -qO- http://127.0.0.1:8081/routing || true
@@ -273,6 +391,7 @@ main() {
   if [[ $# -gt 0 && "$1" != "--" ]]; then file="$1"; shift; fi
   load_cluster "$file"
   load_design
+  check_sharding
   resolve_machine "$machine"
   case "$command" in
     data)    warn_if_not_local; start_data ;;

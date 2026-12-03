@@ -1,0 +1,25 @@
+# Design B on a machine marked `rs1` (DECISIONS.md #3): its member of `boogle-rs1`, the second
+# shard, which holds the upper half of each sharded postings collection. It listens on 27017 inside
+# the container; the cluster file sets the published port (mongo1=). scripts/node.sh adds this file
+# to the machine's own compose file under the same project, so `data`, `up` and `down` start and
+# stop it with the rest of the machine.
+
+services:
+  mongo-rs1:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--shardsvr", "--replSet", "${MONGO_RS1_REPLICA_SET:-boogle-rs1}", "--port", "27017",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_GB:-2}"]
+    ports:
+      - "${MONGO1_PORT:-27018}:27017"
+    volumes:
+      - mongo-rs1-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  mongo-rs1-data:

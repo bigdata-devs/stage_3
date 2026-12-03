@@ -1,0 +1,21 @@
+# Design B on a worker machine (DECISIONS.md #3): the machine's own mongos, the router the worker
+# reaches MongoDB through (MONGO_URI=mongodb://mongos:27017/, set by scripts/node.sh). It is not
+# published: only the processes of this machine use it. CONFIG_DB lists the config servers.
+
+services:
+  mongos:
+    image: mongo:7
+    restart: unless-stopped
+    entrypoint: ["mongos"]
+    command: ["--configdb", "${CONFIG_DB:?}", "--port", "27017", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+  worker:
+    depends_on:
+      mongos:
+        condition: service_healthy
