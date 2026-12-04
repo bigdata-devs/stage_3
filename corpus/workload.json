@@ -1,0 +1,2203 @@
+{
+  "sets": [
+    "smoke",
+    "base"
+  ],
+  "books": 1020,
+  "split_term": "lentement",
+  "common_min_share": 0.5,
+  "rare_max_share": 0.05,
+  "phrase_probability": 0.2,
+  "probe_limit": 100,
+  "queries": [
+    {
+      "query": "love",
+      "weight": 10,
+      "kind": "word",
+      "terms": [
+        "love"
+      ],
+      "books": 674,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "death",
+      "weight": 6,
+      "kind": "word",
+      "terms": [
+        "death"
+      ],
+      "books": 706,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "heart",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "heart"
+      ],
+      "books": 707,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "night",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "night"
+      ],
+      "books": 721,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "house",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "house"
+      ],
+      "books": 721,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "life",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "life"
+      ],
+      "books": 769,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "sea",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "sea"
+      ],
+      "books": 654,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "father",
+      "weight": 4,
+      "kind": "word",
+      "terms": [
+        "father"
+      ],
+      "books": 675,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "mother",
+      "weight": 4,
+      "kind": "word",
+      "terms": [
+        "mother"
+      ],
+      "books": 668,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "friend",
+      "weight": 4,
+      "kind": "word",
+      "terms": [
+        "friend"
+      ],
+      "books": 650,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "peace",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "peace"
+      ],
+      "books": 610,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "water",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "water"
+      ],
+      "books": 728,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "world",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "world"
+      ],
+      "books": 751,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "time",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "time"
+      ],
+      "books": 785,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "king",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "king"
+      ],
+      "books": 598,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "war",
+      "weight": 5,
+      "kind": "word",
+      "terms": [
+        "war"
+      ],
+      "books": 640,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "ship",
+      "weight": 4,
+      "kind": "word",
+      "terms": [
+        "ship"
+      ],
+      "books": 485,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "queen",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "queen"
+      ],
+      "books": 435,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "garden",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "garden"
+      ],
+      "books": 537,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "letter",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "letter"
+      ],
+      "books": 601,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "money",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "money"
+      ],
+      "books": 635,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "church",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "church"
+      ],
+      "books": 547,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "gold",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "gold"
+      ],
+      "books": 644,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "horse",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "horse"
+      ],
+      "books": 557,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "journey",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "journey"
+      ],
+      "books": 525,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "river",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "river"
+      ],
+      "books": 570,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "history",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "history"
+      ],
+      "books": 627,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "adventure",
+      "weight": 3,
+      "kind": "word",
+      "terms": [
+        "adventure"
+      ],
+      "books": 368,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "dinner",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "dinner"
+      ],
+      "books": 502,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "storm",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "storm"
+      ],
+      "books": 528,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "soldier",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "soldier"
+      ],
+      "books": 380,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "winter",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "winter"
+      ],
+      "books": 586,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "marriage",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "marriage"
+      ],
+      "books": 457,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "fortune",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "fortune"
+      ],
+      "books": 572,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "mountain",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "mountain"
+      ],
+      "books": 470,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "forest",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "forest"
+      ],
+      "books": 429,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "doctor",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "doctor"
+      ],
+      "books": 483,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "prison",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "prison"
+      ],
+      "books": 441,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "sword",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "sword"
+      ],
+      "books": 397,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "captain",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "captain"
+      ],
+      "books": 465,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "battle",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "battle"
+      ],
+      "books": 524,
+      "band": "common",
+      "shard": "lower"
+    },
+    {
+      "query": "science",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "science"
+      ],
+      "books": 457,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "ocean",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "ocean"
+      ],
+      "books": 404,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "castle",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "castle"
+      ],
+      "books": 330,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "island",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "island"
+      ],
+      "books": 447,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "wedding",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "wedding"
+      ],
+      "books": 295,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "tiger",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "tiger"
+      ],
+      "books": 192,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "whale",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "whale"
+      ],
+      "books": 119,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "monster",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "monster"
+      ],
+      "books": 286,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "elephant",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "elephant"
+      ],
+      "books": 172,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "rabbit",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "rabbit"
+      ],
+      "books": 171,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "telescope",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "telescope"
+      ],
+      "books": 112,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "volcano",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "volcano"
+      ],
+      "books": 97,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "balloon",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "balloon"
+      ],
+      "books": 85,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "telegraph",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "telegraph"
+      ],
+      "books": 229,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "detective",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "detective"
+      ],
+      "books": 107,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "harpoon",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "harpoon"
+      ],
+      "books": 21,
+      "band": "rare",
+      "shard": "lower"
+    },
+    {
+      "query": "vampire",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "vampire"
+      ],
+      "books": 30,
+      "band": "rare",
+      "shard": "upper"
+    },
+    {
+      "query": "guillotine",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "guillotine"
+      ],
+      "books": 40,
+      "band": "rare",
+      "shard": "lower"
+    },
+    {
+      "query": "locomotive",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "locomotive"
+      ],
+      "books": 77,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "microscope",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "microscope"
+      ],
+      "books": 68,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "alice",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "alice"
+      ],
+      "books": 115,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "hamlet",
+      "weight": 2,
+      "kind": "word",
+      "terms": [
+        "hamlet"
+      ],
+      "books": 178,
+      "band": "mid",
+      "shard": "lower"
+    },
+    {
+      "query": "ahab",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "ahab"
+      ],
+      "books": 21,
+      "band": "rare",
+      "shard": "lower"
+    },
+    {
+      "query": "frankenstein",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "frankenstein"
+      ],
+      "books": 15,
+      "band": "rare",
+      "shard": "lower"
+    },
+    {
+      "query": "quidditch",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "quidditch"
+      ],
+      "books": 0,
+      "band": "no_match",
+      "shard": "upper"
+    },
+    {
+      "query": "smartphone",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "smartphone"
+      ],
+      "books": 0,
+      "band": "no_match",
+      "shard": "upper"
+    },
+    {
+      "query": "spaceship",
+      "weight": 1,
+      "kind": "word",
+      "terms": [
+        "spaceship"
+      ],
+      "books": 9,
+      "band": "rare",
+      "shard": "upper"
+    },
+    {
+      "query": "the",
+      "weight": 1,
+      "kind": "word",
+      "terms": [],
+      "books": 0,
+      "band": "stop_word",
+      "shard": "none"
+    },
+    {
+      "query": "old man",
+      "weight": 3,
+      "kind": "phrase",
+      "terms": [
+        "old",
+        "man"
+      ],
+      "books": 758,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "father mother",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "father",
+        "mother"
+      ],
+      "books": 628,
+      "band": "common",
+      "shard": "both"
+    },
+    {
+      "query": "dark night",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "dark",
+        "night"
+      ],
+      "books": 649,
+      "band": "common",
+      "shard": "both"
+    },
+    {
+      "query": "young lady",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "young",
+        "lady"
+      ],
+      "books": 576,
+      "band": "common",
+      "shard": "both"
+    },
+    {
+      "query": "king queen",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "king",
+        "queen"
+      ],
+      "books": 390,
+      "band": "mid",
+      "shard": "both"
+    },
+    {
+      "query": "sea ship",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "sea",
+        "ship"
+      ],
+      "books": 446,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "love letter",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "love",
+        "letter"
+      ],
+      "books": 550,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "war peace",
+      "weight": 2,
+      "kind": "phrase",
+      "terms": [
+        "war",
+        "peace"
+      ],
+      "books": 529,
+      "band": "common",
+      "shard": "upper"
+    },
+    {
+      "query": "poor child",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "poor",
+        "child"
+      ],
+      "books": 595,
+      "band": "common",
+      "shard": "both"
+    },
+    {
+      "query": "gold money",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "gold",
+        "money"
+      ],
+      "books": 535,
+      "band": "common",
+      "shard": "both"
+    },
+    {
+      "query": "storm sea",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "storm",
+        "sea"
+      ],
+      "books": 467,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "horse soldier",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "horse",
+        "soldier"
+      ],
+      "books": 317,
+      "band": "mid",
+      "shard": "both"
+    },
+    {
+      "query": "river mountain",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "river",
+        "mountain"
+      ],
+      "books": 398,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "captain ship",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "captain",
+        "ship"
+      ],
+      "books": 354,
+      "band": "mid",
+      "shard": "both"
+    },
+    {
+      "query": "white whale",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "white",
+        "whale"
+      ],
+      "books": 116,
+      "band": "mid",
+      "shard": "upper"
+    },
+    {
+      "query": "mad hatter",
+      "weight": 1,
+      "kind": "phrase",
+      "terms": [
+        "mad",
+        "hatter"
+      ],
+      "books": 21,
+      "band": "rare",
+      "shard": "both"
+    }
+  ],
+  "probes": [
+    {
+      "book_id": 75941,
+      "word": "klythia",
+      "books": 1
+    },
+    {
+      "book_id": 55234,
+      "word": "chavaniac",
+      "books": 1
+    },
+    {
+      "book_id": 75152,
+      "word": "huom",
+      "books": 1
+    },
+    {
+      "book_id": 43880,
+      "word": "abaelard",
+      "books": 1
+    },
+    {
+      "book_id": 27167,
+      "word": "teruel",
+      "books": 1
+    },
+    {
+      "book_id": 20550,
+      "word": "skulde",
+      "books": 1
+    },
+    {
+      "book_id": 1384,
+      "word": "glibbans",
+      "books": 1
+    },
+    {
+      "book_id": 2571,
+      "word": "trygaeus",
+      "books": 1
+    },
+    {
+      "book_id": 8035,
+      "word": "dwellingplaces",
+      "books": 1
+    },
+    {
+      "book_id": 1990,
+      "word": "oldborough",
+      "books": 1
+    },
+    {
+      "book_id": 30592,
+      "word": "lebargy",
+      "books": 1
+    },
+    {
+      "book_id": 59308,
+      "word": "hoski",
+      "books": 1
+    },
+    {
+      "book_id": 58675,
+      "word": "christophen",
+      "books": 1
+    },
+    {
+      "book_id": 78786,
+      "word": "rossmore",
+      "books": 1
+    },
+    {
+      "book_id": 25234,
+      "word": "smathers",
+      "books": 1
+    },
+    {
+      "book_id": 66861,
+      "word": "guelf",
+      "books": 1
+    },
+    {
+      "book_id": 43537,
+      "word": "boody",
+      "books": 1
+    },
+    {
+      "book_id": 11446,
+      "word": "limoeiro",
+      "books": 1
+    },
+    {
+      "book_id": 4322,
+      "word": "haleel",
+      "books": 1
+    },
+    {
+      "book_id": 20575,
+      "word": "doggies",
+      "books": 2
+    },
+    {
+      "book_id": 58044,
+      "word": "huippuvuorten",
+      "books": 1
+    },
+    {
+      "book_id": 11465,
+      "word": "laudersdale",
+      "books": 1
+    },
+    {
+      "book_id": 22372,
+      "word": "nakvak",
+      "books": 1
+    },
+    {
+      "book_id": 45231,
+      "word": "spacings",
+      "books": 1
+    },
+    {
+      "book_id": 16937,
+      "word": "lycas",
+      "books": 1
+    },
+    {
+      "book_id": 31158,
+      "word": "siboney",
+      "books": 1
+    },
+    {
+      "book_id": 56520,
+      "word": "aeltern",
+      "books": 1
+    },
+    {
+      "book_id": 23542,
+      "word": "forepaugh",
+      "books": 1
+    },
+    {
+      "book_id": 39372,
+      "word": "ayuctle",
+      "books": 1
+    },
+    {
+      "book_id": 60698,
+      "word": "edigo",
+      "books": 1
+    },
+    {
+      "book_id": 43853,
+      "word": "berley",
+      "books": 1
+    },
+    {
+      "book_id": 55573,
+      "word": "kalsa",
+      "books": 1
+    },
+    {
+      "book_id": 54695,
+      "word": "alliston",
+      "books": 1
+    },
+    {
+      "book_id": 17608,
+      "word": "chiappino",
+      "books": 1
+    },
+    {
+      "book_id": 24002,
+      "word": "chesus",
+      "books": 1
+    },
+    {
+      "book_id": 23494,
+      "word": "davane",
+      "books": 1
+    },
+    {
+      "book_id": 11150,
+      "word": "sluicer",
+      "books": 1
+    },
+    {
+      "book_id": 71758,
+      "word": "kindne",
+      "books": 1
+    },
+    {
+      "book_id": 61919,
+      "word": "ngyes",
+      "books": 1
+    },
+    {
+      "book_id": 30361,
+      "word": "checkup",
+      "books": 1
+    },
+    {
+      "book_id": 60911,
+      "word": "asphalts",
+      "books": 1
+    },
+    {
+      "book_id": 11970,
+      "word": "arleigh",
+      "books": 1
+    },
+    {
+      "book_id": 77673,
+      "word": "alletson",
+      "books": 1
+    },
+    {
+      "book_id": 29012,
+      "word": "dalmont",
+      "books": 1
+    },
+    {
+      "book_id": 14024,
+      "word": "dormilleuse",
+      "books": 1
+    },
+    {
+      "book_id": 30319,
+      "word": "baugis",
+      "books": 1
+    },
+    {
+      "book_id": 41579,
+      "word": "kimiko",
+      "books": 1
+    },
+    {
+      "book_id": 30209,
+      "word": "genesaic",
+      "books": 1
+    },
+    {
+      "book_id": 51175,
+      "word": "cyttye",
+      "books": 1
+    },
+    {
+      "book_id": 19240,
+      "word": "forgiver",
+      "books": 1
+    },
+    {
+      "book_id": 79060,
+      "word": "reykjavik",
+      "books": 1
+    },
+    {
+      "book_id": 49502,
+      "word": "guyse",
+      "books": 1
+    },
+    {
+      "book_id": 21027,
+      "word": "sandom",
+      "books": 1
+    },
+    {
+      "book_id": 48273,
+      "word": "niggah",
+      "books": 1
+    },
+    {
+      "book_id": 56838,
+      "word": "garney",
+      "books": 1
+    },
+    {
+      "book_id": 67724,
+      "word": "pery",
+      "books": 1
+    },
+    {
+      "book_id": 21206,
+      "word": "petulengro",
+      "books": 1
+    },
+    {
+      "book_id": 18765,
+      "word": "reeney",
+      "books": 1
+    },
+    {
+      "book_id": 25139,
+      "word": "roert",
+      "books": 1
+    },
+    {
+      "book_id": 50851,
+      "word": "luuk",
+      "books": 1
+    },
+    {
+      "book_id": 7473,
+      "word": "roumann",
+      "books": 1
+    },
+    {
+      "book_id": 59357,
+      "word": "vicary",
+      "books": 1
+    },
+    {
+      "book_id": 67870,
+      "word": "hovelaque",
+      "books": 1
+    },
+    {
+      "book_id": 74416,
+      "word": "revaluations",
+      "books": 1
+    },
+    {
+      "book_id": 2398,
+      "word": "amile",
+      "books": 1
+    },
+    {
+      "book_id": 78705,
+      "word": "hepsah",
+      "books": 1
+    },
+    {
+      "book_id": 66400,
+      "word": "frigotti",
+      "books": 1
+    },
+    {
+      "book_id": 25605,
+      "word": "curzio",
+      "books": 1
+    },
+    {
+      "book_id": 65442,
+      "word": "arnell",
+      "books": 1
+    },
+    {
+      "book_id": 12556,
+      "word": "cranze",
+      "books": 1
+    },
+    {
+      "book_id": 67192,
+      "word": "edlef",
+      "books": 1
+    },
+    {
+      "book_id": 58226,
+      "word": "kinisi",
+      "books": 1
+    },
+    {
+      "book_id": 50604,
+      "word": "fbi",
+      "books": 1
+    },
+    {
+      "book_id": 61499,
+      "word": "serono",
+      "books": 1
+    },
+    {
+      "book_id": 5593,
+      "word": "lennestrasse",
+      "books": 1
+    },
+    {
+      "book_id": 68891,
+      "word": "weejums",
+      "books": 1
+    },
+    {
+      "book_id": 75548,
+      "word": "aldwyth",
+      "books": 1
+    },
+    {
+      "book_id": 60024,
+      "word": "hannigan",
+      "books": 1
+    },
+    {
+      "book_id": 71285,
+      "word": "capreae",
+      "books": 1
+    },
+    {
+      "book_id": 26788,
+      "word": "blacklille",
+      "books": 1
+    },
+    {
+      "book_id": 72309,
+      "word": "ruuhkaj",
+      "books": 1
+    },
+    {
+      "book_id": 22701,
+      "word": "byxbee",
+      "books": 1
+    },
+    {
+      "book_id": 32767,
+      "word": "neud",
+      "books": 1
+    },
+    {
+      "book_id": 75634,
+      "word": "ubischen",
+      "books": 1
+    },
+    {
+      "book_id": 64991,
+      "word": "anectanabus",
+      "books": 1
+    },
+    {
+      "book_id": 3161,
+      "word": "michaelius",
+      "books": 1
+    },
+    {
+      "book_id": 46679,
+      "word": "yxi",
+      "books": 1
+    },
+    {
+      "book_id": 44840,
+      "word": "polyxenes",
+      "books": 1
+    },
+    {
+      "book_id": 46840,
+      "word": "abgekartet",
+      "books": 1
+    },
+    {
+      "book_id": 26636,
+      "word": "lyyli",
+      "books": 1
+    },
+    {
+      "book_id": 13312,
+      "word": "boissin",
+      "books": 1
+    },
+    {
+      "book_id": 53776,
+      "word": "farbon",
+      "books": 1
+    },
+    {
+      "book_id": 17741,
+      "word": "alcinoues",
+      "books": 1
+    },
+    {
+      "book_id": 27537,
+      "word": "rosanette",
+      "books": 1
+    },
+    {
+      "book_id": 53078,
+      "word": "demorest",
+      "books": 1
+    },
+    {
+      "book_id": 68314,
+      "word": "lecloustier",
+      "books": 1
+    },
+    {
+      "book_id": 34365,
+      "word": "shockley",
+      "books": 1
+    },
+    {
+      "book_id": 15281,
+      "word": "munchie",
+      "books": 1
+    },
+    {
+      "book_id": 16757,
+      "word": "ilton",
+      "books": 1
+    },
+    {
+      "book_id": 2428,
+      "word": "harpax",
+      "books": 1
+    },
+    {
+      "book_id": 55590,
+      "word": "threeways",
+      "books": 1
+    },
+    {
+      "book_id": 79806,
+      "word": "timmanees",
+      "books": 1
+    },
+    {
+      "book_id": 53914,
+      "word": "komatas",
+      "books": 1
+    },
+    {
+      "book_id": 55173,
+      "word": "squirrie",
+      "books": 1
+    },
+    {
+      "book_id": 20381,
+      "word": "rudham",
+      "books": 1
+    },
+    {
+      "book_id": 10426,
+      "word": "hofmeisterin",
+      "books": 1
+    },
+    {
+      "book_id": 59622,
+      "word": "outspace",
+      "books": 1
+    },
+    {
+      "book_id": 66680,
+      "word": "terete",
+      "books": 1
+    },
+    {
+      "book_id": 11255,
+      "word": "pateroles",
+      "books": 1
+    },
+    {
+      "book_id": 77768,
+      "word": "torrance",
+      "books": 1
+    },
+    {
+      "book_id": 56663,
+      "word": "dephlogisticated",
+      "books": 1
+    },
+    {
+      "book_id": 48893,
+      "word": "isnabel",
+      "books": 1
+    },
+    {
+      "book_id": 46565,
+      "word": "mounthaw",
+      "books": 1
+    },
+    {
+      "book_id": 33205,
+      "word": "glyse",
+      "books": 1
+    },
+    {
+      "book_id": 77382,
+      "word": "bothon",
+      "books": 1
+    },
+    {
+      "book_id": 63778,
+      "word": "pudd",
+      "books": 1
+    },
+    {
+      "book_id": 66288,
+      "word": "loevy",
+      "books": 1
+    },
+    {
+      "book_id": 8002,
+      "word": "wreathen",
+      "books": 1
+    },
+    {
+      "book_id": 30231,
+      "word": "levissee",
+      "books": 1
+    },
+    {
+      "book_id": 64984,
+      "word": "moncreiffe",
+      "books": 1
+    },
+    {
+      "book_id": 22228,
+      "word": "nuek",
+      "books": 1
+    },
+    {
+      "book_id": 27399,
+      "word": "chaung",
+      "books": 1
+    },
+    {
+      "book_id": 25346,
+      "word": "abkfkhkl",
+      "books": 1
+    },
+    {
+      "book_id": 31936,
+      "word": "boppart",
+      "books": 1
+    },
+    {
+      "book_id": 16188,
+      "word": "stasio",
+      "books": 1
+    },
+    {
+      "book_id": 39697,
+      "word": "ludde",
+      "books": 1
+    },
+    {
+      "book_id": 72966,
+      "word": "chepachet",
+      "books": 1
+    },
+    {
+      "book_id": 46147,
+      "word": "rensselaerin",
+      "books": 1
+    },
+    {
+      "book_id": 41543,
+      "word": "jefimitsh",
+      "books": 1
+    },
+    {
+      "book_id": 4065,
+      "word": "littrow",
+      "books": 1
+    },
+    {
+      "book_id": 48770,
+      "word": "yncas",
+      "books": 1
+    },
+    {
+      "book_id": 25228,
+      "word": "xiao",
+      "books": 1
+    },
+    {
+      "book_id": 78657,
+      "word": "bransford",
+      "books": 1
+    },
+    {
+      "book_id": 48063,
+      "word": "ahlogah",
+      "books": 1
+    },
+    {
+      "book_id": 26757,
+      "word": "collatin",
+      "books": 1
+    },
+    {
+      "book_id": 77020,
+      "word": "insci",
+      "books": 1
+    },
+    {
+      "book_id": 23886,
+      "word": "oglebay",
+      "books": 1
+    },
+    {
+      "book_id": 2185,
+      "word": "faquita",
+      "books": 1
+    },
+    {
+      "book_id": 31043,
+      "word": "shantung",
+      "books": 1
+    },
+    {
+      "book_id": 61743,
+      "word": "noren",
+      "books": 1
+    },
+    {
+      "book_id": 8253,
+      "word": "oholibah",
+      "books": 1
+    },
+    {
+      "book_id": 28227,
+      "word": "dictiones",
+      "books": 1
+    },
+    {
+      "book_id": 24967,
+      "word": "conscripti",
+      "books": 1
+    },
+    {
+      "book_id": 48769,
+      "word": "psichici",
+      "books": 1
+    },
+    {
+      "book_id": 21553,
+      "word": "mesty",
+      "books": 1
+    },
+    {
+      "book_id": 9840,
+      "word": "beckendorff",
+      "books": 1
+    },
+    {
+      "book_id": 60108,
+      "word": "mahee",
+      "books": 1
+    },
+    {
+      "book_id": 45075,
+      "word": "hanrahan",
+      "books": 1
+    },
+    {
+      "book_id": 64224,
+      "word": "overcapitalization",
+      "books": 1
+    },
+    {
+      "book_id": 56441,
+      "word": "generical",
+      "books": 1
+    },
+    {
+      "book_id": 62312,
+      "word": "feedway",
+      "books": 1
+    },
+    {
+      "book_id": 70643,
+      "word": "hydrochlorate",
+      "books": 1
+    },
+    {
+      "book_id": 72715,
+      "word": "allenders",
+      "books": 1
+    },
+    {
+      "book_id": 68633,
+      "word": "egyoldal",
+      "books": 1
+    },
+    {
+      "book_id": 17198,
+      "word": "locularis",
+      "books": 1
+    },
+    {
+      "book_id": 12780,
+      "word": "kyllikki",
+      "books": 1
+    },
+    {
+      "book_id": 30436,
+      "word": "yerbury",
+      "books": 1
+    },
+    {
+      "book_id": 43179,
+      "word": "ingenhousze",
+      "books": 1
+    },
+    {
+      "book_id": 45021,
+      "word": "thundel",
+      "books": 1
+    },
+    {
+      "book_id": 2387,
+      "word": "lavendar",
+      "books": 1
+    },
+    {
+      "book_id": 78894,
+      "word": "inspectress",
+      "books": 1
+    },
+    {
+      "book_id": 54514,
+      "word": "feudatary",
+      "books": 1
+    },
+    {
+      "book_id": 25582,
+      "word": "alcotts",
+      "books": 1
+    },
+    {
+      "book_id": 56300,
+      "word": "ardise",
+      "books": 1
+    },
+    {
+      "book_id": 34133,
+      "word": "plumpsium",
+      "books": 1
+    },
+    {
+      "book_id": 23578,
+      "word": "miquette",
+      "books": 1
+    },
+    {
+      "book_id": 66342,
+      "word": "langalibalele",
+      "books": 1
+    },
+    {
+      "book_id": 21096,
+      "word": "pimpernell",
+      "books": 1
+    },
+    {
+      "book_id": 44354,
+      "word": "anglicisme",
+      "books": 1
+    },
+    {
+      "book_id": 5314,
+      "word": "thumbling",
+      "books": 1
+    },
+    {
+      "book_id": 23193,
+      "word": "cibolero",
+      "books": 1
+    },
+    {
+      "book_id": 54188,
+      "word": "thuggee",
+      "books": 1
+    },
+    {
+      "book_id": 70843,
+      "word": "zingra",
+      "books": 1
+    },
+    {
+      "book_id": 50877,
+      "word": "gregrill",
+      "books": 1
+    },
+    {
+      "book_id": 42962,
+      "word": "monotonic",
+      "books": 5
+    },
+    {
+      "book_id": 69727,
+      "word": "sonoranian",
+      "books": 1
+    },
+    {
+      "book_id": 68315,
+      "word": "narcotism",
+      "books": 1
+    },
+    {
+      "book_id": 33672,
+      "word": "untransferrable",
+      "books": 1
+    },
+    {
+      "book_id": 59870,
+      "word": "postmeister",
+      "books": 1
+    },
+    {
+      "book_id": 55937,
+      "word": "haikarais",
+      "books": 1
+    },
+    {
+      "book_id": 62905,
+      "word": "dubniakin",
+      "books": 1
+    },
+    {
+      "book_id": 62364,
+      "word": "peisistratus",
+      "books": 1
+    },
+    {
+      "book_id": 62137,
+      "word": "disbro",
+      "books": 1
+    },
+    {
+      "book_id": 39259,
+      "word": "yax",
+      "books": 1
+    },
+    {
+      "book_id": 11357,
+      "word": "scharnhoff",
+      "books": 1
+    },
+    {
+      "book_id": 23833,
+      "word": "shiang",
+      "books": 1
+    },
+    {
+      "book_id": 14540,
+      "word": "gorla",
+      "books": 1
+    },
+    {
+      "book_id": 53048,
+      "word": "sandcat",
+      "books": 1
+    },
+    {
+      "book_id": 62964,
+      "word": "cresswell",
+      "books": 1
+    },
+    {
+      "book_id": 59143,
+      "word": "carom",
+      "books": 1
+    },
+    {
+      "book_id": 49816,
+      "word": "rapallo",
+      "books": 1
+    },
+    {
+      "book_id": 67338,
+      "word": "exm",
+      "books": 1
+    },
+    {
+      "book_id": 39866,
+      "word": "waldseem",
+      "books": 1
+    },
+    {
+      "book_id": 73953,
+      "word": "sergy",
+      "books": 1
+    },
+    {
+      "book_id": 73490,
+      "word": "quilly",
+      "books": 1
+    },
+    {
+      "book_id": 8106,
+      "word": "hazey",
+      "books": 1
+    },
+    {
+      "book_id": 61933,
+      "word": "kasperi",
+      "books": 1
+    },
+    {
+      "book_id": 69303,
+      "word": "granacci",
+      "books": 1
+    },
+    {
+      "book_id": 70731,
+      "word": "cuccu",
+      "books": 1
+    },
+    {
+      "book_id": 53263,
+      "word": "peterssen",
+      "books": 1
+    }
+  ],
+  "unprobed": [],
+  "batches": [
+    {
+      "name": "scaling-1",
+      "book_ids": [
+        75941,
+        55234,
+        75152,
+        43880,
+        27167,
+        20550,
+        1384,
+        2571,
+        8035,
+        1990,
+        30592,
+        59308,
+        58675,
+        78786,
+        25234,
+        66861,
+        43537,
+        11446,
+        4322,
+        20575,
+        58044,
+        11465,
+        22372,
+        45231,
+        16937,
+        31158,
+        56520,
+        23542,
+        39372,
+        60698,
+        43853,
+        55573,
+        54695,
+        17608,
+        24002
+      ]
+    },
+    {
+      "name": "scaling-2",
+      "book_ids": [
+        23494,
+        11150,
+        71758,
+        61919,
+        30361,
+        60911,
+        11970,
+        77673,
+        29012,
+        14024,
+        30319,
+        41579,
+        30209,
+        51175,
+        19240,
+        79060,
+        49502,
+        21027,
+        48273,
+        56838,
+        67724,
+        21206,
+        18765,
+        25139,
+        50851,
+        7473,
+        59357,
+        67870,
+        74416,
+        2398,
+        78705,
+        66400,
+        25605,
+        65442,
+        12556
+      ]
+    },
+    {
+      "name": "scaling-3",
+      "book_ids": [
+        67192,
+        58226,
+        50604,
+        61499,
+        5593,
+        68891,
+        75548,
+        60024,
+        71285,
+        26788,
+        72309,
+        22701,
+        32767,
+        75634,
+        64991,
+        3161,
+        46679,
+        44840,
+        46840,
+        26636,
+        13312,
+        53776,
+        17741,
+        27537,
+        53078,
+        68314,
+        34365,
+        15281,
+        16757,
+        2428,
+        55590,
+        79806,
+        53914,
+        55173,
+        20381
+      ]
+    },
+    {
+      "name": "scaling-4",
+      "book_ids": [
+        10426,
+        59622,
+        66680,
+        11255,
+        77768,
+        56663,
+        48893,
+        46565,
+        33205,
+        77382,
+        63778,
+        66288,
+        8002,
+        30231,
+        64984,
+        22228,
+        27399,
+        25346,
+        31936,
+        16188,
+        39697,
+        72966,
+        46147,
+        41543,
+        4065,
+        48770,
+        25228,
+        78657,
+        48063,
+        26757,
+        77020,
+        23886,
+        2185,
+        31043,
+        61743
+      ]
+    },
+    {
+      "name": "fault-1",
+      "book_ids": [
+        8253,
+        28227,
+        24967,
+        48769,
+        21553,
+        9840,
+        60108,
+        45075,
+        64224,
+        56441,
+        62312,
+        70643,
+        72715,
+        68633,
+        17198,
+        12780,
+        30436,
+        43179,
+        45021,
+        2387
+      ]
+    },
+    {
+      "name": "fault-2",
+      "book_ids": [
+        78894,
+        54514,
+        25582,
+        56300,
+        34133,
+        23578,
+        66342,
+        21096,
+        44354,
+        5314,
+        23193,
+        54188,
+        70843,
+        50877,
+        42962,
+        69727,
+        68315,
+        33672,
+        59870,
+        55937
+      ]
+    },
+    {
+      "name": "fault-3",
+      "book_ids": [
+        62905,
+        62364,
+        62137,
+        39259,
+        11357,
+        23833,
+        14540,
+        53048,
+        62964,
+        59143,
+        49816,
+        67338,
+        39866,
+        73953,
+        73490,
+        8106,
+        61933,
+        69303,
+        70731,
+        53263
+      ]
+    }
+  ]
+}

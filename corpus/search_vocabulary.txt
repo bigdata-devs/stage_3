@@ -1,0 +1,106 @@
+# Search vocabulary of the load benchmark (DECISIONS.md #28), carried over from the Stage 2 mix
+# (test/load/search_benchmark.js before 2026-12-05, inheritance H12): the same words, phrases and
+# weights, where a weight is how often a reader would type the query. `go run ./cmd/corpus
+# workload` reads this file, measures every query on the corpus and writes corpus/workload.json,
+# which k6 reads. One query per line: its weight, then the query; lines starting with # and blank
+# lines are ignored. A query of two or more words is a phrase. The comment of each group says how
+# Stage 2 chose it; the band each query gets now comes from the corpus, not from these groups.
+
+# common words: in 19-22 of the 22 Stage 2 books
+10 love
+6 death
+5 heart
+5 night
+5 house
+5 life
+5 sea
+4 father
+4 mother
+4 friend
+3 peace
+3 water
+3 world
+3 time
+
+# mid words: in 8-18 of them
+5 king
+5 war
+4 ship
+3 queen
+3 garden
+3 letter
+3 money
+3 church
+3 gold
+3 horse
+3 journey
+3 river
+3 history
+3 adventure
+2 dinner
+2 storm
+2 soldier
+2 winter
+2 marriage
+2 fortune
+2 mountain
+2 forest
+2 doctor
+2 prison
+2 sword
+2 captain
+2 battle
+2 science
+2 ocean
+2 castle
+2 island
+1 wedding
+1 tiger
+
+# rare words: in 1-7 of them
+2 whale
+2 monster
+1 elephant
+1 rabbit
+1 telescope
+1 volcano
+1 balloon
+1 telegraph
+1 detective
+1 harpoon
+1 vampire
+1 guillotine
+1 locomotive
+1 microscope
+
+# named words: characters of famous books
+2 alice
+2 hamlet
+1 ahab
+1 frankenstein
+
+# no match words: anachronisms no 19th-century book contains
+1 quidditch
+1 smartphone
+1 spaceship
+
+# stop word only: a lone stop word, never indexed
+1 the
+
+# phrases: two-word queries, answered with the books holding both words
+3 old man
+2 father mother
+2 dark night
+2 young lady
+2 king queen
+2 sea ship
+2 love letter
+2 war peace
+1 poor child
+1 gold money
+1 storm sea
+1 horse soldier
+1 river mountain
+1 captain ship
+1 white whale
+1 mad hatter
