@@ -1837,6 +1837,167 @@ descarga solo las de su tipo.)*
 - **Alternativa descartada:** repartir solo por días, sin condiciones de entrada y salida. Un
   retraso o un fallo se descubriría al llegar al laboratorio, no antes.
 
+## #28 — Diseño del experimento: pregunta, carga, configuraciones, medidas, tiempos y caídas
+
+- **Fecha:** 2026-12-04. **Decidida por:** Tomás (Integrador), nivel a nivel en el chat. Es la tarea
+  E1 del reparto (#27) y el punto "antes de medir" de la Fase 4 (enunciado §4.1).
+- **1. La pregunta.** Se plantea como la decisión de una empresa. Una biblioteca digital pone en
+  producción su buscador, con muchas búsquedas y actualizaciones de vez en cuando (base de 1.000
+  libros y actualización de 200, #7). ¿Qué arquitectura despliega? Se compara:
+  - cuánta carga aguanta con un tiempo de respuesta garantizado, al crecer el número de máquinas;
+  - cuánto tarda un libro nuevo en salir en las búsquedas (frescura);
+  - cuánto cuesta en CPU, memoria y red, incluidas las copias de datos y los procesos de apoyo;
+  - qué caídas aguanta sin cortar el servicio y sin perder datos.
+
+  Además, lo propio de cada diseño (§3.1 y §3.2 del enunciado):
+  - **A:** el coste de guardar copias completas y de publicar cada versión, frente a buscar en
+    memoria local;
+  - **B:** el efecto del acceso remoto (búsquedas de un trozo frente a búsquedas de los dos), de
+    la replicación y del reparto de trozos. El reparto está apagado (#3): se justifica en el
+    informe.
+
+  **Hipótesis (H14):**
+  - A busca más rápido y escala casi en línea recta, porque cada instancia tiene su copia. Gasta
+    más memoria y muestra las actualizaciones más tarde: de unos 34 s a 2,5 min (#25).
+  - B ve las actualizaciones en segundos o menos. Puede saturarse en `pc-1427`, donde se mezcla
+    toda búsqueda, y nota la indexación en sus búsquedas, porque los dos usan las mismas bases.
+
+  **Lo que cambiaría la decisión** (§4.3): que el catálogo crezca, porque A guarda el índice
+  entero en cada instancia, o que se actualice más a menudo.
+- **2. La carga.** Cada ejecución tiene cuatro fases en orden.
+
+  | Fase | Qué pasa |
+  |---|---|
+  | 1. Carga de la base | Los 1.000 libros, sin búsquedas |
+  | 2. Comprobación | Las consultas fijas contra su respuesta esperada (`control -check-queries`, #23). Si falla, la ejecución no vale |
+  | 3. Día normal | Solo búsquedas, por escalones de clientes |
+  | 4. Día de novedades | Búsquedas a ritmo fijo (25 clientes) mientras entra una tanda de la actualización |
+
+  Las búsquedas son la mezcla del Stage 2 (H12): pesos de tráfico real, un 20 % de dos palabras,
+  algunas sin resultados, filtros, y la semilla 2026, para que A y B reciban las mismas peticiones.
+  Tiene dos cambios:
+  - las franjas común, media y rara se recalibran con la frecuencia de cada palabra en la base de
+    1.000 libros;
+  - cada búsqueda lleva una etiqueta con el trozo de B que toca: el de abajo, el de arriba o los
+    dos (el corte está en `lentement`, #3). En A sirve de control.
+- **3. Las configuraciones.** Base y 3 configuraciones, iguales en A y B (§4.1). Una instancia de
+  cada oficio por trabajadora y los mismos límites de CPU en los dos diseños.
+
+  | Config. | Trabajadoras | Instancias por oficio |
+  |---|---|---|
+  | Base | `pc-1416` | 1 |
+  | C2 | + `pc-1415` | 2 en 2 máquinas |
+  | C3 | + `pc-1423` | 3 en 3 máquinas |
+  | C4 | + `pc-1424` | 4 en 4 máquinas |
+
+  - Son máquinas físicas, no procesos: no hay escalado de procesos que etiquetar.
+  - La capa de datos no cambia entre configuraciones y se informa aparte (§2.1):
+    - **A:** 3 máquinas con base;
+    - **B:** 5 máquinas con base, más los `mongos` y los servidores de configuración.
+  - Se descarta una configuración de 2 instancias por máquina: el Stage 2 vio que no gana nada
+    (H14), y no cabe en el tiempo de laboratorio.
+- **4. Las medidas.** Cada una con su unidad, su inicio y su fin (§4.2).
+
+  | Medida | Unidad | Empieza | Termina | Herramienta |
+  |---|---|---|---|---|
+  | Ingesta | libros guardados/s | se apuntan las tareas | el último libro tiene su marca `complete/<id>` (#14) | `control` |
+  | Indexación | fichas/s, también libros/s | se reclama la primera tarea de indexar | se cierra la última | logs de tareas |
+  | Publicación (solo A) | s y MB | termina la indexación | todas las instancias sirven la versión nueva | logs de búsqueda |
+  | Búsqueda | búsquedas correctas/s; media, p95 y máximo en ms; % de errores y de tiempos agotados | empieza la medida del escalón | acaba (las subidas no cuentan) | k6 |
+  | Frescura | s: mediana, p95 y máximo | se cierra la tarea de indexar el libro | todas las instancias listas lo devuelven bien | sonda nueva |
+  | Recursos | % de CPU, MB de memoria y MB/s de red, por máquina y por contenedor, cada 3 s | — | — | muestreo |
+  | Recuperación | s de corte y de vuelta; tareas reasignadas; libros perdidos, duplicados u obsoletos | la caída | todo listo y conciliado | punto 6 |
+
+  - **Frescura:**
+    - la sonda pregunta a cada instancia directamente, no a la pasarela ("from the eligible
+      backends");
+    - busca cada libro por una palabra que solo tiene él;
+    - la tarea cerrada y la respuesta se cronometran con el reloj de la sonda, para que no entre el
+      desfase entre máquinas.
+  - **Recursos por contenedor:** separan el coste del buscador del de la base, `mongos`, Garage y
+    Consul.
+  - **Coherencia:** la ley de Little (clientes = búsquedas/s × tiempo de respuesta, H12).
+  - **Para la decisión:**
+    - la **capacidad con garantía**: el máximo de búsquedas/s con p95 ≤ 500 ms y menos de un 1 % de
+      errores;
+    - el **coste por capacidad**: CPU y memoria de todo el clúster entre esa capacidad.
+  - **Con cada ejecución se guarda:** la etiqueta y el commit (#17), las versiones, la frecuencia
+    de CPU de cada máquina (H13) y el desfase de los relojes.
+- **5. Tiempos y repeticiones.**
+  - **Clientes:** 1, 25, 100 y 200, en modelo cerrado y sin pausa (H12). Se ajustan con una prueba
+    corta en el laboratorio antes de la S3: si con 200 no se satura, se sube.
+  - **Escalones:** 10 s de subida y 30 s de medida (H12). Antes de cada configuración, 20 s de
+    calentamiento que se descartan.
+  - **Repeticiones:** 3 de la fase 3 en cada configuración (H13), con intervalo de confianza.
+  - **Varios ordenadores:**
+    - k6, la sonda y el lanzador de caídas corren en el sexto ordenador (#22), y se muestrea su
+      CPU para saber que no es él quien se satura;
+    - el muestreo corre en las cinco máquinas a la vez;
+    - entre configuraciones se espera a que la pasarela haya sacado de su lista la trabajadora
+      apagada.
+  - **Cargar una vez y bajar de máquinas.** En cada diseño:
+    - se despliega C4, se carga la base una vez y se comprueba;
+    - se mide C4, luego C3, luego C2 y por último la base, apagando una trabajadora cada vez.
+  - **Las tandas de la actualización.** Los 200 libros se reparten en 4 tandas de 35 (una por
+    configuración, fase 4) y 3 de 20 (una por caída). Son las mismas tandas, en el mismo orden, en
+    A y B.
+    - **Diferencia inevitable (§4.1):** cada configuración indexa libros distintos. Por eso la
+      indexación se compara en fichas/s.
+  - **Presupuesto:** unos 12 min para desplegar y cargar, unos 12 min por configuración y unos 24 min
+    de caídas. Son unos 85 min por diseño y unas 3 h para los dos, cambio de diseño incluido.
+  - **Cada bloque es un comando** del sexto ordenador. Sus resultados salen con `collect.sh` al
+    acabar el bloque, no al final de la sesión.
+  - **Si falta tiempo, este orden:**
+    1. C2 y C4 de los dos diseños;
+    2. F1;
+    3. la base y C3;
+    4. F2;
+    5. F3.
+
+    Lo que falte va a la sesión de reserva.
+- **6. Las caídas.** Los tres escenarios se hacen en los dos diseños.
+
+  | | Máquinas | A (límite 3, #26) | B (límite 2, #3) |
+  |---|---|---|---|
+  | F1 | `pc-1424` | dentro | dentro |
+  | F2 | `pc-1424` + `pc-1416`, a la vez | dentro | dentro, en el límite |
+  | F3 | `pc-1424` + `pc-1415` + `pc-1416` | dentro | prueba de límite: `rs1` sin mayoría |
+
+  - **Qué se induce:** `docker kill` de los contenedores de la máquina, una parada brusca del
+    proceso. Las tareas a medias se quedan sin soltar, así que se prueba que el lease caduque y
+    otra trabajadora las retome.
+    - La desconexión de red y el nodo vacío (#9) no forman parte de la comparación.
+    - El tipo de caída se apunta en cada ejecución.
+  - **Cada ejecución (~8 min):**
+    1. 1 min de línea base sana, con 25 clientes y una tanda de 20 libros entrando;
+    2. la caída en el segundo 60;
+    3. las máquinas caídas juntas durante 2 min;
+    4. la restauración (`node.sh`, y esperar a `status` sano);
+    5. se mide cuándo la máquina recuperada vuelve a recibir trabajo.
+  - **Quién lanza la caída:** una persona en cada máquina afectada, con un comando que apunta la
+    hora exacta. No se depende del SSH.
+  - **Antes de cada caída se escribe:** la línea base, el comportamiento esperado, el límite
+    declarado y la restauración (§5). Salen de `docs/design_a.md` y `docs/design_b.md`.
+  - **Disponibilidad (§5.2):**
+    - aciertos, fallos, tiempos agotados y latencia, segundo a segundo, correlacionados con los
+      cambios de readiness y de la lista de la pasarela;
+    - cualquier periodo sin servicio se declara como tal.
+  - **Integridad (§5.3):** cada libro confirmado antes y durante la caída tiene que estar:
+    - en Garage, con su suma;
+    - publicado en la base;
+    - encontrable por su palabra única.
+
+    Se cuentan las tareas reintentadas, las perdidas y las duplicadas, y se distingue lo
+    inaccesible un rato de lo perdido para siempre.
+  - **Opcional:** la prueba de límite de B con `pc-1424` y `pc-1423` caídas (los servidores de
+    configuración sin mayoría) se hace solo si sobra tiempo.
+- **Lo que sale de aquí:**
+  - las herramientas de E2: la mezcla recalibrada con etiquetas de trozo, la sonda de frescura, el
+    muestreo por máquina y contenedor, el lanzador de caídas con su línea de tiempo y la
+    conciliación;
+  - el orquestador de bloques del sexto ordenador;
+  - el guion del vídeo (P4).
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y
