@@ -36,8 +36,131 @@ siguiente, en este orden:
 | Sáb 12 | Informe final, README, vídeo subido |
 | Dom 13 | Entrega |
 
-El informe (objetivos, cambios desde el Stage 2, diagramas, método) lo pueden empezar ya Auditoría
-y Laboratorio, en paralelo.
+### Reparto hasta la entrega (`DECISIONS.md` #27)
+
+Cada tarea dice quién la hace y tres cosas:
+- **Entra si:** lo que hay que comprobar en el repo antes de empezarla. Si no se cumple, no se
+  empieza: se anota en el Inbox y se avisa a quien tenía la tarea anterior.
+- **Hecha si:** lo que hay que comprobar al acabarla.
+- **Pasa a:** a quién se avisa al acabar, por el grupo del equipo.
+
+El Integrador marca sus tareas aquí. Laboratorio y Auditoría apuntan "Hecho: <tarea>" en el Inbox,
+y el Integrador las marca. Los cinco van a las tres sesiones de laboratorio: dirige quien figura
+abajo, y el resto atiende una máquina cada uno.
+
+**Cadena principal, en este orden:**
+
+- [ ] **E1. Diseño del experimento** (Fase 4, "antes de medir"). Lo hace Tomás.
+  - Entra si: el B está ensayado en el portátil (hecho, #3).
+  - Hecha si: está en `DECISIONS.md` y lo ha aprobado Tomás. Tiene que incluir la pregunta, la
+    carga, la base y 3 configuraciones de escala, las métricas de §4.2, el calentamiento, la
+    ventana de medida y las repeticiones, y los escenarios de fallo con su límite y su
+    restauración.
+  - Pasa a: Tomás (E2), y Alejandro y Carlos (guion del vídeo).
+- [ ] **E2. Herramientas del experimento.** Lo hace Tomás. Son cinco: la carga de búsquedas, el
+  muestreo por máquina, la sonda de frescura, el lanzador de caídas con su línea de tiempo y la
+  conciliación de integridad.
+  - Entra si: E1 está hecha.
+  - Hecha si: cada herramienta está fusionada y probada en el portátil contra los dos diseños.
+  - Pasa a: Tomás (E4).
+- [ ] **E3. Sexto ordenador** (#22). Lo hace Tomás, en el repo.
+  - Entra si: nada.
+  - Hecha si: el fichero de clúster tiene su tipo de máquina, y el paquete le lleva los libros y
+    los sirve sin Go, probado en el portátil.
+  - Pasa a: Alejandro y Carlos, que lo montan en la S2.
+- [ ] **E4. Sección de la S3 en `RUNBOOK.md` y ensayo de los dos diseños en el portátil.** Lo hace
+  Tomás.
+  - Entra si: E2 y E3 están hechas.
+  - Hecha si: el ensayo completo de la S3 termina sin fallos abiertos.
+  - Pasa a: Alejandro y Carlos (S3).
+
+**Laboratorio y arreglos, en este orden:**
+
+- [ ] **L1. S1, lunes 7: Diseño A.** La dirige Javier; el paquete sale de su portátil.
+  - Entra si: se cumple la lista "Before leaving home" de `RUNBOOK.md`, "Third lab session".
+  - Hecha si:
+    - los tres `results/lab-2026-12-07-*` están en `main`, con su README;
+    - los relojes están en el inventario;
+    - los fallos están en el Inbox.
+  - Pasa a: Tomás.
+- [ ] **L2. Martes 8: arreglos de la S1 y etiqueta `lab-2026-12-09`.** Lo hace Tomás.
+  - Entra si: L1 está hecha.
+  - Hecha si:
+    - el Inbox del Diseño A está procesado;
+    - los desfases de reloj están en #3;
+    - la revisión de fin de la Fase 2 está hecha;
+    - la etiqueta está subida y el paquete construido, con el B y las herramientas que estén
+      listas.
+  - Pasa a: Alejandro y Carlos (S2).
+- [ ] **L3. S2, miércoles 9: Diseño B.** La dirigen Alejandro y Carlos.
+  - Entra si: la etiqueta `lab-2026-12-09` existe y la lista previa de su sección del `RUNBOOK.md`
+    se cumple.
+  - Hecha si: sus `results/` están en `main`, con su README, y los fallos en el Inbox.
+  - Pasa a: Tomás.
+- [ ] **L4. Arreglos de la S2 y etiqueta para la S3.** Lo hace Tomás.
+  - Entra si: L3 y E4 están hechas.
+  - Hecha si: el Inbox del Diseño B está procesado, la revisión de fin de la Fase 3 está hecha, y
+    la etiqueta está subida con el paquete construido.
+  - Pasa a: Alejandro y Carlos (S3).
+- [ ] **L5. S3, jueves 10: experimentos emparejados, caídas, integridad y vídeo.** La dirigen
+  Alejandro y Carlos.
+  - Entra si: L4 está hecha y el guion del vídeo está listo.
+  - Hecha si: todas las ejecuciones previstas en E1 están en `main`, con su README, y el vídeo
+    está grabado.
+  - Pasa a: Tomás (A1) y Aythami (reproducción).
+- [ ] **L6. Viernes 11: sesión de reserva**, solo para repetir lo que haya fallado. La dirigen
+  Alejandro y Carlos.
+  - Entra si: A1 dice qué hay que repetir.
+  - Hecha si: lo repetido está en `main`.
+  - Pasa a: Tomás.
+
+**Análisis, informe y entrega:**
+
+- [ ] **A1. Análisis, gráficas y recomendación** (Fases 4 y 5). Lo hace Tomás.
+  - Entra si: L5 está hecha.
+  - Hecha si:
+    - las tablas comparan A y B con run IDs y unidades;
+    - la recomendación incluye sus límites y lo que la cambiaría;
+    - la revisión de fin de la Fase 4 está hecha.
+  - Pasa a: todos (informe).
+- [ ] **A2. Informe PDF y `README.md`.** Lo hace Tomás, con los borradores del equipo.
+  - Entra si: A1 está hecha.
+  - Hecha si:
+    - la matriz de requisitos está en verde;
+    - Aythami ha revisado el informe;
+    - el informe enlaza el repo y el vídeo;
+    - la revisión de fin de la Fase 5 está hecha.
+  - Pasa a: Tomás (entrega).
+- [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
+  - Entra si: A2 está hecha.
+  - Hecha si: el PDF está en el campus virtual.
+  - Pasa a: todos (defensa).
+
+**En paralelo, desde ya:**
+
+- [ ] **P1. `docs/requirements_matrix.md`.** Lo hace Aythami.
+  - Entra si: nada.
+  - Hecha si: cada punto de `CLAUDE.md` §3.2 tiene su evidencia, o su hueco anotado en el Inbox.
+    Tiene que estar en verde antes del sábado 12.
+  - Pasa a: Tomás.
+- [ ] **P2. Reproducir una ejecución de cada tipo desde `RUNBOOK.md`.** Lo hace Aythami; es el
+  "Hecho cuando" de la Fase 4.
+  - Entra si: es la S2 o la S3.
+  - Hecha si: su `results/` está en `main`.
+  - Pasa a: Tomás.
+- [ ] **P3. Borradores de las partes del informe que no necesitan resultados**: objetivos, cambios
+  desde el Stage 2 y método. Los hacen Javier, Alejandro, Carlos y Aythami, fuera del repo.
+  - Entra si: nada; el método, cuando E1 esté hecha.
+  - Hecha si: el texto está en manos de Tomás.
+  - Pasa a: Tomás (A2).
+- [ ] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos.
+  - Entra si: E1 está hecha (el guion) y L5 está hecha (subirlo).
+  - Hecha si:
+    - el guion dice qué ejecución muestra cada escena, antes del jueves 10;
+    - el vídeo está en YouTube, no listado y con el título de `CLAUDE.md` §3.2, y su enlace lo
+      tiene Tomás.
+  - Pasa a: Tomás.
+- [ ] **P5. Defensa (Fase 6).** La preparan todos, después de A3.
 
 1. **Cerrar el Diseño A** (antes de la S1, ahora el lunes 7):
    - PR (d), replica set de MongoDB (#26, "Implementación, paso 1"): comprobado en el portátil el
@@ -72,13 +195,14 @@ y Laboratorio, en paralelo.
    leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. Sigue
    abierto si el lunes se añade un segundo despliegue con el B (`lab-2026-12-07-2`, #17).
+4. **Ahora: E1, el diseño del experimento** (Tomás), siguiendo el reparto de arriba (#27).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `docs: add the checklist of the design a lab session`
+**Último commit (asunto):** `docs: assign the remaining tasks with entry and exit checks`
 
 ---
 
@@ -495,6 +619,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 26. Lista de tareas y datamart en un replica set de MongoDB, igual en los dos diseños: 3 máquinas
     de datos (`pc-1427`, `pc-1424`, `pc-1423`); Garage sin replicar en `pc-1427` (recorte del
     2026-12-02); límite, cualquier caída sin `pc-1427` y con como mucho una de las otras dos.
+27. Reparto hasta la entrega: cada tarea con responsable, "Entra si", "Hecha si" y "Pasa a"; los
+    cinco van a las sesiones de laboratorio.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

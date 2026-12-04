@@ -1807,6 +1807,36 @@ descarga solo las de su tipo.)*
 
 ---
 
+## #27 — Reparto hasta la entrega; cada tarea con su entrada, su salida y a quién pasa
+
+- **Fecha:** 2026-12-04. **Decidida por:** Tomás (Integrador), en nombre del grupo.
+- **Decisión:**
+  - Cada tarea que queda hasta la entrega tiene un responsable en `PLAN.md` ("Reparto hasta la
+    entrega"). No cambian los roles de `CONTEXT.md` §4: solo el Integrador escribe código,
+    despliegue, scripts y `docs/report`.
+  - Cada tarea lleva tres líneas:
+    - **Entra si:** lo que tiene que estar hecho antes de empezarla;
+    - **Hecha si:** la comprobación de que está terminada del todo;
+    - **Pasa a:** a quién se avisa al acabar, y de qué.
+  - **Al empezar**, el responsable hace `git pull`, lee "Tarea inmediata" y comprueba su "Entra
+    si" en el repo, no de memoria. Si no se cumple, no empieza: lo anota en el Inbox y avisa a
+    quien tenía la tarea anterior.
+  - **Al acabar**, comprueba su "Hecha si" y avisa a quien indica "Pasa a" por el grupo del
+    equipo.
+    - El Integrador marca la tarea en `PLAN.md`, en el commit que la cierra.
+    - Laboratorio y Auditoría solo pueden tocar el Inbox de `PLAN.md` (`CLAUDE.md` §6). Ahí
+      apuntan "Hecho: <tarea>", con fecha y dónde está la evidencia, y el Integrador la marca.
+  - Los cinco van a las tres sesiones de laboratorio. Dirige cada sesión quien figura en el
+    reparto; el resto atiende una máquina cada uno.
+- **Por qué:**
+  - Quedan nueve días y cuatro sesiones encadenadas. Si una tarea empieza sin que esté lista la
+    anterior, se pierde tiempo de laboratorio, que es el recurso más escaso.
+  - El "Entra si" de cada tarea vuelve a comprobar el "Hecha si" de la anterior. Así cada entrega
+    la revisan dos personas sin trabajo extra.
+  - Es el mismo principio que el protocolo de relevo entre cuentas, extendido a todo el equipo.
+- **Alternativa descartada:** repartir solo por días, sin condiciones de entrada y salida. Un
+  retraso o un fallo se descubriría al llegar al laboratorio, no antes.
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y
