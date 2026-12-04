@@ -151,6 +151,13 @@ agent having joined the server. If the server cannot be reached, `up` fails afte
 A `data` machine that comes back after a fault only needs `up`: its member rejoins the replica set,
 and an emptied one copies the data again from the others.
 
+**Design B, restarting a stopped cluster with its data** (every machine `down`, volumes kept): a
+shard member that already belongs to the cluster waits, when it starts, until a majority of the
+config servers answers, and `data` and `up` wait for it. Started one machine after another, the
+first one waits for config servers that are not up yet and fails after about 2 minutes. Run `data`
+on every `data` and `rs1` machine **at the same time** (each one in its own terminal), then `up` as
+usual; no `init`. A single machine that comes back while the others run is not affected.
+
 ## 5. Check it
 
 ```bash
