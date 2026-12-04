@@ -2058,6 +2058,38 @@ descarga solo las de su tipo.)*
     - ahí el buscador lee de la misma base que el indexador, así que cada libro sale en la primera
       pregunta, por debajo de la resolución.
     - La prueba contra los dos diseños va en el ensayo de E4.
+- **Implementación, PR 3 (2026-12-04): el muestreo de recursos.**
+  - **Dónde corre.** Cada máquina tiene un servicio `sampler` en `compose.worker.yml` y
+    `compose.infra.yml`:
+    - `node.sh up` lo arranca solo, así que nadie tiene que acordarse;
+    - usa la imagen `docker:29-cli`, que va en el paquete, y el script
+      `deploy/sampler/sample.sh`;
+    - lleva la red del anfitrión y el socket de Docker en solo lectura.
+  - **Qué apunta, cada 3 s,** en `dist/samples/samples-<máquina>-<minuto UTC>.csv`, una fila por
+    máquina y una por contenedor:
+    - la CPU en núcleos (1,0 es un núcleo entero);
+    - la memoria en uso y su límite, en MB;
+    - la red y el disco acumulados, en MB. Los MB/s salen restando dos filas, así que una muestra
+      que se retrase no pierde tráfico;
+    - en la fila de la máquina, los MHz medios de sus núcleos (H13).
+  - **Al arrancar** escribe `meta-<máquina>.txt`: el modelo de CPU, los núcleos, la RAM, el kernel
+    y la versión de Docker.
+  - **Cómo sale del laboratorio.** `collect.sh send` junta los minutos ya cerrados en `samples.csv`,
+    los borra de `dist/samples/` y copia el `meta` como `sampler-meta.txt`. Así cada bloque se
+    lleva solo lo suyo, sin repetir. Cortar las ventanas y sacar las medias va en el PR 5.
+  - **Límites:**
+    - `docker stats` redondea la red y el disco de cada contenedor a 3–4 cifras: sirven para
+      ventanas largas. La red de la máquina sale de `/proc/net/dev` y es exacta (todas las
+      interfaces menos `lo` y las de Docker);
+    - el muestreo gasta algo de CPU en Docker cada 3 s. Es igual en A y B, y el contenedor
+      `sampler` sale en sus propias filas, así que su coste queda medido;
+    - la hora es la del reloj de cada máquina; `node.sh status` mide el desfase;
+    - en el ensayo de una sola máquina, cada `sampler` ve todos los contenedores del ordenador.
+  - **Lo que queda para otros PR:**
+    - `fault.sh` (PR 4) deja vivo el `sampler` al tumbar una máquina, para verla durante la caída;
+    - el sexto ordenador tendrá el mismo servicio cuando E3 le dé su tipo de máquina.
+  - **Descartado:** Prometheus con cAdvisor y node-exporter. Son más imágenes y más piezas para
+    montar en el laboratorio, cuando lo único que hace falta es guardar unos CSV.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

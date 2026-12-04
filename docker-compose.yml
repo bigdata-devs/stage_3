@@ -246,6 +246,22 @@ services:
       indexing:
         condition: service_healthy
 
+  # On demand, as on the cluster machines (deploy/compose.worker.yml): the resource sampler of
+  # DECISIONS.md #28, into dist/samples/. docker compose --profile sampling up -d sampler
+  sampler:
+    image: docker:29-cli
+    profiles: ["sampling"]
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["/bin/sh", "/sampler/sample.sh"]
+    environment:
+      NODE: "${NODE:-laptop}"
+      SAMPLE_INTERVAL: "${SAMPLE_INTERVAL:-3}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/sampler:/sampler:ro
+      - ./dist/samples:/samples
+
 volumes:
   garage-data:
   mongo-data:

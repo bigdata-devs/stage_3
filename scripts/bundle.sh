@@ -25,6 +25,7 @@ THIRD_PARTY_IMAGES=(
   "data mongo mongo:7"
   "infra garage dxflrs/garage:v2.5.0"
   "infra,worker consul hashicorp/consul:2.0.4"
+  "infra,worker sampler docker:29-cli"
 )
 
 die() { echo "bundle.sh: $*" >&2; exit 1; }
@@ -36,7 +37,7 @@ usage() {
 
 dist_of() {
   case "$1" in
-    incoming|outbox|control) die "'$1' is reserved in dist/ for collected results (DECISIONS.md #24)" ;;
+    incoming|outbox|control|samples) die "'$1' is reserved in dist/ for collected results (DECISIONS.md #24)" ;;
   esac
   echo "$repo/dist/${1//\//-}"
 }
