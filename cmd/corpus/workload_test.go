@@ -78,7 +78,7 @@ func TestProbeWordsUseTheRarestWordOfEachBook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []workloadProbe{{BookID: 3, Word: "lighthouse", Books: 1}, {BookID: 2, Word: "harpoon", Books: 2}}
+	want := []workloadProbe{{BookID: 3, Word: "lighthouse", Books: 1, Postings: 4}, {BookID: 2, Word: "harpoon", Books: 2, Postings: 3}}
 	if !reflect.DeepEqual(probes, want) || len(unprobed) != 0 {
 		t.Fatalf("probes = %+v and unprobed %v, want %+v and none", probes, unprobed, want)
 	}

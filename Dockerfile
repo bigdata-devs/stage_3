@@ -18,5 +18,6 @@ RUN apk add --no-cache ca-certificates \
     && chown -R boogle:boogle /data
 COPY --from=builder /out/boogle /usr/local/bin/boogle
 COPY --from=builder /src/corpus/expected /usr/share/boogle/expected
+COPY --from=builder /src/corpus/workload.json /usr/share/boogle/workload.json
 USER boogle
 ENTRYPOINT ["/usr/local/bin/boogle"]

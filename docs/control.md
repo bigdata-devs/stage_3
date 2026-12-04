@@ -38,13 +38,17 @@ The task list is the MongoDB database named by `MONGO_URI` and `MONGO_DATABASE`
 | `-verify` | — | `false` | Check that every book whose index task is done is published by search |
 | `-check-queries` | — | — | Expected-results file to compare with the search answers ([Query-check mode](#query-check-mode)) |
 | `-publish` | — | `false` | Publish the next index snapshot of Design A and wait for it ([Publish mode](#publish-mode)) |
+| `-batch` | — | — | Submit this update batch of the workload and measure its freshness ([Batch mode](#batch-mode)) |
+| `-workload` | `WORKLOAD_FILE` | `/usr/share/boogle/workload.json` | Benchmark workload file (`corpus workload`), only used by `-batch` |
+| `-consul` | `CONSUL_URL` | — | A Consul agent, only used by `-batch` |
 | `-wait-timeout` | — | `30m` | How long to wait for every book to settle; the tasks go on after it |
 | `-ingestion-url` | `INGESTION_URL` | `http://localhost:7001` | An ingestion worker, only used by `-discover` |
 | `-search-url` | `SEARCH_URL` | `http://localhost:7003` | The search API, only used by `-verify` and `-check-queries` |
 | `-timeout` | — | `30s` | Time limit of one HTTP call to a worker |
 
 A run needs `-ids` and/or `-from`/`-to`, `-discover` or `-retry-failed` (except in
-`-verify` and `-check-queries` modes, which submit nothing). Flags override environment variables, so no
+`-verify` and `-check-queries` modes, which submit nothing, and in `-publish` and `-batch` modes,
+which choose their own work). Flags override environment variables, so no
 `localhost` address is hard-coded.
 
 How many books are worked on at once is not a Control Module setting: it is the sum
@@ -252,6 +256,37 @@ Every worker submits the same task ID, so the cluster gets one task without a le
 for T_max. The worker logs `[PUBLISH] publication requested` with the reason and the first and last
 unpublished index task.
 
+## Batch mode
+
+The `-batch <name>` flag measures index freshness (§4.2 of the statement, `DECISIONS.md` #28). It
+reads the batch `<name>` (`scaling-1` … `scaling-4`, `fault-1` … `fault-3`) from `-workload`,
+together with each book's probe word and postings, and refuses to start if any of its books is
+already on the task list. Then `control.FreshnessProbe`:
+1. submits the ingest tasks of the batch;
+2. every 250 ms, reads the step of each book, asks Consul for the `boogle-search` instances whose
+   checks pass (`/v1/health/service/boogle-search?passing=1`, the pool the gateway routes to) and
+   searches each indexed book's probe word with `limit=100` straight on every ready instance,
+   bypassing the gateway;
+3. sends at most 4 probe queries to an instance per round, the book indexed longest ago first,
+   and all of the instance's pending books in the round after it showed a new one;
+4. stops when every book failed or is returned by every ready instance, or after `-wait-timeout`.
+
+Every time is read on the control's clock, so clock skew between machines does not enter the
+figure; the resolution is one round. Freshness is the time from a book being seen indexed to the
+last ready instance returning it. The log has one `[CONTROL] book visible` line per book and
+instance, one `[CONTROL] book timings` line per book at the end, and the batch summary:
+
+```
+[CONTROL] batch finished batch=scaling-1 books=35 ingested=35 indexed=35 visible_on_all=35 failed=0
+         never_visible=[] ... freshness_median=... freshness_p95=... freshness_max=...
+         ingest_books_per_second=... index_postings_per_second=... instances=map[...]
+         probe_queries=... probe_query_errors=...
+```
+
+```bash
+docker compose --profile tools run --rm control -batch scaling-1
+```
+
 ## Coordination metrics
 
 The run summary adds the cost of every finished step, read from the claim and
@@ -279,10 +314,11 @@ the rules and declares every interface it needs; MongoDB and HTTP are adapters;
 
 | Package | Role | Contents |
 |---|---|---|
-| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), `QueryChecker` (`-check-queries`), `PublishRequest` (`-publish`), and the ports in `ports.go` and `publish_request.go` |
+| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), `QueryChecker` (`-check-queries`), `PublishRequest` (`-publish`), `FreshnessProbe` (`-batch`), and the ports in `ports.go` and `publish_request.go` |
 | `internal/mongodb` | Driven adapter | `TaskQueue`: submit, read the steps of each book, reset failed tasks, list indexed books |
-| `internal/control/httpclient` | Driven adapter | `IngestionClient` (datalake listing) and `SearchClient` (one published book, one search page), with the mapping of status codes onto the core errors |
-| `cmd/control` | Composition root and command line | Flags and environment variables, the datamart connection, calls to the use cases, the run summary log line |
+| `internal/control/httpclient` | Driven adapter | `IngestionClient` (datalake listing), `SearchClient` (one published book, one search page) and `InstanceSearchClient` (one search page of a given instance), with the mapping of status codes onto the core errors |
+| `internal/consul` | Driven adapter | `Agent.PassingInstances`: the instances of a service whose checks pass |
+| `cmd/control` | Composition root and command line | Flags and environment variables, the datamart connection, the workload batch, calls to the use cases, the run summary log line |
 
 Ports of the control core and their adapters:
 
@@ -295,6 +331,9 @@ Ports of the control core and their adapters:
 | `QuerySearcher` (`SearchQuery`) | `QueryChecker` | `httpclient.SearchClient` (`GET /search`) |
 | `PublishBoard` (`Submit`, `TaskState`) | `PublishRequest` | `mongodb.TaskQueue` |
 | `SnapshotReader` (`PublishedSnapshot`) | `PublishRequest` | `mongodb.SnapshotPointer` |
+| `TaskBoard` (`Submit`, `Pipelines`) | `FreshnessProbe` | `mongodb.TaskQueue` |
+| `ReadyInstanceLister` (`ReadySearchInstances`) | `FreshnessProbe` | `consul.Agent.PassingInstances`, wrapped in `cmd/control` |
+| `InstanceSearcher` (`SearchInstance`) | `FreshnessProbe` | `httpclient.InstanceSearchClient` (`GET /search` on one instance) |
 
 The constructors of the control core return `control.ErrMissingDependency` when a
 port is missing, and `httpclient/ports.go` and `mongodb/task_ports.go` assert at

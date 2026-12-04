@@ -116,6 +116,23 @@ func (candidate probeCandidate) beats(other probeCandidate) bool {
 	return candidate.term < other.term
 }
 
+// PostingCounts returns how many postings (distinct indexed words) each of bookIDs adds to the
+// index, the unit of indexing throughput (DECISIONS.md #28).
+func (index *ReferenceIndex) PostingCounts(bookIDs []models.BookID) map[models.BookID]int {
+	counts := make(map[models.BookID]int, len(bookIDs))
+	for _, bookID := range bookIDs {
+		counts[bookID] = 0
+	}
+	for _, frequencies := range index.postings {
+		for bookID := range frequencies {
+			if _, wanted := counts[bookID]; wanted {
+				counts[bookID]++
+			}
+		}
+	}
+	return counts
+}
+
 // Answer returns the expected answer to query with at most limit results.
 func (index *ReferenceIndex) Answer(query string, limit int) (Answer, error) {
 	terms, err := QueryTerms(query)

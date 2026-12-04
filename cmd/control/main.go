@@ -52,6 +52,9 @@ func run(arguments []string) error {
 	if config.verify {
 		return verifyIndexed(ctx, config, board)
 	}
+	if config.batch != "" {
+		return runBatch(ctx, config, board)
+	}
 	if config.publish {
 		return requestPublish(ctx, config, board, mongodb.NewSnapshotPointer(client))
 	}

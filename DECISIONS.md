@@ -2019,6 +2019,45 @@ descarga solo las de su tipo.)*
     - Antes de indexarse, el libro no puede aparecer, y después aparece: la medida es la misma.
     - Con esta regla, los 200 libros tienen palabra: 198 exclusivas, una compartida por 2 libros
       y otra por 5.
+- **Implementación, PR 2 (2026-12-04): la sonda de frescura.**
+  - **Qué hace.** `control -batch <tanda> -consul <url>` hace cuatro cosas:
+    - lee la tanda de `workload.json`, que la imagen lleva en `/usr/share/boogle/workload.json`;
+    - manda sus libros a la lista de tareas;
+    - los sigue hasta que cada uno falla o lo devuelven todas las instancias listas;
+    - se niega a empezar si algún libro ya está en la lista, porque sus tiempos no empezarían en
+      el envío.
+  - **Cada 250 ms:**
+    - lee en qué paso va cada libro;
+    - pide a Consul las instancias de `boogle-search` que pasan su comprobación
+      (`/v1/health/service/boogle-search?passing=1`), el mismo conjunto al que enruta la pasarela;
+    - pregunta a cada una directamente, sin pasar por la pasarela.
+  - **Límite de preguntas:**
+    - como mucho 4 por instancia y vuelta, empezando por el libro indexado hace más tiempo;
+    - tras un acierto, en la vuelta siguiente se le pregunta por todos sus pendientes;
+    - si una instancia falla, no se le pregunta más en esa vuelta.
+  - **Un solo reloj, el de `control`:**
+    - "visible en una instancia" es la hora a la que salió la pregunta que devolvió el libro;
+    - "visible en todas" es la última de esas horas entre las instancias listas en ese momento;
+    - el inicio del indexado es la vuelta en que se ve la tarea reclamada. Si la tarea empezó y
+      acabó entre dos vueltas, es la hora en que se ve hecha menos lo que duró.
+  - **Resolución: una vuelta (250 ms).** Una frescura menor sale como unos pocos milisegundos.
+  - **Ritmos:**
+    - la ingesta, en libros/s, se cuenta desde el envío hasta el último libro descargado;
+    - el indexado, en postings/s, se cuenta desde el primer indexado empezado hasta el último
+      terminado;
+    - `workload.json` lleva las postings de cada libro (la actualización suma 1.144.235).
+  - **Lo que escribe en el log:**
+    - una línea por libro e instancia cuando lo ve;
+    - una línea por libro al final (`book timings`);
+    - el resumen de la tanda (`batch finished`): mediana, p95 y máximo de la frescura, los dos
+      ritmos, los libros nunca vistos y las preguntas de prueba con sus fallos.
+  - **Probada en el portátil** con el stack local (2 buscadores) y k6 con 25 clientes, usando la
+    tanda `scaling-1`:
+    - los 35 libros se descargaron, se indexaron y los devolvieron las dos instancias, sin fallos;
+    - hubo 70 preguntas de prueba, ninguna fallida;
+    - ahí el buscador lee de la misma base que el indexador, así que cada libro sale en la primera
+      pregunta, por debajo de la resolución.
+    - La prueba contra los dos diseños va en el ensayo de E4.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

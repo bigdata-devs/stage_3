@@ -44,3 +44,23 @@ type IndexedBookLister interface {
 type DatalakeBookLister interface {
 	ListDatalakeBooks(ctx context.Context) ([]models.BookID, error)
 }
+
+// SearchInstance is one search backend as discovery lists it: its registration ID, the node that
+// runs it and the base URL of its API.
+type SearchInstance struct {
+	ID      string
+	Node    string
+	BaseURL string
+}
+
+// ReadyInstanceLister lists the search instances whose readiness check passes, the pool the
+// gateway routes to.
+type ReadyInstanceLister interface {
+	ReadySearchInstances(ctx context.Context) ([]SearchInstance, error)
+}
+
+// InstanceSearcher sends one query straight to one search instance, bypassing the gateway, and
+// returns the book IDs of the page it answered.
+type InstanceSearcher interface {
+	SearchInstance(ctx context.Context, baseURL string, query string, limit int) ([]models.BookID, error)
+}

@@ -127,6 +127,10 @@ func (agent Agent) Deregister(ctx context.Context, id string) error {
 var errUnexpectedStatus = errors.New("unexpected consul status")
 
 func (agent Agent) call(ctx context.Context, method, path string, body []byte) (int, error) {
+	return agent.exchange(ctx, method, path, body, nil)
+}
+
+func (agent Agent) exchange(ctx context.Context, method, path string, body []byte, answer any) (int, error) {
 	request, err := http.NewRequestWithContext(ctx, method, agent.baseURL+path, bytes.NewReader(body))
 	if err != nil {
 		return 0, err
@@ -139,9 +143,16 @@ func (agent Agent) call(ctx context.Context, method, path string, body []byte) (
 		return 0, fmt.Errorf("%s %s: %w", method, path, err)
 	}
 	defer response.Body.Close()
-	message, _ := io.ReadAll(io.LimitReader(response.Body, 512))
 	if response.StatusCode != http.StatusOK {
+		message, _ := io.ReadAll(io.LimitReader(response.Body, 512))
 		return response.StatusCode, fmt.Errorf("%w: %s %s: %d %s", errUnexpectedStatus, method, path, response.StatusCode, bytes.TrimSpace(message))
+	}
+	if answer == nil {
+		_, _ = io.Copy(io.Discard, response.Body)
+		return response.StatusCode, nil
+	}
+	if err := json.NewDecoder(response.Body).Decode(answer); err != nil {
+		return response.StatusCode, fmt.Errorf("decode %s %s: %w", method, path, err)
 	}
 	return response.StatusCode, nil
 }

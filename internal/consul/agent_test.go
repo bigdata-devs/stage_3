@@ -24,6 +24,7 @@ func newFakeAgent(t *testing.T) (*fakeAgent, Agent) {
 	router.HandleFunc("PUT /v1/agent/service/register", fake.register)
 	router.HandleFunc("GET /v1/agent/service/{id}", fake.get)
 	router.HandleFunc("PUT /v1/agent/service/deregister/{id}", fake.deregister)
+	router.HandleFunc("GET /v1/health/service/{name}", fake.health)
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
 	agent, err := NewAgent(server.URL, "secret-token")

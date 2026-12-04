@@ -16,6 +16,7 @@ const (
 	defaultSearchURL    = "http://localhost:7003"
 	defaultTimeout      = 30 * time.Second
 	defaultWaitTimeout  = 30 * time.Minute
+	defaultWorkloadPath = "/usr/share/boogle/workload.json"
 )
 
 type controlConfig struct {
@@ -28,6 +29,9 @@ type controlConfig struct {
 	verify         bool
 	publish        bool
 	checkQueries   string
+	batch          string
+	workloadPath   string
+	consulURL      string
 	bookIDs        []models.BookID
 }
 
@@ -43,6 +47,9 @@ func parseConfig(arguments []string) (controlConfig, error) {
 	}
 	if config.verify || config.checkQueries != "" {
 		return verifyConfig(*config)
+	}
+	if config.batch != "" {
+		return batchConfig(*config)
 	}
 	if config.publish {
 		config.bookIDs = []models.BookID{}
@@ -60,6 +67,14 @@ func parseConfig(arguments []string) (controlConfig, error) {
 func verifyConfig(config controlConfig) (controlConfig, error) {
 	if config.searchURL == "" {
 		return controlConfig{}, errors.New("-verify and -check-queries require -search-url or SEARCH_URL")
+	}
+	config.bookIDs = []models.BookID{}
+	return config, nil
+}
+
+func batchConfig(config controlConfig) (controlConfig, error) {
+	if config.consulURL == "" {
+		return controlConfig{}, errors.New("-batch requires -consul or CONSUL_URL: the probe asks Consul for the ready search instances")
 	}
 	config.bookIDs = []models.BookID{}
 	return config, nil
@@ -83,6 +98,13 @@ func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	flags.StringVar(&config.checkQueries, "check-queries", "",
 		"expected-results file (corpus expect): send each query to -search-url and compare the answers; "+
 			"the images carry corpus/expected/ in /usr/share/boogle/expected")
+	flags.StringVar(&config.batch, "batch", "",
+		"submit this update batch of -workload and measure when every ready search instance returns each book "+
+			"(DECISIONS.md #28); requires -consul")
+	flags.StringVar(&config.workloadPath, "workload", envOr("WORKLOAD_FILE", defaultWorkloadPath),
+		"benchmark workload file (corpus workload, env WORKLOAD_FILE); the images carry corpus/workload.json")
+	flags.StringVar(&config.consulURL, "consul", envOr("CONSUL_URL", ""),
+		"URL of a Consul agent (env CONSUL_URL, only used by -batch), e.g. http://consul:8500")
 	return config
 }
 
