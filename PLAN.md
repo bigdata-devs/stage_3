@@ -77,14 +77,17 @@ abajo, y el resto atiende una máquina cada uno.
   - Entra si: E1 está hecha.
   - Hecha si: cada herramienta está fusionada y probada en el portátil contra los dos diseños.
   - Pasa a: Tomás (E4).
-  - Va en 6 PR (el 4 y el 5 partidos en dos), en este orden:
+  - Va en 7 PR (el 4 partido en dos y el 5 en tres), en este orden:
     - [x] 1, el fichero de carga y k6 (2026-12-04, #28 "Implementación, PR 1");
     - [x] 2, la sonda de frescura en `control -batch` (2026-12-04, #28 "Implementación, PR 2");
     - [x] 3, el muestreo por máquina y contenedor (2026-12-04, #28 "Implementación, PR 3");
     - [x] 4a, `fault.sh` (2026-12-04, #28 "Implementación, PR 4a");
     - [x] 4b, la conciliación de integridad (`control -reconcile`, 2026-12-04, #28 "Implementación, PR 4b");
     - [x] 5a, el director de bloques (`scripts/block.sh`, 2026-12-04, #28 "Implementación, PR 5a");
-    - [ ] 5b, la línea de tiempo y el resumen de cada ejecución, en el portátil (`cmd/runreport`).
+    - [x] 5b, la línea de tiempo y el resumen de las caídas, en el portátil (`cmd/runreport`, 2026-12-04, #28
+      "Implementación, PR 5b");
+    - [ ] 5c, en `cmd/runreport`: el resumen de escala (media de las 3 repeticiones con su intervalo,
+      capacidad con garantía, coste por capacidad, ley de Little) y los recursos por ventana.
 - [ ] **E3. Sexto ordenador** (#22). Lo hace Tomás, en el repo.
   - Entra si: nada.
   - Hecha si: el fichero de clúster tiene su tipo de máquina, y el paquete le lleva los libros y
@@ -247,14 +250,14 @@ abajo, y el resto atiende una máquina cada uno.
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento: hecho (2026-12-04, #28).** Ahora: E2, las herramientas
-   (Tomás; hechos los PR 1 a 5a, sigue el 5b, la línea de tiempo de cada ejecución), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
+   (Tomás; hechos los PR 1 a 5b, sigue el 5c, el resumen de escala y los recursos), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `feat: run each experiment block with scripts/block.sh`
+**Último commit (asunto):** `feat: build the timeline and summary of a run with cmd/runreport`
 
 ---
 

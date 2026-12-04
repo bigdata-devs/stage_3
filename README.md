@@ -29,6 +29,7 @@ the full map with driving and driven ports is in
 |---|---|
 | `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
 | `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control`, `oracle` (use cases and ports) and adapters `mongodb`, `memindex` (Design A: the index held in memory), `objectstore`, `datalake`, `crawler`, `api/*` |
+| `cmd/runreport` | Timeline and summary of one collected experiment block (`timeline.csv`, `summary.md`) |
 | `cmd/corpus`, `corpus/` | Corpus tool, the fixed list of books with their checksums, and the fixed queries with their expected results ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
@@ -257,6 +258,18 @@ A fault block prints, for each failed machine, the `scripts/fault.sh kill ... --
 and after the window. k6 runs natively or, when it is not installed, in the `grafana/k6:2.4.0`
 image. On one computer, `CONTROL_CMD="docker compose --profile tools run --rm -T control"`,
 `GATEWAY_URL=http://host.docker.internal:7003` and `SEND=no` run it against this compose stack.
+
+Once `scripts/collect.sh accept` has filled `results/<run_id>/`, `cmd/runreport` writes its
+second-by-second `timeline.csv` and its `summary.md`: per window (before, down, recovering,
+after), the answered searches per second, errors, timeouts and latency; the seconds with no
+service; how long the probe's ready instances and the gateway's routing pool took to drop the
+failed machines and take them back; the reconciliations; and the batch's freshness. An optional
+`results/<run_id>/clocks.txt`, one `<machine> <offset_ms>` line per machine, aligns the clocks of
+the failed machines and the gateway with the machine that ran the block:
+
+```bash
+go run ./cmd/runreport results/<run_id>
+```
 
 ## API specifications
 
