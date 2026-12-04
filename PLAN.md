@@ -68,17 +68,17 @@ y Laboratorio, en paralelo.
    (PR (b)). Lo siguiente es la S2 en el laboratorio (miércoles 9) o, si se adelanta, el lunes 7
    con la etiqueta `lab-2026-12-07-2`.
    Se intenta dejar hecho el máximo durante el fin de semana.
-3. **Domingo 6: lista para Javier.** Con lo que esté hecho del B, Tomás le pasa a Javier lo que
-   tiene que preparar para la S1 del lunes. Lo mínimo es construir el paquete desde la etiqueta y
-   seguir `RUNBOOK.md`. Si el B ya está ensayado en el portátil, se decide entonces si se añade un
-   segundo despliegue el lunes con su propia etiqueta (`lab-2026-12-07-2`, #17).
+3. **Lista para Javier: hecha (2026-12-04).** Está en `RUNBOOK.md`, "Third lab session": "Before
+   leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
+   something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. Sigue
+   abierto si el lunes se añade un segundo despliegue con el B (`lab-2026-12-07-2`, #17).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `test: keep the mongodb tests in their own database`
+**Último commit (asunto):** `docs: add the checklist of the design a lab session`
 
 ---
 
