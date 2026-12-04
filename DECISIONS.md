@@ -270,6 +270,8 @@ que una entrada nueva de este fichero diga lo contrario.
      trabajador y dejando su miembro de `boogle-rs1`) y `-fault-b` (`pc-1415`, trabajadora y
      primario de `boogle-rs1`, pierde todos sus contenedores a mitad de la tanda de
      actualización).
+     El 2026-12-04 la S2 pasa al lunes 7, justo después de la S1: etiqueta `lab-2026-12-07-2` y
+     ejecuciones `lab-2026-12-07-design-b`, `-discovery-b` y `-fault-b` (`PLAN.md`).
 - **Comprobado (paso 3, PR (a)), en el portátil de Tomás (2026-12-04).** La sección entera, al pie
   de la letra, con `single-host-b.hosts` (`b-w3` hace de `pc-1415` y `b-w4` de `pc-1416`), con
   volúmenes nuevos e imágenes de la rama.
@@ -1826,7 +1828,7 @@ descarga solo las de su tipo.)*
     - El Integrador marca la tarea en `PLAN.md`, en el commit que la cierra.
     - Laboratorio y Auditoría solo pueden tocar el Inbox de `PLAN.md` (`CLAUDE.md` §6). Ahí
       apuntan "Hecho: <tarea>", con fecha y dónde está la evidencia, y el Integrador la marca.
-  - Los cinco van a las tres sesiones de laboratorio. Dirige cada sesión quien figura en el
+  - Los cinco van a todas las sesiones de laboratorio. Dirige cada sesión quien figura en el
     reparto; el resto atiende una máquina cada uno.
 - **Por qué:**
   - Quedan nueve días y cuatro sesiones encadenadas. Si una tarea empieza sin que esté lista la
