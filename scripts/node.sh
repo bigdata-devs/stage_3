@@ -7,7 +7,8 @@
 #                                                      (Design B: the three replica sets and the shards)
 #   scripts/node.sh up      <machine> [cluster-file]   start this machine's containers
 #   scripts/node.sh down    <machine> [cluster-file]   stop and remove them (volumes kept)
-#   scripts/node.sh status  <machine> [cluster-file]   containers, Consul members, replica set, routing
+#   scripts/node.sh status  <machine> [cluster-file]   containers, Consul members, replica sets, routing;
+#                                                     Design B adds shards, zones and index placement
 #   scripts/node.sh env     <machine> [cluster-file]   print the resolved settings
 #   scripts/node.sh control <machine> [cluster-file] -- <control flags>   (infra machine only)
 #
@@ -343,6 +344,55 @@ show_shards() {
   compose exec -T mongos mongosh --quiet --eval \
     "db.adminCommand({listShards: 1}).shards.forEach(shard => print(shard._id + ' ' + shard.host + ' zones=' + (shard.tags || []).join(',')));
 print('balancer: ' + sh.getBalancerState())" || true
+  show_index_placement
+  show_clocks
+}
+
+show_clocks() {
+  echo
+  echo "Clocks of the shard members against this machine (DECISIONS.md #3, leases depend on them):"
+  compose exec -T mongos mongosh --quiet --eval "$(clocks_script)" || true
+}
+
+clocks_script() {
+  cat <<'JS'
+db.adminCommand({listShards: 1}).shards.forEach(shard => {
+  shard.host.split('/')[1].split(',').forEach(member => {
+    try {
+      const admin = new Mongo('mongodb://' + member + '/?directConnection=true').getDB('admin');
+      admin.runCommand({ping: 1});
+      const sent = Date.now();
+      const remote = admin.runCommand({hello: 1}).localTime.getTime();
+      const received = Date.now();
+      const offset = remote - (sent + received) / 2;
+      print(shard._id + ' ' + member + ' offset_ms=' + Math.round(offset) + ' round_trip_ms=' + (received - sent));
+    } catch (error) {
+      print(shard._id + ' ' + member + ' unreachable: ' + error.message);
+    }
+  });
+});
+JS
+}
+
+show_index_placement() {
+  echo
+  echo "Index placement (sharded postings collections):"
+  compose exec -T mongos mongosh --quiet --eval "$(index_placement_script)" || true
+}
+
+index_placement_script() {
+  cat <<'JS'
+const bound = value => (value && value._bsontype) ? value._bsontype : value;
+const config = db.getSiblingDB('config');
+config.collections.find({_id: /^boogle\.postings_v/}).sort({_id: 1}).forEach(collection => {
+  print(collection._id + ' key=' + JSON.stringify(collection.key));
+  config.chunks.find({uuid: collection.uuid}).sort({min: 1}).forEach(chunk =>
+    print('  chunk ' + bound(chunk.min.term) + ' -> ' + bound(chunk.max.term) + ' on ' + chunk.shard));
+  const name = collection._id.split('.')[1];
+  db.getSiblingDB('boogle').getCollection(name).aggregate([{$collStats: {count: {}}}]).forEach(stats =>
+    print('  postings on ' + stats.shard + ': ' + stats.count));
+});
+JS
 }
 
 show_env() {

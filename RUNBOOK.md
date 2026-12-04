@@ -310,14 +310,15 @@ The last argument is the machine's kind: `none`, `infra` or `worker`. `none` onl
 `fetch.sh` does four things:
 1. It checks every file against the manifest.
 2. It unpacks the repository into `~/boogle`.
-3. It copies `lab.hosts` if the bundle has one.
+3. It copies the lab cluster files the bundle has (`lab.hosts`, and `lab-b.hosts` for Design B).
 4. It loads only the images the machine's kind needs.
 
 Running it again fetches only what changed. If Docker is missing or needs `sudo`, it still unpacks
 the code and exits with status 3.
 
-To publish a new `lab.hosts` once the IPs are known, write `deploy/cluster/lab.hosts` on the laptop
-and copy it into the bundle:
+To publish corrected cluster files once the IPs are known, fix `deploy/cluster/lab.hosts` (and
+`lab-b.hosts`) on the laptop and copy them into the bundle. `hosts` copies every
+`deploy/cluster/lab*.hosts`:
 
 ```bash
 scripts/bundle.sh hosts lab-2026-11-18
@@ -857,6 +858,215 @@ declared limit) is killed in the middle of a load, while searches go on.
 5. Bring `pc-1415` back (`scripts/node.sh up pc-1415 deploy/cluster/lab.hosts`). It loads the
    current snapshot and rejoins the routing pool (`node.sh status pc-1427`).
 6. `collect.sh send lab-2026-12-07-fault-a <machine>` on the five machines, then `accept` on the
+   laptop.
+
+### Before leaving
+
+`node.sh down` on the four workers and then on `pc-1427`, after the last `accept`. Then
+`scripts/bundle.sh stop` on the laptop.
+
+## Fourth lab session (2026-12-09): Design B
+
+About 2–3 hours. The goal is to run **Design B complete** on the same five machines: the index split
+by term between two shards, each a replica set of three members (`DECISIONS.md` #3). Its evidence:
+- where each half of the index lives;
+- the clocks of the five machines;
+- the node-by-task matrix;
+- the discovery trace;
+- a first one-node fault, on the primary of a shard.
+
+The cluster file is `deploy/cluster/lab-b.hosts` (`DESIGN=b`):
+
+| Machine | Kind | Roles | `data` | `rs1` | Runs |
+|---|---|---|---|---|---|
+| `pc-1427` | infra | – | yes | yes | gateway, Consul server, Garage, `mongos`, member of `boogle` (preferred primary), of `boogle-rs1` and of `boogle-config` |
+| `pc-1424` | worker | ingestion, indexing, search | yes | no | worker, Consul agent, `mongos`, member of `boogle` and of `boogle-config` |
+| `pc-1423` | worker | ingestion, indexing, search | yes | no | worker, Consul agent, `mongos`, member of `boogle` and of `boogle-config` |
+| `pc-1415` | worker | ingestion, indexing, search | no | yes | worker, Consul agent, `mongos`, member of `boogle-rs1` (preferred primary) |
+| `pc-1416` | worker | ingestion, indexing, search | no | yes | worker, Consul agent, `mongos`, member of `boogle-rs1` |
+
+Every postings collection is split at the term `lentement`: the terms before it live on `boogle`
+(`pc-1427`, `pc-1424`, `pc-1423`), the rest on `boogle-rs1` (`pc-1427`, `pc-1415`, `pc-1416`).
+
+### Before leaving home
+
+1. Check that `corpus/expected/smoke.json`, `smoke+base.json` and `smoke+base+update.json` are in
+   the repository.
+2. The Integrador tags the `main` commit with Design B as rehearsed and pushes the tag. Whoever
+   takes the laptop builds the bundle from the tag (never from `main`) and copies
+   `dist/lab-2026-12-09/` to a USB stick:
+
+   ```bash
+   git tag -a lab-2026-12-09 -m "lab deployment" <commit> && git push origin lab-2026-12-09
+   ```
+
+   ```bash
+   git fetch --tags && scripts/bundle.sh build lab-2026-12-09
+   ```
+
+3. The discovery trace needs `pc-1427`'s SSH key on `pc-1416`. If it was installed in the session of
+   2026-12-07 and the disks kept it, nothing to do; otherwise it is copied by hand as in that
+   session ([its step 4](#4-run-lab-2026-12-07-discovery-a)).
+
+### 1. Set up
+
+1. On the laptop, check the IP (`ipconfig`). If it is not the one in `MIRROR_URL` and
+   `RESULTS_URL`, fix `deploy/cluster/lab-b.hosts`. Then serve the bundle, publish the cluster
+   files, and start the mirror in a second terminal:
+
+   ```bash
+   scripts/bundle.sh serve lab-2026-12-09 && scripts/bundle.sh hosts lab-2026-12-09
+   ```
+
+   ```bash
+   go run ./cmd/corpus serve -addr :8080
+   ```
+
+2. On every machine, remove the previous session's containers, volumes and networks
+   ([section 4](#4-bring-the-cluster-up)).
+3. On every machine, fetch the bundle. **All five need the MongoDB image**: `infra,data` on
+   `pc-1427`, `worker,data` on the four workers (`pc-1415` and `pc-1416` for `boogle-rs1`). Then
+   check its inventory line:
+
+   ```bash
+   cd ~ && curl -fsSO http://<laptop-ip>:8090/fetch.sh && bash fetch.sh http://<laptop-ip>:8090 worker,data
+   ```
+
+   ```bash
+   cd ~/boogle && scripts/lab_inventory.sh | tail -1
+   ```
+
+4. From `pc-1427`, `scripts/net_check.sh deploy/cluster/lab-b.hosts`: every port must be `refused`,
+   including `mongo:27017` and `mongo-config:27019` on the three `data` machines and
+   `mongo-rs1:27018` on the three `rs1` machines.
+
+### 2. Start Design B
+
+1. On every machine, each with its own name, start its MongoDB members (`pc-1424` and `pc-1423`
+   start two, `pc-1415` and `pc-1416` one, `pc-1427` three):
+
+   ```bash
+   scripts/node.sh data pc-1424 deploy/cluster/lab-b.hosts
+   ```
+
+2. On `pc-1427`, start the sharded cluster. It initiates `boogle-config`, `boogle` and
+   `boogle-rs1`, waits for each primary, adds the two shards with their zones and turns the
+   balancer off. It must end with `balancer enabled: false` (about a minute):
+
+   ```bash
+   scripts/node.sh init pc-1427 deploy/cluster/lab-b.hosts
+   ```
+
+3. `scripts/node.sh up pc-1427 deploy/cluster/lab-b.hosts`, then `up` on the four workers. Each one
+   prints `design=b ... search_index=datamart` and `postings_split_term=lentement`.
+4. `scripts/node.sh status pc-1427 deploy/cluster/lab-b.hosts`:
+   - five Consul members `alive`;
+   - the three replica sets, each with one `PRIMARY` and two `SECONDARY`. `boogle-rs1` moves its
+     primary to `pc-1415` (`10.22.146.79:27018`) within a minute of `up`;
+   - the shards `boogle` (`zones=postings-lower`) and `boogle-rs1` (`zones=postings-upper`), and
+     `balancer: false`;
+   - under "Index placement", `boogle.postings_v1` with the chunk `MinKey -> lentement on boogle`
+     and the chunk `lentement -> MaxKey on boogle-rs1`;
+   - under "Clocks", one line per shard member with its `offset_ms` against `pc-1427`. **Write the
+     largest one down**: it is the clock difference between the machines (the leases of the task
+     list, `DECISIONS.md` #16, assume it is far below their 30 s);
+   - the **search routing pool with the four workers**. Unlike Design A, an empty index is already
+     servable: every instance is ready as soon as both shards can be read.
+
+### 3. Run `lab-2026-12-09-design-b`
+
+1. Load the smoke set from `pc-1427`:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab-b.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+2. Check the answers through the gateway: 29 of 29. There is no snapshot to wait for: a book is
+   searchable as soon as its indexer publishes it (`DECISIONS.md` #3, visibility rule):
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab-b.hosts -- -check-queries /usr/share/boogle/expected/smoke.json
+   ```
+
+3. Load the base set, then check the answers with both sets (29 of 29):
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab-b.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "base" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab-b.hosts -- -check-queries /usr/share/boogle/expected/smoke+base.json
+   ```
+
+4. `scripts/node.sh status pc-1427 deploy/cluster/lab-b.hosts`: under "Index placement", the
+   postings of each shard, about half each.
+5. Take the results off with the ID `lab-2026-12-09-design-b`: `collect.sh send` on the five
+   machines, then `collect.sh accept` on the laptop. On the laptop, the node-by-task matrix:
+
+   ```bash
+   scripts/node_task_matrix.sh results/lab-2026-12-09-design-b
+   ```
+
+### 4. Run `lab-2026-12-09-discovery-b`
+
+1. Check the SSH key: on `pc-1427`, this must print `pc-1416` without asking anything.
+
+   ```bash
+   ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new entrar@10.22.146.80 hostname
+   ```
+
+2. Take `pc-1416`'s worker out, keeping its MongoDB member and its `mongos` (the trace is about
+   the search instance, not the shard). On `pc-1416`:
+
+   ```bash
+   docker rm -f boogle-pc-1416-worker-1
+   ```
+
+3. On `pc-1427`, run the trace. It joins `pc-1416`'s worker again, kills it, starts it again, and
+   keeps searching through the gateway the whole time:
+
+   ```bash
+   NODE=pc-1416 RUN_ID=lab-2026-12-09-discovery-b COLLECT_COMPOSE_LOGS=0 \
+   JOIN_CMD="ssh entrar@10.22.146.80 'cd ~/boogle && scripts/node.sh up pc-1416 deploy/cluster/lab-b.hosts'" \
+   LEAVE_CMD="ssh entrar@10.22.146.80 docker kill boogle-pc-1416-worker-1" \
+   RECOVER_CMD="ssh entrar@10.22.146.80 docker start boogle-pc-1416-worker-1" \
+   scripts/trace_discovery.sh
+   ```
+
+4. `collect.sh send lab-2026-12-09-discovery-b <machine>` on the five machines, then `accept` on the
+   laptop. The trace itself is in `pc-1427`'s folder.
+
+### 5. Run `lab-2026-12-09-fault-b` (a first one-node fault)
+
+`pc-1415` loses every container in the middle of a load, while searches go on. It is within the
+declared limit, and in Design B it is the interesting machine: a search worker **and** the
+primary of `boogle-rs1`.
+
+1. On `pc-1427`, start the update set (200 books):
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab-b.hosts -- -ids "$(awk -F, 'NR > 1 && $1 == "update" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+2. When its progress line passes `indexed=50`, on `pc-1415` (write down the time):
+
+   ```bash
+   date -u +%T; docker kill $(docker ps -q --filter name=boogle-pc-1415-)
+   ```
+
+3. `boogle-rs1` elects another primary (`pc-1427` or `pc-1416`) within seconds, and searches keep
+   answering `200`. The tasks `pc-1415` held are claimed again by the other workers once their 30 s
+   lease runs out (`attempt=2` in their logs). The load must still end with `indexed=200 failed=0`.
+4. Check the answers with the three sets: 29 of 29, served by the three remaining workers:
+
+   ```bash
+   scripts/node.sh control pc-1427 deploy/cluster/lab-b.hosts -- -check-queries /usr/share/boogle/expected/smoke+base+update.json
+   ```
+
+5. Bring `pc-1415` back (`scripts/node.sh up pc-1415 deploy/cluster/lab-b.hosts`). Its member
+   catches up and takes the primary of `boogle-rs1` back, and its worker rejoins the routing pool
+   (`node.sh status pc-1427`).
+6. `collect.sh send lab-2026-12-09-fault-b <machine>` on the five machines, then `accept` on the
    laptop.
 
 ### Before leaving

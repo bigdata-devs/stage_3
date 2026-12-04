@@ -3,7 +3,7 @@
 # its part of the cluster, made from one git ref on the load-generator laptop.
 #
 #   scripts/bundle.sh build <ref>    build dist/<ref>/ from that ref (a lab-YYYY-MM-DD tag in the lab)
-#   scripts/bundle.sh hosts <ref>    copy deploy/cluster/lab.hosts into dist/<ref>/
+#   scripts/bundle.sh hosts <ref>    copy the lab cluster files (deploy/cluster/lab*.hosts) into dist/<ref>/
 #   scripts/bundle.sh serve <ref>    serve dist/<ref>/ over HTTP on BUNDLE_PORT (default 8090)
 #   scripts/bundle.sh stop           stop serving
 #
@@ -93,17 +93,27 @@ build() {
   } > "$dist/manifest.txt"
   save_images "$dist"
   cp "$repo/scripts/fetch.sh" "$dist/fetch.sh"
-  [[ -f "$repo/deploy/cluster/lab.hosts" ]] && cp "$repo/deploy/cluster/lab.hosts" "$dist/lab.hosts"
+  publish_hosts "$dist"
   echo "bundle ready: $dist ($(du -sh "$dist" | cut -f1)), commit $commit"
+}
+
+publish_hosts() {
+  local dist="$1" file
+  : > "$dist/hosts.txt"
+  for file in "$repo"/deploy/cluster/lab*.hosts; do
+    [[ -f "$file" ]] || continue
+    cp "$file" "$dist/$(basename "$file")"
+    basename "$file" >> "$dist/hosts.txt"
+  done
 }
 
 copy_hosts() {
   local dist
   dist="$(dist_of "$1")"
   [[ -d "$dist" ]] || die "no bundle for $1: run scripts/bundle.sh build $1"
-  [[ -f "$repo/deploy/cluster/lab.hosts" ]] || die "deploy/cluster/lab.hosts does not exist"
-  cp "$repo/deploy/cluster/lab.hosts" "$dist/lab.hosts"
-  echo "lab.hosts copied: every machine picks it up by running fetch.sh again"
+  publish_hosts "$dist"
+  [[ -s "$dist/hosts.txt" ]] || die "no deploy/cluster/lab*.hosts to copy"
+  echo "copied $(paste -sd' ' "$dist/hosts.txt"): every machine picks them up by running fetch.sh again"
 }
 
 serve() {

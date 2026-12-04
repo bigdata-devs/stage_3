@@ -63,8 +63,9 @@ y Laboratorio, en paralelo.
 2. **Diseño B** (Fase 3), con MongoDB troceado (#3), del jueves 3 al domingo 6, por Tomás. Su
    arquitectura está decidida (2026-12-03, #3 "Arquitectura"). Los pasos 1 (el despliegue del
    clúster troceado) y 2 (cada `postings_v<n>` troceada en `lentement`) están hechos y ensayados en
-   el portátil (2026-12-03). Lo siguiente es el paso 3: `docs/design_b.md`, la sección de la S2 en
-   `RUNBOOK.md` con su fichero de máquinas y el ensayo completo, proponiéndolo antes de escribirlo.
+   el portátil (2026-12-03). Del paso 3, la S2 está preparada y ensayada en el portátil
+   (2026-12-04, PR (a): `lab-b.hosts` y su sección en `RUNBOOK.md`). Lo siguiente es el PR (b),
+   `docs/design_b.md`.
    Se intenta dejar hecho el máximo durante el fin de semana.
 3. **Domingo 6: lista para Javier.** Con lo que esté hecho del B, Tomás le pasa a Javier lo que
    tiene que preparar para la S1 del lunes. Lo mínimo es construir el paquete desde la etiqueta y
@@ -75,8 +76,8 @@ y Laboratorio, en paralelo.
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-03.
-**Último commit (asunto):** `feat: shard each postings version by term in design b`
+**Última actualización:** 2026-12-04.
+**Último commit (asunto):** `feat: prepare the design b lab session`
 
 ---
 
@@ -88,8 +89,8 @@ común funciona en 5 ordenadores del laboratorio (1 infra y 4 trabajadores), con
 de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fase 2
 (Diseño A) en curso:** hecho y ensayado en el portátil, con el replica set de MongoDB (#25, #26);
 falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** arquitectura decidida
-(#3); clúster troceado y reparto del índice hechos y ensayados en el portátil, faltan su
-documentación, la sección de la S2 y el laboratorio.
+(#3); clúster troceado, reparto del índice y receta de la S2 hechos y ensayados en el portátil,
+faltan `docs/design_b.md` y el laboratorio.
 
 ---
 
@@ -341,9 +342,16 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
       Ensayado en el portátil: 29 de 29 con el índice partido; sin mayoría en `boogle-rs1` la
       búsqueda sigue y la indexación de esa mitad espera; con `boogle-rs1` entero parado, la
       pasarela responde 503 y todo vuelve a estar listo 14 s después de arrancarlo.
-- [ ] Paso 3: `docs/design_b.md` (qué miembro guarda cada parte del índice, cómo llega una consulta
-      a sus datos, durabilidad, visibilidad, dependencias y límite), la sección de la S2 en
-      `RUNBOOK.md` con su fichero de máquinas, y el ensayo completo en el portátil.
+- [x] Paso 3, PR (a), la S2 preparada (2026-12-04, #3 "Implementación, paso 3, PR (a)"):
+      - `deploy/cluster/lab-b.hosts`, y el paquete lleva todos los ficheros `lab*.hosts`;
+      - `node.sh status` enseña dónde vive cada trozo del índice y la hora de cada máquina;
+      - la sección de la S2 en `RUNBOOK.md`: `lab-2026-12-09-design-b`, `-discovery-b` y `-fault-b`.
+
+      Ensayada entera en el portátil: 29 de 29 con humo y base, matriz, traza sin fallos, y la caída
+      del primario de `boogle-rs1` a mitad de carga acaba con `indexed=200 failed=0`.
+- [ ] Paso 3, PR (b): `docs/design_b.md` (qué miembro guarda cada parte del índice, cómo llega una
+      consulta a sus datos, durabilidad, visibilidad, dependencias y límite), con las cifras del
+      ensayo.
 - [ ] Matriz nodo×tarea y trazas de descubrimiento del Diseño B en el laboratorio (S2, miércoles 9).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en

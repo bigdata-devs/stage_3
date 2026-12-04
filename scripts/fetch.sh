@@ -4,11 +4,11 @@
 #   curl -fsSO http://<laptop>:8090/fetch.sh
 #   bash fetch.sh <http://<laptop>:8090 | /path/to/bundle-folder> <none|infra|worker>[,data] [destination]
 # It checks every file against the bundle's manifest (SHA-256), unpacks the repository into the
-# destination (default ~/boogle), copies lab.hosts if the bundle has one, and loads the Docker
-# images the machine kind needs (none: code only, for the inventory before Docker is checked).
-# Add ,data on the machines marked data in lab.hosts, which also run a MongoDB member
-# (DECISIONS.md #26): infra,data or worker,data.
-# Running it again only fetches and loads what changed, such as a new lab.hosts.
+# destination (default ~/boogle), copies the lab cluster files the bundle lists in hosts.txt
+# (lab.hosts, lab-b.hosts), and loads the Docker images the machine kind needs (none: code only,
+# for the inventory before Docker is checked). Add ,data on the machines with a MongoDB member
+# (DECISIONS.md #26; in Design B also the rs1 machines, DECISIONS.md #3): infra,data or worker,data.
+# Running it again only fetches and loads what changed, such as a corrected cluster file.
 set -euo pipefail
 
 source_location="${1:-}"
@@ -62,12 +62,29 @@ unpack_source() {
   fetch_verified "$file" "$sum"
   mkdir -p "$destination"
   tar -xzf "$cache/$file" -C "$destination" --strip-components=1
-  if get lab.hosts "$destination/deploy/cluster/lab.hosts.new" 2>/dev/null; then
-    mv "$destination/deploy/cluster/lab.hosts.new" "$destination/deploy/cluster/lab.hosts"
-    echo "lab.hosts updated"
+  update_cluster_files
+}
+
+cluster_file_names() {
+  if get hosts.txt "$cache/hosts.txt" 2>/dev/null; then
+    cat "$cache/hosts.txt"
   else
-    rm -f "$destination/deploy/cluster/lab.hosts.new"
+    echo lab.hosts
   fi
+}
+
+update_cluster_files() {
+  local name target
+  for name in $(cluster_file_names); do
+    [[ "$name" =~ ^lab[A-Za-z0-9_-]*\.hosts$ ]] || die "unexpected cluster file name in hosts.txt: $name"
+    target="$destination/deploy/cluster/$name"
+    if get "$name" "$target.new" 2>/dev/null; then
+      mv "$target.new" "$target"
+      echo "$name updated"
+    else
+      rm -f "$target.new"
+    fi
+  done
 }
 
 docker_usable() {
