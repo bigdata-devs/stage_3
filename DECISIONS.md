@@ -1061,8 +1061,40 @@ descarga solo las de su tipo.)*
     que no miden ingesta.
 - **Pendiente:**
   - qué ordenador es, cada sesión, en el inventario, con la velocidad de su enlace de red;
-  - cómo llegan los libros a ese ordenador cada sesión y cómo se sirven allí, sin Go instalado
-    (`PLAN.md`, Fase 4).
+  - ~~cómo se sirven los libros allí sin Go~~: PR 3a, abajo;
+  - cómo llegan los libros a ese ordenador cada sesión: PR 3b, el paquete.
+- **Implementación, PR 3a de E3 (2026-12-04): el tipo de máquina `loadgen`.** Propuesta aprobada
+  por Tomás el 2026-12-04. E3 va en dos PR: 3a (esto) y 3b (el paquete le lleva los libros y las
+  imágenes).
+  - **En el fichero de clúster**, una línea `<nombre> <ip> loadgen -`, como mucho una. Sin roles ni
+    `data`/`rs1`: `node.sh` lo rechaza. `mirror=N` cambia el puerto del espejo (8080 si no).
+  - **El espejo sale solo de esa línea:** si el fichero no pone `MIRROR_URL`, los crawlers
+    descargan de `http://<ip del loadgen>:8080`. Cuando el sexto ordenador esté en `lab.hosts`, se
+    quita su `MIRROR_URL`, que hoy apunta al portátil.
+  - **`deploy/compose.loadgen.yml`**, lo que arranca `node.sh up` en esa máquina:
+    - el espejo, `cmd/corpus serve` en una imagen nueva, `boogle-engine/corpus`, del mismo
+      Dockerfile (`SERVICE=corpus`). Sirve `corpus/mirror` igual que en el portátil, `/healthz`
+      incluido, y sin Go en el ordenador;
+    - un agente cliente de Consul, para que `control` encuentre las instancias de búsqueda;
+    - el `sampler`, para ver en los datos que el generador no fue el cuello de botella;
+    - `control` (perfil `tools`). Llega a la pasarela y a Garage por la IP de la máquina de
+      infraestructura. En el B, `deploy/design-b/compose.loadgen.yml` le pone su propio `mongos`.
+  - **Los demás scripts:**
+    - `node.sh control` funciona en esa máquina, así que `block.sh` lanza los bloques desde ella
+      sin cambios;
+    - `collect.sh send` se lleva también de ella las salidas de `control`;
+    - `fault.sh kill` se niega a tumbar la máquina con el espejo, antes de escribir nada;
+    - `net_check.sh` prueba en ella el puerto del espejo y el de Consul.
+  - **Probado en el portátil:**
+    - `node.sh env` en los dos diseños: el espejo sale de la línea, `mirror=` lo cambia, un
+      `MIRROR_URL` explícito gana, y se rechazan dos `loadgen`, uno con roles y uno con `data`;
+    - `docker compose config` del `loadgen` en A y en B;
+    - el espejo en contenedor, en un proyecto de prueba aparte: `/healthz` da 200, los 1.220 libros
+      coinciden con el SHA-256 de `corpus/manifest.csv` por HTTP, y una carpeta da 404;
+    - `fault.sh kill` contra él: se niega y no deja fichero.
+  - **Sin probar hasta el ensayo de E4:** `node.sh up` entero, con el agente de Consul uniéndose a
+    un servidor y `control` lanzado desde esta máquina. En el portátil no hay servidor de Consul en
+    la red al que unirse.
 
 ---
 

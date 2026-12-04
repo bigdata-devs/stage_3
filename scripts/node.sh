@@ -10,7 +10,7 @@
 #   scripts/node.sh status  <machine> [cluster-file]   containers, Consul members, replica sets, routing;
 #                                                     Design B adds shards, zones and index placement
 #   scripts/node.sh env     <machine> [cluster-file]   print the resolved settings
-#   scripts/node.sh control <machine> [cluster-file] -- <control flags>   (infra machine only)
+#   scripts/node.sh control <machine> [cluster-file] -- <control flags>   (infra or loadgen machine)
 #
 # A new cluster starts in this order: data on every data machine, init once, then up everywhere,
 # infra first. init does nothing if the replica set already exists.
@@ -21,12 +21,16 @@
 # line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL). DESIGN=a or DESIGN=b loads the
 # settings of that design from deploy/design-<x>/design.env, for every key the cluster file does
 # not set, and adds its deploy/design-<x>/compose.<kind>.yml overrides when it has them:
-#   name  lan_ip  kind(infra|worker)  roles(comma list, - for infra)  [data] [rs1] [port=N] [serf=N]
-#                                                                      [mongo=N] [mongo1=N] [config=N]
+#   name  lan_ip  kind(infra|worker|loadgen)  roles(comma list, - for infra and loadgen)  [data] [rs1]
+#                         [port=N] [serf=N] [mongo=N] [mongo1=N] [config=N] [mirror=N]
 # data marks the machines with a member of the MongoDB replica set; the infra machine is the
 # preferred primary. port= (worker HTTP port, default 7000), serf= (Consul gossip port, default 8301)
 # and mongo= (MongoDB port, default 27017) only change when two machines of the file share one
 # computer, as in deploy/cluster/single-host.hosts.
+# loadgen is the sixth lab computer (DECISIONS.md #22), at most one: no cluster service, no data,
+# never failed. It serves the book mirror (mirror=, default 8080), runs a Consul client agent, the
+# sampler, control and k6 (deploy/compose.loadgen.yml). Without MIRROR_URL in the cluster file,
+# the crawlers download from its mirror.
 # Design B (MONGO_SHARDED=yes in its design.env, DECISIONS.md #3) runs MongoDB sharded: the data
 # machines' replica set is the first shard and each data machine adds a config server (config=,
 # default 27019); rs1 marks the members of the second shard, boogle-rs1 (mongo1=, default 27018),
@@ -79,7 +83,7 @@ load_cluster() {
       continue
     fi
     is_ipv4 "${ip:-}" || die "$file: machine '$name' has no valid LAN IP: '${ip:-}'"
-    [[ "${kind:-}" == infra || "${kind:-}" == worker ]] || die "$file: machine '$name' has kind '${kind:-}', not infra or worker"
+    [[ "${kind:-}" =~ ^(infra|worker|loadgen)$ ]] || die "$file: machine '$name' has kind '${kind:-}', not infra, worker or loadgen"
     MACHINES+=("$name $ip $kind ${roles:--} ${extra:-}")
   done < "$file"
 }
@@ -131,6 +135,28 @@ config_db() {
     [[ -n "$line" ]] && members="${members:+$members,}$(member_address config 27019 "$line")"
   done < <(data_lines)
   echo "$config_replica_set/$members"
+}
+
+loadgen_line() {
+  local line found=""
+  for line in "${MACHINES[@]}"; do
+    read -r _ _ kind _ <<<"$line"
+    if [[ "$kind" == loadgen ]]; then
+      [[ -z "$found" ]] || die "the cluster file has more than one loadgen machine"
+      found="$line"
+    fi
+  done
+  echo "$found"
+}
+
+check_loadgen() {
+  local line name ip kind roles extra
+  line="$(loadgen_line)"
+  [[ -n "$line" ]] || return 0
+  read -r name ip kind roles extra <<<"$line"
+  [[ "$roles" == "-" ]] || die "loadgen '$name' runs no cluster service: its roles must be -"
+  if has_flag data $extra || has_flag rs1 $extra; then die "loadgen '$name' holds no data: remove data and rs1"; fi
+  [[ -n "${MIRROR_URL:-}" ]] || export MIRROR_URL="http://$ip:$(option_of mirror 8080 $extra)"
 }
 
 check_sharding() {
@@ -201,7 +227,8 @@ resolve_machine() {
     export CONFIG_PORT="$(option_of config 27019 $extra)" MONGO1_PORT="$(option_of mongo1 27018 $extra)"
     export MONGO_RS1_REPLICA_SET="$rs1_replica_set" MONGO_CONFIG_REPLICA_SET="$config_replica_set"
   fi
-  [[ "$KIND" == infra || "$ROLES" != "-" ]] || die "worker '$machine' has no roles"
+  export MIRROR_PORT="$(option_of mirror 8080 $extra)"
+  [[ "$KIND" != worker || "$ROLES" != "-" ]] || die "worker '$machine' has no roles"
 }
 
 warn_if_not_local() {
@@ -430,7 +457,7 @@ control_output_path() {
 }
 
 run_control() {
-  [[ "$KIND" == infra ]] || die "control runs on the infra machine"
+  [[ "$KIND" == infra || "$KIND" == loadgen ]] || die "control runs on the infra or the loadgen machine"
   [[ "${1:-}" == "--" ]] && shift
   if [[ "${CONTROL_SAVE:-yes}" == no ]]; then
     compose --profile tools run --rm -T control "$@"
@@ -453,6 +480,7 @@ main() {
   if [[ $# -gt 0 && "$1" != "--" ]]; then file="$1"; shift; fi
   load_cluster "$file"
   load_design
+  check_loadgen
   check_sharding
   resolve_machine "$machine"
   case "$command" in

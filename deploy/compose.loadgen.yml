@@ -1,0 +1,82 @@
+# Load-generator machine of a multi-machine cluster (DECISIONS.md #22): the sixth lab computer,
+# which runs no service of the cluster and is never failed. It serves the book mirror the crawlers
+# download from, runs a Consul client agent so that control finds the search instances as any other
+# machine does, samples its own resources, and runs control and k6 for scripts/block.sh. Started
+# by scripts/node.sh, never by hand: it sets NODE, NODE_IP, SERF_PORT, INFRA_IP, INFRA_SERF_PORT,
+# MONGO_URI and INGESTION_URL from the cluster file. The mirror serves corpus/mirror, which the lab
+# bundle unpacks there; MIRROR_PORT (mirror= in its line, default 8080) is the port it listens on.
+#   scripts/node.sh up pc-1428 deploy/cluster/lab.hosts
+
+services:
+  consul:
+    image: hashicorp/consul:2.0.4
+    restart: unless-stopped
+    command: ["agent", "-node", "${NODE:?}", "-advertise", "${NODE_IP:?}",
+              "-serf-lan-port", "${SERF_PORT:-8301}",
+              "-retry-join", "${INFRA_IP:?}:${INFRA_SERF_PORT:-8301}",
+              "-client", "0.0.0.0", "-log-level", "warn"]
+    ports:
+      - "${SERF_PORT:-8301}:${SERF_PORT:-8301}/tcp"
+      - "${SERF_PORT:-8301}:${SERF_PORT:-8301}/udp"
+    volumes:
+      - consul-data:/consul/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8500/v1/status/leader | grep -q :"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
+  # The book mirror (DECISIONS.md #8, #22): cmd/corpus serve in a container, so the lab computer
+  # needs no Go. Same files and same answers as `go run ./cmd/corpus serve` on the laptop.
+  mirror:
+    build:
+      context: .
+      args:
+        SERVICE: corpus
+    image: boogle-engine/corpus:latest
+    restart: unless-stopped
+    command: ["serve", "-mirror", "/mirror", "-addr", ":8080"]
+    ports:
+      - "${MIRROR_PORT:-8080}:8080"
+    volumes:
+      - ./corpus/mirror:/mirror:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  control:
+    build:
+      context: .
+      args:
+        SERVICE: control
+    image: boogle-engine/control:latest
+    profiles: ["tools"]
+    environment:
+      MONGO_URI: "${MONGO_URI:?}"
+      MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
+      INGESTION_URL: "${INGESTION_URL:-}"
+      SEARCH_URL: "http://${INFRA_IP:?}:${SEARCH_PORT:-7003}"
+      CONSUL_URL: "http://consul:8500"
+      OBJECT_STORE_URL: "http://${INFRA_IP:?}:${GARAGE_PORT:-3900}"
+      OBJECT_STORE_ACCESS_KEY: "${OBJECT_STORE_ACCESS_KEY:-GK0123456789abcdef01234567}"
+      OBJECT_STORE_SECRET_KEY: "${OBJECT_STORE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+
+  # Resource sampler (DECISIONS.md #28): the load generator is measured too, to show it was not the
+  # bottleneck (deploy/sampler/sample.sh; scripts/collect.sh send takes the closed minutes off the lab).
+  sampler:
+    image: docker:29-cli
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["/bin/sh", "/sampler/sample.sh"]
+    environment:
+      NODE: "${NODE:?}"
+      SAMPLE_INTERVAL: "${SAMPLE_INTERVAL:-3}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/sampler:/sampler:ro
+      - ./dist/samples:/samples
+
+volumes:
+  consul-data:
