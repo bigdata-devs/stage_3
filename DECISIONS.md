@@ -324,10 +324,28 @@ que una entrada nueva de este fichero diga lo contrario.
     `pc-1427`, §4.2) y un punto para la defensa;
   - cada trozo guarda ~114 MB de fichas comprimidas y ~0,8 GB de índices, de los que ~210 MB son el
     índice `{term: 1}` que crea `shardCollection` en una colección vacía, que sobra porque
-    `{term: 1, book_id: 1}` ya empieza por `term`. Queda anotado, sin cambiar todavía.
+    `{term: 1, book_id: 1}` ya empieza por `term`. Se quita en la corrección siguiente.
   - **Por comprobar en el laboratorio:** la frescura (todos los libros del espejo ya estaban
     cargados, se mide en los experimentos), la búsqueda con `pc-1424` y `pc-1423` caídos (los
     servidores de configuración sin mayoría) y los relojes.
+- **Corrección (2026-12-04): el índice de la clave de reparto.** Tomás aprobó en el chat quitar el
+  índice `{term: 1}` que sobraba. Al preparar una versión, `prepareVersionCollections` crea ahora
+  primero sus índices y después trocea `postings_v<n>`. `shardCollection` encuentra ya el índice
+  único `{term: 1, book_id: 1}`, que empieza por la clave, y lo usa como índice de la clave en vez
+  de crear otro. Es válido: un índice único en una colección troceada tiene que empezar por la
+  clave de reparto. El Diseño A no trocea y no cambia.
+  - **Comprobado en el portátil:** pruebas de `internal/mongodb` contra un replica set de usar y
+    tirar, sin ninguna saltada. Ensayo nuevo con humo y base:
+    - cada trozo tiene solo `_id`, `term_1_book_id_1` y `book_id_1`, y la clave sigue siendo
+      `{term: 1}`, con los dos trozos en su sitio;
+    - 29 de 29 con `alice` y `whale` dirigidas como antes, y 0,56 GB de índices por trozo con
+      1.020 libros;
+    - la base tardó 4 min 24 s, frente a 5 min 46 s antes. Es una sola medida en el portátil, solo
+      orientativa: la indexación se compara en los experimentos.
+  - **Cuidado al probar:** las pruebas de `internal/mongodb` borran la base de `MONGO_URI` (por
+    defecto `boogle` en `localhost:27017`). Se lanzan siempre con `MONGO_URI` apuntando a un
+    replica set de usar y tirar, nunca con un MongoDB de verdad escuchando en 27017 (ni el
+    `boogle-engine` local ni la infra de un ensayo, que publica su miembro de `boogle` en 27017).
 
 ## #4 — Cómo se trae el código del Stage 2
 
