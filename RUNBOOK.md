@@ -693,6 +693,18 @@ The cluster file `deploy/cluster/lab.hosts` has `DESIGN=a` and the three `data` 
 
 3. Nothing to prepare for SSH: `pc-1427`'s key is copied to `pc-1416` by hand in step 4, because
    `entrar` has no password.
+4. The tag exists since 2026-12-03: `git rev-parse --short 'lab-2026-12-07^{commit}'` must print
+   `a94601c`. Build the bundle the day before: it takes several minutes. Its last line is
+   `bundle ready: .../dist/lab-2026-12-07 (...), commit a94601c...`.
+5. On the laptop that goes to the lab:
+   - Docker Desktop running and Go installed (the mirror and `bundle.sh` need them);
+   - the book mirror complete: `go run ./cmd/corpus verify` must report no difference (1,220
+     books: smoke, base and update). If books are missing, unpack the team archive as
+     `corpus/README.md` says and verify again;
+   - the Windows firewall open on 8080 (mirror) and 8090 (bundle), once
+     ([The lab bundle](#the-lab-bundle));
+   - its charger and, if possible, an Ethernet cable: the laptop serves the bundle and the mirror,
+     and receives the results.
 
 ### 1. Set up
 
@@ -867,10 +879,49 @@ declared limit) is killed in the middle of a load, while searches go on.
 6. `collect.sh send lab-2026-12-07-fault-a <machine>` on the five machines, then `accept` on the
    laptop.
 
+### 6. The machines' clocks (for Design B, 2 minutes)
+
+Design B times the task-list leases through each machine's `mongos`, so the clock offset between
+the machines matters (`DECISIONS.md` #3). At any moment of the session, on each of the five
+machines:
+
+```bash
+hostname; date -u +%T.%N; chronyc tracking | grep -E 'Reference ID|System time|Leap status'
+```
+
+If `chronyc` does not answer, `timedatectl | grep -iE 'synchronized|NTP'` will do. Copy the five
+outputs, with the date, into `docs/cluster/inventory.md`. `System time` is each clock's offset
+from its time server: milliseconds are harmless for 30 s leases.
+
 ### Before leaving
 
 `node.sh down` on the four workers and then on `pc-1427`, after the last `accept`. Then
 `scripts/bundle.sh stop` on the laptop.
+
+### After the session
+
+1. Every `collect.sh accept` leaves `results/<run_id>/` on the laptop and asks for its
+   `README.md`: what ran, with which tag and commit, the time of the fault and what came out.
+   Write it for the three runs.
+2. `git pull`, then commit the three new folders of `results/` and `docs/cluster/inventory.md`
+   straight to `main`: the only paths Laboratorio commits (`CLAUDE.md` §6).
+3. Anything that failed goes to the Inbox of `PLAN.md`: date, who, which step and the exact error.
+   No code is patched.
+4. Tell the Integrador which runs worked and the key figures: 29 of 29, `indexed=200 failed=0`,
+   the time of the fault.
+
+### If something fails
+
+- **The machines cannot reach the laptop** (`fetch.sh` or `net_check.sh` fail): check the IP and
+  the firewall. Otherwise use the USB stick, `bash fetch.sh /path/to/lab-2026-12-07 <kind>`, and
+  carry each machine's `dist/outbox/<run_id>/<machine>/` on it to the laptop's
+  `dist/incoming/<run_id>/<machine>/`, then `accept` as usual.
+- **The SSH key cannot be installed:** skip `discovery-a`, note it in the Inbox. It moves to the
+  next session.
+- **A check is not 29 of 29, or a load ends with `failed` above 0:** do not rerun blindly. Run
+  `collect.sh send` anyway, note it in the Inbox and tell the Integrador.
+- **Time runs out:** the order is `design-a`, then `fault-a`, then `discovery-a`, then the clocks.
+- The tag `lab-2026-12-07` is never moved or deleted, and run IDs carry the real date.
 
 ## Fourth lab session (2026-12-09): Design B
 
