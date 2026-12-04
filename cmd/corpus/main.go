@@ -20,6 +20,7 @@ commands:
   serve    serve the mirror over HTTP with the Gutenberg cache URL layout
   expect   compute the expected search results of corpus/queries.txt for some corpus sets
   split-term  print the term that splits the index of some corpus sets in two halves of postings
+  workload    measure the search vocabulary on the corpus and write the load benchmark's workload file
 
 run "corpus <command> -h" for the flags of a command`
 
@@ -54,6 +55,7 @@ func run(ctx context.Context, arguments []string) error {
 		"serve":      runServe,
 		"expect":     runExpect,
 		"split-term": runSplitTerm,
+		"workload":   runWorkload,
 	}
 	command, found := commands[arguments[0]]
 	if !found {

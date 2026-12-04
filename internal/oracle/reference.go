@@ -64,6 +64,58 @@ func (index *ReferenceIndex) Books() int {
 	return index.books
 }
 
+// ProbeTerm is the word chosen to tell whether a search sees a book, and how many books hold it.
+type ProbeTerm struct {
+	Term  string
+	Books int
+}
+
+// ProbeTerms returns, for every book of candidates that has one, the word that best tells whether
+// a search sees that book: a word of the book held by at most maxBooks books, so that one page of
+// maxBooks results holds them all, by as few books as possible, repeated most in that book, and the
+// first in alphabetical order on a tie. Before the book is indexed a search of that word cannot
+// return it; once it is, the book is among the hits. A book written outside the letters a-z may
+// have no such word.
+func (index *ReferenceIndex) ProbeTerms(candidates []models.BookID, maxBooks int) map[models.BookID]ProbeTerm {
+	wanted := map[models.BookID]bool{}
+	for _, bookID := range candidates {
+		wanted[bookID] = true
+	}
+	best := map[models.BookID]probeCandidate{}
+	for term, frequencies := range index.postings {
+		if len(frequencies) > maxBooks {
+			continue
+		}
+		for bookID, frequency := range frequencies {
+			candidate := probeCandidate{term: term, books: len(frequencies), frequency: frequency}
+			if current, found := best[bookID]; wanted[bookID] && (!found || candidate.beats(current)) {
+				best[bookID] = candidate
+			}
+		}
+	}
+	probes := make(map[models.BookID]ProbeTerm, len(best))
+	for bookID, candidate := range best {
+		probes[bookID] = ProbeTerm{Term: candidate.term, Books: candidate.books}
+	}
+	return probes
+}
+
+type probeCandidate struct {
+	term      string
+	books     int
+	frequency int
+}
+
+func (candidate probeCandidate) beats(other probeCandidate) bool {
+	if candidate.books != other.books {
+		return candidate.books < other.books
+	}
+	if candidate.frequency != other.frequency {
+		return candidate.frequency > other.frequency
+	}
+	return candidate.term < other.term
+}
+
 // Answer returns the expected answer to query with at most limit results.
 func (index *ReferenceIndex) Answer(query string, limit int) (Answer, error) {
 	terms, err := QueryTerms(query)

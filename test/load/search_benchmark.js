@@ -12,24 +12,29 @@
  *   results, so ramps never blur the steady-state numbers. With THINK_TIME=0 every VU always has
  *   exactly one request in flight, so the VU count is the client concurrency.
  *
- * Workload
+ * Workload (DECISIONS.md #28)
  *   Each request draws a query, optional author/language/year filters and a page (offset/limit)
- *   from weighted lists. Queries use real vocabulary measured on Project Gutenberg books with the
- *   indexer's own tokenizer, in bands of document frequency, so the benchmark exercises long,
- *   medium and short posting lists. One query in five is a two-word phrase (GET /search ANDs the
- *   words), and a few are words no book contains or a lone stop word. A seeded generator per VU
- *   makes the request mix identical between runs, so configurations stay comparable.
+ *   from weighted lists. The queries come from corpus/workload.json, written by
+ *   `go run ./cmd/corpus workload` from corpus/search_vocabulary.txt: the Stage 2 words and
+ *   phrases with their weights, each measured on the corpus sets loaded before searching with the
+ *   indexer's own tokenizer. The file gives every query its band of document frequency (common,
+ *   mid, rare, no_match or stop_word) and the Design B shard its words live on (lower or upper
+ *   of the split term, both, or none for a lone stop word); both travel as request tags, so the
+ *   report gives the latency per shard, which in Design A is a control. One query in five is a
+ *   phrase (GET /search ANDs the words). A seeded generator per VU makes the request mix
+ *   identical between runs and designs, so configurations stay comparable.
  *
  * Corpus guard
  *   setup() reads GET /index/status and aborts unless at least MIN_BOOKS books are published, so
- *   a benchmark never measures an empty or tiny datamart by mistake. It then sends every
- *   vocabulary word and phrase once and reports the ones without a match; it aborts when most of
- *   the common words match nothing, which means the datamart was not seeded with real books.
- *   Seed one with test/load/seed_corpus.sh. Both results go into the end-of-test report.
+ *   a benchmark never measures an empty or tiny datamart by mistake. It then sends every query of
+ *   the workload once and compares its total with the number of books the workload file expects:
+ *   a difference means the cluster does not hold the corpus sets the file was measured on. It
+ *   aborts when most of the common words match nothing. Both results go into the report.
  *
  * Configuration (environment variables, all optional)
  *   BASE_URL       Search Service base URL                        default http://localhost:7003
- *   VU_LEVELS      comma-separated concurrency levels             default 1,10,50,100
+ *   VU_LEVELS      comma-separated concurrency levels             default 1,25,100,200
+ *   WORKLOAD_FILE  workload file, relative to this script         default ../../corpus/workload.json
  *   RAMP_DURATION  time to reach each level                       default 10s
  *   HOLD_DURATION  time spent at each level                       default 30s
  *   THINK_TIME     pause between a VU's requests, in seconds      default 0
@@ -38,11 +43,10 @@
  *   P95_SLO_MS     threshold on the p95 query time (per level)    default 500
  *   RESULTS_DIR    existing folder for the JSON and CSV reports   default test/load/results
  *   INDEXING_URL   Indexing Service base URL for the corpus guard default http://localhost:7002
- *   MIN_BOOKS      published books required before the run starts default 300 (0 disables)
+ *   MIN_BOOKS      published books required before the run starts default: the workload's books (0 disables)
  *
- * Run it from the repository root, because k6 does not create RESULTS_DIR. In Stage 2 the client
- * and the service share one machine: record the host specification with every result, and
- * remember that k6 competes with the service for CPU, especially at high VU counts.
+ * Run it from the repository root, because k6 does not create RESULTS_DIR. In the lab k6 runs on
+ * the sixth computer, which runs no service (DECISIONS.md #22), against the gateway of the cluster.
  */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
@@ -54,7 +58,7 @@ import { Rate, Trend } from 'k6/metrics';
 // ---------------------------------------------------------------------------------------------
 
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:7003').replace(/\/+$/, '');
-const VU_LEVELS = parseLevels(__ENV.VU_LEVELS || '1,10,50,100');
+const VU_LEVELS = parseLevels(__ENV.VU_LEVELS || '1,25,100,200');
 const RAMP_DURATION = __ENV.RAMP_DURATION || '10s';
 const HOLD_DURATION = __ENV.HOLD_DURATION || '30s';
 const THINK_TIME_SECONDS = parseNumber('THINK_TIME', 0);
@@ -63,76 +67,25 @@ const AVG_SLO_MS = parseNumber('AVG_SLO_MS', 200);
 const P95_SLO_MS = parseNumber('P95_SLO_MS', 500);
 const RESULTS_DIR = (__ENV.RESULTS_DIR || 'test/load/results').replace(/\/+$/, '');
 const INDEXING_URL = (__ENV.INDEXING_URL || 'http://localhost:7002').replace(/\/+$/, '');
-const MIN_BOOKS = parseNumber('MIN_BOOKS', 300);
+const WORKLOAD = JSON.parse(open(__ENV.WORKLOAD_FILE || '../../corpus/workload.json'));
+const MIN_BOOKS = parseNumber('MIN_BOOKS', WORKLOAD.books);
 
 const REQUEST_NAME = 'GET /search';
+/** An always-true threshold: it only makes k6 compute a sub-metric for the report. */
+const REPORT_ONLY = 'max>=0';
 const PHASES = buildPhases(VU_LEVELS, RAMP_DURATION, HOLD_DURATION);
 
-// Real vocabulary. Every word was measured on 22 Project Gutenberg books (the 18 Gutenberg texts
-// of the NLTK corpus plus fixture books 82, 84, 1341 and 1342) with the indexer's tokenizer; the
-// comment after each group gives how many of those 22 books contain each word. Weights follow how
-// often a reader would type the word, so common words dominate, as in real search traffic.
+// Queries of the workload file, split by kind; each entry carries its band and shard as tags.
+const KEYWORDS = workloadQueries('word');
+const PHRASES = workloadQueries('phrase');
+const PHRASE_PROBABILITY = WORKLOAD.phrase_probability;
+const SHARDS = ['lower', 'upper', 'both', 'none'];
 
-/** In 19-22 of 22 books: posting lists span almost the whole corpus, the most expensive join. */
-const COMMON_WORDS = [
-  { value: 'love', weight: 10 }, { value: 'death', weight: 6 }, { value: 'heart', weight: 5 }, // 19 22 20
-  { value: 'night', weight: 5 }, { value: 'house', weight: 5 }, { value: 'life', weight: 5 }, // 21 21 22
-  { value: 'sea', weight: 5 }, { value: 'father', weight: 4 }, { value: 'mother', weight: 4 }, // 19 20 20
-  { value: 'friend', weight: 4 }, { value: 'peace', weight: 3 }, { value: 'water', weight: 3 }, // 21 19 21
-  { value: 'world', weight: 3 }, { value: 'time', weight: 3 }, // 22 22
-];
-/** In 8-18 of 22 books: medium posting lists. */
-const MID_WORDS = [
-  { value: 'king', weight: 5 }, { value: 'war', weight: 5 }, { value: 'ship', weight: 4 }, // 18 13 15
-  { value: 'queen', weight: 3 }, { value: 'garden', weight: 3 }, { value: 'letter', weight: 3 }, // 17 18 17
-  { value: 'money', weight: 3 }, { value: 'church', weight: 3 }, { value: 'gold', weight: 3 }, // 17 17 18
-  { value: 'horse', weight: 3 }, { value: 'journey', weight: 3 }, { value: 'river', weight: 3 }, // 18 17 14
-  { value: 'history', weight: 3 }, { value: 'adventure', weight: 3 }, { value: 'dinner', weight: 2 }, // 16 13 18
-  { value: 'storm', weight: 2 }, { value: 'soldier', weight: 2 }, { value: 'winter', weight: 2 }, // 15 16 16
-  { value: 'marriage', weight: 2 }, { value: 'fortune', weight: 2 }, { value: 'mountain', weight: 2 }, // 15 15 14
-  { value: 'forest', weight: 2 }, { value: 'doctor', weight: 2 }, { value: 'prison', weight: 2 }, // 13 13 13
-  { value: 'sword', weight: 2 }, { value: 'captain', weight: 2 }, { value: 'battle', weight: 2 }, // 13 12 11
-  { value: 'science', weight: 2 }, { value: 'ocean', weight: 2 }, { value: 'castle', weight: 2 }, // 11 11 9
-  { value: 'island', weight: 2 }, { value: 'wedding', weight: 1 }, { value: 'tiger', weight: 1 }, // 8 13 8
-];
-/** In 1-7 of 22 books: short posting lists. */
-const RARE_WORDS = [
-  { value: 'whale', weight: 2 }, { value: 'monster', weight: 2 }, { value: 'elephant', weight: 1 }, // 7 7 6
-  { value: 'rabbit', weight: 1 }, { value: 'telescope', weight: 1 }, { value: 'volcano', weight: 1 }, // 6 5 5
-  { value: 'balloon', weight: 1 }, { value: 'telegraph', weight: 1 }, { value: 'detective', weight: 1 }, // 4 3 3
-  { value: 'harpoon', weight: 1 }, { value: 'vampire', weight: 1 }, { value: 'guillotine', weight: 1 }, // 2 2 1
-  { value: 'locomotive', weight: 1 }, { value: 'microscope', weight: 1 }, // 1 1
-];
-/** Characters of books inside Gutenberg IDs 1-300 (Alice #11, Moby Dick #15, Frankenstein #84, Shakespeare #100). */
-const NAMED_WORDS = [
-  { value: 'alice', weight: 2 }, { value: 'hamlet', weight: 2 }, // 3 8
-  { value: 'ahab', weight: 1 }, { value: 'frankenstein', weight: 1 }, // 2 1
-];
-/** Anachronisms no 19th-century book contains: the "no matches" path, answered 200 with results []. */
-const NO_MATCH_WORDS = [
-  { value: 'quidditch', weight: 1 }, { value: 'smartphone', weight: 1 }, { value: 'spaceship', weight: 1 }, // 0 0 0
-];
-/** A lone stop word is never indexed: the Search Service answers it without querying MongoDB. */
-const STOP_WORD_ONLY = [{ value: 'the', weight: 1 }];
-
-const KEYWORDS = [...COMMON_WORDS, ...MID_WORDS, ...RARE_WORDS, ...NAMED_WORDS, ...NO_MATCH_WORDS, ...STOP_WORD_ONLY];
-
-/** Two-word queries, which GET /search answers with the books holding both words (AND). */
-const PHRASES = [
-  { value: 'old man', weight: 3 }, { value: 'father mother', weight: 2 }, { value: 'dark night', weight: 2 }, // 22 19 18
-  { value: 'young lady', weight: 2 }, { value: 'king queen', weight: 2 }, { value: 'sea ship', weight: 2 }, // 18 15 15
-  { value: 'love letter', weight: 2 }, { value: 'war peace', weight: 2 }, { value: 'poor child', weight: 1 }, // 14 13 17
-  { value: 'gold money', weight: 1 }, { value: 'storm sea', weight: 1 }, { value: 'horse soldier', weight: 1 }, // 15 14 14
-  { value: 'river mountain', weight: 1 }, { value: 'captain ship', weight: 1 }, { value: 'white whale', weight: 1 }, // 12 11 7
-  { value: 'mad hatter', weight: 1 }, // 3
-];
-const PHRASE_PROBABILITY = 0.2;
-
-/** Vocabulary bands, in the order the coverage report lists them. */
-const VOCABULARY_BANDS = [
-  { name: 'common', entries: COMMON_WORDS }, { name: 'mid', entries: MID_WORDS }, { name: 'rare', entries: RARE_WORDS },
-  { name: 'named', entries: NAMED_WORDS }, { name: 'phrase', entries: PHRASES },
-];
+function workloadQueries(kind) {
+  return WORKLOAD.queries
+    .filter((entry) => entry.kind === kind)
+    .map((entry) => ({ value: entry, weight: entry.weight }));
+}
 
 // Filter values of real Gutenberg authors and languages. Most Gutenberg headers carry no original
 // publication year (publication_year stays 0), so year filters mostly exercise the empty path.
@@ -188,6 +141,9 @@ function buildThresholds() {
     thresholds[`query_response_time{phase:${phase.name}}`] = [`p(95)<${P95_SLO_MS}`];
     thresholds[`http_req_failed{phase:${phase.name}}`] = ['rate<0.01'];
     thresholds[`http_reqs{phase:${phase.name}}`] = ['count>0'];
+    for (const shard of SHARDS) {
+      thresholds[`query_response_time{phase:${phase.name},shard:${shard}}`] = [REPORT_ONLY];
+    }
   }
   return thresholds;
 }
@@ -214,10 +170,11 @@ export function setup() {
       'seed it with test/load/seed_corpus.sh or set MIN_BOOKS=0');
   }
   const coverage = vocabularyCoverage();
+  const commonQueries = WORKLOAD.queries.filter((entry) => entry.band === 'common').length;
   const commonMisses = coverage.zeroHit.filter((entry) => entry.band === 'common').length;
-  if (commonMisses > COMMON_WORDS.length / 2) {
-    exec.test.abort(`${commonMisses} of ${COMMON_WORDS.length} common words match no book: the datamart is not ` +
-      'seeded with real books; run test/load/seed_corpus.sh first');
+  if (commonMisses > commonQueries / 2) {
+    exec.test.abort(`${commonMisses} of ${commonQueries} common queries match no book: the cluster does not hold ` +
+      `the corpus sets ${WORKLOAD.sets.join('+')} of the workload file`);
   }
   return { startedAt: new Date().toISOString(), corpusBooks, coverage };
 }
@@ -233,30 +190,36 @@ function publishedBooks() {
   return body.books_indexed;
 }
 
-/** Sends every vocabulary word and phrase once and lists the ones that match no book. */
+/**
+ * Sends every workload query once and lists the ones that match no book although the workload
+ * file expects some, and every query whose total differs from the books the file expects.
+ */
 function vocabularyCoverage() {
   const zeroHit = [];
-  let checked = 0;
-  for (const band of VOCABULARY_BANDS) {
-    for (const entry of band.entries) {
-      const response = http.get(`${BASE_URL}/search?${toQueryString({ q: entry.value, limit: 1 })}`,
-        { tags: { name: 'vocabulary check' } });
-      checked += 1;
-      if (parseBody(response).total === 0) {
-        zeroHit.push({ band: band.name, value: entry.value });
-      }
+  const mismatches = [];
+  for (const entry of WORKLOAD.queries) {
+    const response = http.get(`${BASE_URL}/search?${toQueryString({ q: entry.query, limit: 1 })}`,
+      { tags: { name: 'vocabulary check' } });
+    const total = parseBody(response).total;
+    if (total === 0 && entry.books > 0) {
+      zeroHit.push({ band: entry.band, value: entry.query });
+    }
+    if (total !== entry.books) {
+      mismatches.push({ value: entry.query, expected: entry.books, got: total === undefined ? null : total });
     }
   }
-  if (zeroHit.length > 0) {
-    console.warn(`vocabulary without matches in this datamart: ${zeroHit.map((entry) => entry.value).join(', ')}`);
+  if (mismatches.length > 0) {
+    console.warn(`queries whose total differs from the workload file: ${mismatches.map(
+      (entry) => `${entry.value} (${entry.got} instead of ${entry.expected})`).join(', ')}`);
   }
-  return { checked, zeroHit };
+  return { checked: WORKLOAD.queries.length, zeroHit, mismatches };
 }
 
 export default function searchBooks() {
-  const query = randomQuery();
+  const { query, entry } = randomQuery();
   const phase = currentPhase().name;
-  const response = http.get(`${BASE_URL}/search?${toQueryString(query)}`, { tags: { name: REQUEST_NAME, phase } });
+  const tags = { name: REQUEST_NAME, phase, band: entry.band, shard: entry.shard };
+  const response = http.get(`${BASE_URL}/search?${toQueryString(query)}`, { tags });
   const body = parseBody(response);
   check(response, {
     'status is 200': (res) => res.status === 200,
@@ -264,29 +227,30 @@ export default function searchBooks() {
     'page respects limit': () => Array.isArray(body.results) && body.results.length <= query.limit,
     'pagination is echoed': () => body.offset === query.offset && body.limit === query.limit,
   });
-  recordQuery(response, body, phase);
+  recordQuery(response, body, tags);
   if (THINK_TIME_SECONDS > 0) {
     sleep(THINK_TIME_SECONDS);
   }
 }
 
-function recordQuery(response, body, phase) {
+function recordQuery(response, body, tags) {
   if (response.status !== 200 || !Array.isArray(body.results)) {
     return;
   }
-  queryResponseTime.add(response.timings.duration, { phase });
-  emptyResults.add(body.results.length === 0, { phase });
+  const metricTags = { phase: tags.phase, band: tags.band, shard: tags.shard };
+  queryResponseTime.add(response.timings.duration, metricTags);
+  emptyResults.add(body.results.length === 0, metricTags);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Request generation
 // ---------------------------------------------------------------------------------------------
 
-/** Draws one search: a keyword or a two-word phrase, optional filters and a page. */
+/** Draws one search: a keyword or a phrase of the workload, optional filters and a page. */
 function randomQuery() {
   const limit = weightedPick(PAGE_SIZES);
-  const q = random() < PHRASE_PROBABILITY ? weightedPick(PHRASES) : weightedPick(KEYWORDS);
-  const query = { q, offset: weightedPick(PAGE_NUMBERS) * limit, limit };
+  const entry = random() < PHRASE_PROBABILITY ? weightedPick(PHRASES) : weightedPick(KEYWORDS);
+  const query = { q: entry.query, offset: weightedPick(PAGE_NUMBERS) * limit, limit };
   if (random() < FILTER_PROBABILITY.author) {
     query.author = weightedPick(AUTHORS);
   }
@@ -296,7 +260,7 @@ function randomQuery() {
   if (random() < FILTER_PROBABILITY.year) {
     query.year = weightedPick(YEARS);
   }
-  return query;
+  return { query, entry };
 }
 
 function weightedPick(entries) {
@@ -413,13 +377,25 @@ function parseNumber(name, fallback) {
  */
 export function handleSummary(data) {
   const levels = holdPhases().map((phase) => levelRow(data, phase));
+  const shards = holdPhases().flatMap((phase) => shardRows(data, phase));
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const basePath = `${RESULTS_DIR}/search_benchmark_${stamp}`;
   return {
-    stdout: textReport(data, levels, basePath),
+    stdout: textReport(data, levels, shards, basePath),
     [`${basePath}.csv`]: csvReport(levels),
-    [`${basePath}.json`]: JSON.stringify({ profile: profileDescription(data.setup_data), levels, k6: data }, null, 2),
+    [`${basePath}_shards.csv`]: csvReport(shards),
+    [`${basePath}.json`]: JSON.stringify({ profile: profileDescription(data.setup_data), levels, shards, k6: data }, null, 2),
   };
+}
+
+function shardRows(data, phase) {
+  return SHARDS.map((shard) => {
+    const times = metricValues(data, `query_response_time{phase:${phase.name},shard:${shard}}`);
+    return {
+      vus: phase.target, shard, requests: times.count || 0,
+      avg_ms: round(times.avg), p95_ms: round(times['p(95)']), max_ms: round(times.max),
+    };
+  });
 }
 
 function levelRow(data, phase) {
@@ -443,7 +419,7 @@ function metricValues(data, name) {
   return (data.metrics[name] && data.metrics[name].values) || {};
 }
 
-function textReport(data, levels, basePath) {
+function textReport(data, levels, shards, basePath) {
   const overall = metricValues(data, 'query_response_time');
   const lines = [
     '',
@@ -460,6 +436,12 @@ function textReport(data, levels, basePath) {
       `${round(level.error_rate * 100, 2)}%`,
     ])),
     '',
+    'Per Design B shard of the query words (in Design A, a control)',
+    formatRow(['VUs', 'shard', 'queries', 'avg ms', 'p95 ms', 'max ms']),
+    ...shards.filter((row) => row.requests > 0).map((row) => formatRow([
+      row.vus, row.shard, row.requests, row.avg_ms, row.p95_ms, row.max_ms,
+    ])),
+    '',
     `Query response time, whole run: avg ${round(overall.avg)} ms, p95 ${round(overall['p(95)'])} ms, ` +
       `p99 ${round(overall['p(99)'])} ms over ${overall.count || 0} successful queries`,
     `Requests: ${metricValues(data, 'http_reqs').count || 0}, failed ` +
@@ -472,7 +454,7 @@ function textReport(data, levels, basePath) {
     'Thresholds',
     ...thresholdLines(data),
     '',
-    `Saved ${basePath}.csv and ${basePath}.json`,
+    `Saved ${basePath}.csv, ${basePath}_shards.csv and ${basePath}.json`,
     '',
   ];
   return lines.join('\n');
@@ -490,6 +472,9 @@ function thresholdLines(data) {
   const lines = [];
   for (const [metricName, metric] of Object.entries(data.metrics)) {
     for (const [expression, result] of Object.entries(metric.thresholds || {})) {
+      if (expression === REPORT_ONLY) {
+        continue;
+      }
       lines.push(`  ${result.ok ? 'ok  ' : 'FAIL'} ${metricName}: ${expression}`);
     }
   }
@@ -515,8 +500,9 @@ function vocabularyLine(setupData) {
     return 'vocabulary: not checked';
   }
   const misses = coverage.zeroHit.map((entry) => `${entry.value} (${entry.band})`);
-  return `vocabulary: ${coverage.checked - misses.length} of ${coverage.checked} words and phrases match at least one book` +
-    (misses.length > 0 ? `; no match: ${misses.join(', ')}` : '');
+  return `workload ${WORKLOAD.sets.join('+')}: ${coverage.checked - coverage.mismatches.length} of ${coverage.checked} ` +
+    'queries return the total the workload file expects' +
+    (misses.length > 0 ? `; no match although expected: ${misses.join(', ')}` : '');
 }
 
 function profileDescription(setupData) {
@@ -524,6 +510,8 @@ function profileDescription(setupData) {
     corpus_books: setupData ? setupData.corpusBooks : null,
     vocabulary_checked: setupData && setupData.coverage ? setupData.coverage.checked : null,
     vocabulary_without_matches: setupData && setupData.coverage ? setupData.coverage.zeroHit : null,
+    workload_mismatches: setupData && setupData.coverage ? setupData.coverage.mismatches : null,
+    workload_sets: WORKLOAD.sets,
     phrase_probability: PHRASE_PROBABILITY,
     base_url: BASE_URL,
     vu_levels: VU_LEVELS,

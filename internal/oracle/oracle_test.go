@@ -95,3 +95,18 @@ func TestExpectationsRoundTrip(t *testing.T) {
 		t.Fatal("an expected-results file with no queries was accepted")
 	}
 }
+
+func TestProbeTermsPreferWordsFewBooksHold(t *testing.T) {
+	index := NewReferenceIndex()
+	index.Add(models.Book{ID: 1, Body: "The whale and the ship; a compass."})
+	index.Add(models.Book{ID: 2, Body: "Harpoon harpoon harpoon; whale, lighthouse, lighthouse."})
+	index.Add(models.Book{ID: 3, Body: "A lighthouse, a compass and a whale."})
+	index.Add(models.Book{ID: 4, Body: "Lighthouse lighthouse lighthouse, whale."})
+	index.Add(models.Book{ID: 5, Body: "A whale."})
+	probes := index.ProbeTerms([]models.BookID{2, 3, 4, 5}, 3)
+	want := map[models.BookID]ProbeTerm{2: {Term: "harpoon", Books: 1}, 3: {Term: "compass", Books: 2},
+		4: {Term: "lighthouse", Books: 3}}
+	if !reflect.DeepEqual(probes, want) {
+		t.Fatalf("probes = %v, want %v (whale is held by more than 3 books)", probes, want)
+	}
+}

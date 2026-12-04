@@ -1913,7 +1913,7 @@ descarga solo las de su tipo.)*
   - **Frescura:**
     - la sonda pregunta a cada instancia directamente, no a la pasarela ("from the eligible
       backends");
-    - busca cada libro por una palabra que solo tiene él;
+    - busca cada libro por su palabra de prueba (ver "Implementación, PR 1" abajo);
     - la tarea cerrada y la respuesta se cronometran con el reloj de la sonda, para que no entre el
       desfase entre máquinas.
   - **Recursos por contenedor:** separan el coste del buscador del de la base, `mongos`, Garage y
@@ -1987,7 +1987,7 @@ descarga solo las de su tipo.)*
   - **Integridad (§5.3):** cada libro confirmado antes y durante la caída tiene que estar:
     - en Garage, con su suma;
     - publicado en la base;
-    - encontrable por su palabra única.
+    - encontrable por su palabra de prueba.
 
     Se cuentan las tareas reintentadas, las perdidas y las duplicadas, y se distingue lo
     inaccesible un rato de lo perdido para siempre.
@@ -1999,6 +1999,26 @@ descarga solo las de su tipo.)*
     conciliación;
   - el orquestador de bloques del sexto ordenador;
   - el guion del vídeo (P4).
+
+- **Implementación, PR 1 (2026-12-04): el fichero de carga.**
+  - `go run ./cmd/corpus workload` lee `corpus/search_vocabulary.txt` y escribe `corpus/workload.json`.
+    El vocabulario son las 85 palabras y frases del Stage 2, con sus pesos (H12). `test/load/
+    search_benchmark.js` lee ese fichero.
+  - **Las franjas cambian mucho con 1.020 libros:** de las 14 palabras que el Stage 2 llamaba raras,
+    solo 3 lo son ahora (`harpoon`, `vampire` y `guillotine`); `spaceship`, que no salía en ningún
+    libro, sale en 9. Quedan 37 búsquedas comunes, 38 medias, 7 raras, 2 sin resultados y 1 de
+    solo una palabra vacía.
+  - **Etiqueta de trozo:** 30 búsquedas tocan solo el trozo de abajo, 45 solo el de arriba, 9 los
+    dos y 1 ninguno.
+  - **La palabra de prueba no es siempre exclusiva.** El libro 42962 de la actualización está en
+    griego: el tokenizador solo guarda a-z, y no tiene ninguna palabra que no salga en otro libro.
+    - La regla pasa a ser: la palabra del libro que menos libros tienen, como mucho 100, la más
+      repetida en él.
+    - La sonda comprueba que el libro está entre los resultados de esa palabra con `limit=100`,
+      no que sea el único.
+    - Antes de indexarse, el libro no puede aparecer, y después aparece: la medida es la misma.
+    - Con esta regla, los 200 libros tienen palabra: 198 exclusivas, una compartida por 2 libros
+      y otra por 5.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
