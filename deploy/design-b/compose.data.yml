@@ -1,8 +1,10 @@
 # Design B on a machine marked `data` (DECISIONS.md #3): its member of the replica set `boogle` runs
 # as a shard (the first one, which also keeps the unsharded collections), and the machine adds its
 # member of the config server replica set `boogle-config`. Both listen on 27017 inside their
-# container; the cluster file sets the published ports (mongo=, config=). Added by scripts/node.sh
-# on top of deploy/compose.data.yml when DESIGN=b.
+# container; the cluster file sets the published ports (mongo=, config=). --configsvr alone would
+# store its data in /data/configdb, an anonymous volume lost whenever the container is recreated,
+# so --dbpath keeps it in the named volume. Added by scripts/node.sh on top of
+# deploy/compose.data.yml when DESIGN=b.
 
 services:
   mongo:
@@ -13,7 +15,7 @@ services:
     image: mongo:7
     restart: unless-stopped
     command: ["--configsvr", "--replSet", "${MONGO_CONFIG_REPLICA_SET:-boogle-config}", "--port", "27017",
-              "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CONFIG_CACHE_GB:-0.5}"]
+              "--dbpath", "/data/db", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CONFIG_CACHE_GB:-0.5}"]
     ports:
       - "${CONFIG_PORT:-27019}:27017"
     volumes:

@@ -77,7 +77,7 @@ y Laboratorio, en paralelo.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `feat: prepare the design b lab session`
+**Último commit (asunto):** `fix: keep the design b config server data in its volume`
 
 ---
 
@@ -349,6 +349,9 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
 
       Ensayada entera en el portátil: 29 de 29 con humo y base, matriz, traza sin fallos, y la caída
       del primario de `boogle-rs1` a mitad de carga acaba con `indexed=200 failed=0`.
+- [x] Corrección (2026-12-04, #3 "Corrección"): los servidores de configuración guardan sus datos
+      en su volumen (`--dbpath`); antes los perdían al recrear el contenedor. Arranque en frío del
+      clúster B entero en `RUNBOOK.md` §4.
 - [ ] Paso 3, PR (b): `docs/design_b.md` (qué miembro guarda cada parte del índice, cómo llega una
       consulta a sus datos, durabilidad, visibilidad, dependencias y límite), con las cifras del
       ensayo.

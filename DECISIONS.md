@@ -291,6 +291,28 @@ que una entrada nueva de este fichero diga lo contrario.
   - `bundle.sh`/`fetch.sh`: con un paquete de prueba en una carpeta, `fetch.sh` actualiza
     `lab.hosts` y `lab-b.hosts`; sin `hosts.txt`, solo `lab.hosts`; un nombre raro en la lista se
     rechaza.
+- **Corrección (2026-12-04): los servidores de configuración guardaban sus datos fuera del
+  volumen.** Con `--configsvr`, `mongod` usa `/data/configdb`, no `/data/db`; la imagen `mongo:7`
+  lo declara como volumen anónimo, así que el volumen con nombre `mongo-config-data` (montado en
+  `/data/db`) no se usaba. Se vio al volver a levantar el ensayo con `node.sh up` tras un
+  `node.sh down`: cada contenedor nuevo traía un `/data/configdb` vacío, los servidores de
+  configuración no tenían su replica set ("no replset config has been received") y los trozos se
+  quedaban esperando al arrancar. `docker kill` y `docker start` (los ensayos de los pasos 1 y 2, y
+  las caídas del `RUNBOOK.md`) conservan el contenedor y su volumen anónimo, por eso no salió antes.
+  - **Arreglo:** `--dbpath /data/db` en `mongo-config` (`deploy/design-b/compose.data.yml`). Los
+    trozos no cambian: `--shardsvr` sigue usando `/data/db`.
+  - **Comprobado en el portátil:** clúster nuevo con el arreglo y los tres montones cargados (1.220
+    libros, sin fallos). Los datos de `boogle-config` quedan en `mongo-config-data` y
+    `/data/configdb` vacío. Tras `node.sh down` en las cinco máquinas (ningún contenedor) y volver
+    a levantarlo, `boogle-config` conserva su replica set, `-check-queries` da 29 de 29 con los tres
+    montones, la colocación del índice es la misma y las cuatro búsquedas vuelven a la pasarela.
+  - **Arranque en frío del clúster entero:** al arrancar, un trozo que ya pertenece al clúster
+    espera a leer su identificador de los servidores de configuración, con mayoría; `data` y `up`
+    esperan a que esté sano. Con `up` máquina a máquina, la infra espera a servidores de
+    configuración que todavía no están arrancados y falla a los ~2 min (luego todo acaba sano solo).
+    Con `data` a la vez en las cinco y `up` después, vuelve entero en 85 s. Queda escrito en
+    `RUNBOOK.md` §4. No afecta a las sesiones (cada una empieza con las máquinas limpias) ni a una
+    máquina que vuelve tras una caída (las demás tienen la mayoría).
 
 ## #4 — Cómo se trae el código del Stage 2
 
