@@ -91,9 +91,10 @@ and 3,648,269 on `boogle-rs1`.
   `go run ./cmd/corpus split-term -set base`. It is fixed in `deploy/design-b/design.env`, so the
   placement is the same in every run.
 - **Zones.** `boogle` is in the zone `postings-lower`, `boogle-rs1` in `postings-upper`. When a
-  version's collections are created (the initial schema and every rebuild), the worker assigns
-  `MinKey`→`lentement` to `postings-lower` and `lentement`→`MaxKey` to `postings-upper` and shards
-  the empty collection. Each initial chunk is created on its shard: no data ever moves.
+  version's collections are created (the initial schema and every rebuild), the worker creates
+  their indexes, assigns `MinKey`→`lentement` to `postings-lower` and `lentement`→`MaxKey` to
+  `postings-upper` and shards the empty collection. Each initial chunk is created on its shard: no
+  data ever moves.
 - **The balancer is off**, so the placement printed by `status` is the placement of the whole run.
 
 ## How a query reaches its data
@@ -200,10 +201,13 @@ machines** (Design A: 3). Beyond it, as limit tests:
   shard member: 2 GB per member in the lab, 0.5 GB per config server. `pc-1427` runs three `mongod`
   and a `mongos` next to the gateway, Consul and Garage. A worker machine runs one or two `mongod`
   and a `mongos` next to its worker.
-- **Storage:** in the laptop rehearsal with 1,220 books, each shard held about 114 MB of compressed
-  postings and about 0.8 GB of indexes, all of it three times (one copy per member). About 210 MB of
-  those indexes per shard is the `{term: 1}` index that `shardCollection` creates on an empty
-  collection, redundant with `{term: 1, book_id: 1}`.
+- **Storage:** in the laptop rehearsal with the smoke and base sets (1,020 books, about 3.07
+  million postings per shard), each shard held about 96 MB of compressed postings and 0.56 GB of
+  indexes, all of it three times (one copy per member). The indexes are `_id`, the unique
+  `{term: 1, book_id: 1}` (about 0.4 GB, which is also the shard key index) and `{book_id: 1}`. The
+  version's indexes are created before the collection is sharded, so `shardCollection` reuses
+  `{term: 1, book_id: 1}` instead of adding a `{term: 1}` index of its own (about 210 MB more per
+  shard, and one more index to update on every posting).
 - **Network:** every query crosses the network: worker → its `mongos` → one or two shards → the
   merge on `boogle` → `mongos`. Every posting is written three times across the network (majority
   replication). Design A only crosses it when it publishes a snapshot.

@@ -17,10 +17,10 @@ const (
 
 func (client Client) prepareVersionCollections(ctx context.Context, version int) error {
 	collections := client.collectionsAt(version)
-	if err := client.shardPostings(ctx, collections.postings); err != nil {
+	if err := ensureVersionIndexes(ctx, collections); err != nil {
 		return err
 	}
-	return ensureVersionIndexes(ctx, collections)
+	return client.shardPostings(ctx, collections.postings)
 }
 
 func (client Client) shardPostings(ctx context.Context, postings *mongo.Collection) error {
