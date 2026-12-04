@@ -32,7 +32,7 @@ the full map with driving and driven ports is in
 | `cmd/corpus`, `corpus/` | Corpus tool, the fixed list of books with their checksums, and the fixed queries with their expected results ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
-| `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`, and `compose.data.yml` for the MongoDB replica set members on the machines marked `data`), the settings of each design (`design-a/`, selected with `DESIGN=a` in the cluster file), cluster files (`cluster/`), gateway image and Garage configuration |
+| `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`, and `compose.data.yml` for the MongoDB replica set members on the machines marked `data`), the settings of each design (`design-a/`, selected with `DESIGN=a` in the cluster file), cluster files (`cluster/`), gateway image, Garage configuration and the resource sampler (`sampler/`) |
 | `scripts/` | Multi-machine deployment (`node.sh`, `net_check.sh`), lab bundle (`bundle.sh`, `fetch.sh`, `lab_inventory.sh`), results off the lab (`collect.sh`), node-by-task matrix from collected logs (`node_task_matrix.sh`), end-to-end and API validation scripts, discovery trace, corpus load measurement |
 | `test/load/` | k6 load benchmarks, corpus seeder, resource samplers |
 
@@ -125,6 +125,7 @@ Copy `.env.example` to `.env` to change any of these; the defaults are shown her
 | `SEARCH_REPLICAS` | `1` | Number of Search Service replicas behind the gateway |
 | `CORS_ALLOWED_ORIGIN` | `*` | Browser origins allowed to call the Search API |
 | `MONGO_DATABASE` | `boogle` | Datamart database name (benchmark runs use `boogle_bench`) |
+| `SAMPLE_INTERVAL` | `3` | Seconds between two resource samples of the `sampler` service |
 
 ### Service flags
 
@@ -231,6 +232,15 @@ k6 run test/load/search_benchmark.js
 ```bash
 test/load/sample_containers.sh test/load/results/search_resources.csv 360   # CPU/memory per container
 test/load/sample_host.sh test/load/results/host_search.csv 360              # whole-host CPU/memory
+```
+
+On the cluster, every machine runs the `sampler` service instead (`deploy/sampler/sample.sh`,
+`DECISIONS.md` #28). Every 3 s it writes the CPU, memory, network and disk of the computer and of
+each of its containers to `dist/samples/`, and `scripts/collect.sh send` takes the closed minutes
+into the run folder as `samples.csv`. On one machine it starts on demand:
+
+```bash
+docker compose --profile sampling up -d sampler      # writes dist/samples/samples-laptop-<minute>.csv
 ```
 
 ## API specifications

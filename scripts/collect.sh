@@ -8,8 +8,10 @@
 #
 # send gathers into dist/outbox/<run_id>/<machine>/ the docker logs of every container of the
 # machine, scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
-# scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh) and, on the infra
-# machine, the control outputs scripts/node.sh control saved since the last send. It writes
+# scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh), on the infra
+# machine the control outputs scripts/node.sh control saved since the last send, and the resource
+# samples (deploy/sampler/sample.sh): the minutes closed since the last send, joined in samples.csv
+# and taken out of dist/samples/, and the sampler's sampler-meta.txt. It writes
 # SHA256SUMS and uploads every file, SHA256SUMS last, to RESULTS_URL/<run_id>/<machine>/
 # (RESULTS_URL from the environment or the cluster file). The local copy stays: if the upload
 # fails, run send again, or copy the folder to the laptop's dist/incoming/<run_id>/ (USB stick).
@@ -24,7 +26,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 die() { echo "collect.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^# Works unchanged/p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -88,6 +90,19 @@ move_control_outputs() {
   return 0
 }
 
+move_closed_samples() {
+  local out="$1" machine="$2" cutoff file minute
+  cutoff="$(date -u -d '-1 minute' +%Y%m%dT%H%MZ)"
+  for file in "$repo/dist/samples/samples-$machine-"*.csv; do
+    [[ -e "$file" ]] || continue
+    minute="${file##*/samples-"$machine"-}"
+    [[ "${minute%.csv}" < "$cutoff" ]] || continue
+    if [[ -e "$out/samples.csv" ]]; then tail -n +2 "$file" >> "$out/samples.csv"; else cat "$file" > "$out/samples.csv"; fi
+    rm -f "$file"
+  done
+  [[ ! -e "$repo/dist/samples/meta-$machine.txt" ]] || cp "$repo/dist/samples/meta-$machine.txt" "$out/sampler-meta.txt"
+}
+
 listed_files() {
   local folder="$1" file
   for file in "$folder"/*; do
@@ -117,6 +132,7 @@ gather() {
   save_container_logs "$out" "$machine"
   "$repo/scripts/node.sh" status "$machine" "$file" > "$out/status.txt" 2>&1 || true
   [[ "$kind" != infra ]] || move_control_outputs "$out"
+  move_closed_samples "$out" "$machine"
   write_checksums "$out"
 }
 

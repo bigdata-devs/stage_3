@@ -63,5 +63,22 @@ services:
       retries: 24
       start_period: 10s
 
+  # Resource sampler (DECISIONS.md #28): every SAMPLE_INTERVAL seconds, CPU, memory, network and
+  # disk of this computer and of each of its containers, into dist/samples/ (deploy/sampler/sample.sh).
+  # It needs the host network, for the computer's interfaces, and the Docker socket, read-only, for
+  # docker stats. scripts/collect.sh send takes the closed minutes off the lab.
+  sampler:
+    image: docker:29-cli
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["/bin/sh", "/sampler/sample.sh"]
+    environment:
+      NODE: "${NODE:?}"
+      SAMPLE_INTERVAL: "${SAMPLE_INTERVAL:-3}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/sampler:/sampler:ro
+      - ./dist/samples:/samples
+
 volumes:
   consul-data:
