@@ -1,6 +1,7 @@
 // Command runreport turns the collected results of one experiment block (DECISIONS.md #28) into
-// a second-by-second timeline (timeline.csv) and a summary (summary.md), both written into the
-// run folder:
+// a second-by-second timeline (timeline.csv), a summary (summary.md) and, when the machines sent
+// their samples.csv, the mean resource use per window (resources.csv), all written into the run
+// folder:
 //
 //	go run ./cmd/runreport results/<run_id>
 //
@@ -46,10 +47,22 @@ func report(runFolder string) error {
 	}); err != nil {
 		return err
 	}
+	if err := writeResources(runFolder, run); err != nil {
+		return err
+	}
 	slog.Info("[RUNREPORT] written", "run", run.ID, "seconds", len(seconds), "requests", len(run.K6.Requests),
 		"faults", len(run.Faults), "control_steps", len(run.Controls), "gateway_changes", len(run.Membership),
-		"unaligned_clocks", run.UnalignedFrom)
+		"k6_reports", len(run.Reports), "samples", len(run.Samples), "unaligned_clocks", run.UnalignedFrom)
 	return nil
+}
+
+func writeResources(runFolder string, run runreport.Run) error {
+	if len(run.Samples) == 0 {
+		return nil
+	}
+	return writeFile(filepath.Join(runFolder, "resources.csv"), func(file *os.File) error {
+		return runreport.WriteResources(file, runreport.Resources(run))
+	})
 }
 
 func writeFile(path string, write func(*os.File) error) error {

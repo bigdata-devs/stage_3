@@ -85,3 +85,27 @@ func TestReportNeedsExactlyOneBlock(t *testing.T) {
 		t.Fatal("a run folder with two blocks was accepted")
 	}
 }
+
+func TestReportAddsScalingLevelsAndResourcesWhenTheRunHasThem(t *testing.T) {
+	run := collectedRun(t)
+	driver := filepath.Join(run, "pc-1427")
+	writeTestFile(t, filepath.Join(driver, "k6-levels-1.json"), `{"profile":{"ramp_duration":"1s","hold_duration":"2s","p95_slo_ms":500},`+
+		`"levels":[{"vus":25,"requests":500,"throughput_rps":250,"avg_ms":100,"p95_ms":180,"max_ms":300,"error_rate":0}],`+
+		`"k6":{"setup_data":{"startedAt":"2026-12-09T12:00:00.000Z"}}}`)
+	writeTestFile(t, filepath.Join(run, "pc-1424", "samples.csv"), "time,machine,scope,name,cpu_cores,mem_mb,net_rx_mb,net_tx_mb\n"+
+		"2026-12-09T12:00:01.500Z,pc-1424,host,pc-1424,1.5,900,10,10\n2026-12-09T12:00:02.500Z,pc-1424,host,pc-1424,2.5,1100,12,12\n")
+
+	if err := report(run); err != nil {
+		t.Fatalf("report: %v", err)
+	}
+
+	summary, err := os.ReadFile(filepath.Join(run, "summary.md"))
+	if err != nil || !strings.Contains(string(summary), "| 25 | 1 | 250.0 | 100.0 | 180.0 | 300.0 | 0.00 | 1.00 | yes |") ||
+		!strings.Contains(string(summary), "**Cost per capacity:** 8.00 CPU cores") {
+		t.Fatalf("summary = %s, %v", summary, err)
+	}
+	resources, err := os.ReadFile(filepath.Join(run, "resources.csv"))
+	if err != nil || !strings.Contains(string(resources), `"levels-1, 25 clients",pc-1424,host,pc-1424,2,2.000,1000.0,4.000`) {
+		t.Fatalf("resources = %s, %v", resources, err)
+	}
+}
