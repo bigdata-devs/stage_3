@@ -909,6 +909,8 @@ from its time server: milliseconds are harmless for 30 s leases.
    No code is patched.
 4. Tell the Integrador which runs worked and the key figures: 29 of 29, `indexed=200 failed=0`,
    the time of the fault.
+5. The same morning, the [fourth session](#fourth-lab-session-2026-12-07-after-the-third-design-b)
+   follows with Design B: the five machines stay booted in Linux.
 
 ### If something fails
 
@@ -923,10 +925,12 @@ from its time server: milliseconds are harmless for 30 s leases.
 - **Time runs out:** the order is `design-a`, then `fault-a`, then `discovery-a`, then the clocks.
 - The tag `lab-2026-12-07` is never moved or deleted, and run IDs carry the real date.
 
-## Fourth lab session (2026-12-09): Design B
+## Fourth lab session (2026-12-07, after the third): Design B
 
-About 2–3 hours. The goal is to run **Design B complete** on the same five machines: the index split
-by term between two shards, each a replica set of three members (`DECISIONS.md` #3). Its evidence:
+About an hour, 1.5–2 hours with margin, the same morning as the
+[third session](#third-lab-session-2026-12-07-design-a), right after it (`PLAN.md`). The goal is to
+run **Design B complete** on the same five machines: the index split by term between two shards,
+each a replica set of three members (`DECISIONS.md` #3). Its evidence:
 - where each half of the index lives;
 - the clocks of the five machines;
 - the node-by-task matrix;
@@ -952,28 +956,33 @@ Every postings collection is split at the term `lentement`: the terms before it 
    the repository.
 2. The Integrador tags the `main` commit with Design B as rehearsed and pushes the tag. Whoever
    takes the laptop builds the bundle from the tag (never from `main`) and copies
-   `dist/lab-2026-12-09/` to a USB stick:
+   `dist/lab-2026-12-07-2/` to a USB stick:
 
    ```bash
-   git tag -a lab-2026-12-09 -m "lab deployment" <commit> && git push origin lab-2026-12-09
+   git tag -a lab-2026-12-07-2 -m "lab deployment" <commit> && git push origin lab-2026-12-07-2
    ```
 
    ```bash
-   git fetch --tags && scripts/bundle.sh build lab-2026-12-09
+   git fetch --tags && scripts/bundle.sh build lab-2026-12-07-2
    ```
 
-3. The discovery trace needs `pc-1427`'s SSH key on `pc-1416`. If it was installed in the session of
-   2026-12-07 and the disks kept it, nothing to do; otherwise it is copied by hand as in that
-   session ([its step 4](#4-run-lab-2026-12-07-discovery-a)).
+3. The discovery trace needs `pc-1427`'s SSH key on `pc-1416`, installed in the third session that
+   same morning. Only if that step was skipped, copy it by hand as there
+   ([its step 4](#4-run-lab-2026-12-07-discovery-a)).
 
 ### 1. Set up
+
+Start only after the third session's last `accept`: its "Before leaving" brought every machine
+down and stopped the bundle server. Step 2 then removes Design A's volumes, which is safe because
+its results are already on the laptop. If the mirror is still running from the third session,
+leave it running and skip the mirror command below.
 
 1. On the laptop, check the IP (`ipconfig`). If it is not the one in `MIRROR_URL` and
    `RESULTS_URL`, fix `deploy/cluster/lab-b.hosts`. Then serve the bundle, publish the cluster
    files, and start the mirror in a second terminal:
 
    ```bash
-   scripts/bundle.sh serve lab-2026-12-09 && scripts/bundle.sh hosts lab-2026-12-09
+   scripts/bundle.sh serve lab-2026-12-07-2 && scripts/bundle.sh hosts lab-2026-12-07-2
    ```
 
    ```bash
@@ -1031,7 +1040,7 @@ Every postings collection is split at the term `lentement`: the terms before it 
    - the **search routing pool with the four workers**. Unlike Design A, an empty index is already
      servable: every instance is ready as soon as both shards can be read.
 
-### 3. Run `lab-2026-12-09-design-b`
+### 3. Run `lab-2026-12-07-design-b`
 
 1. Load the smoke set from `pc-1427`:
 
@@ -1058,14 +1067,14 @@ Every postings collection is split at the term `lentement`: the terms before it 
 
 4. `scripts/node.sh status pc-1427 deploy/cluster/lab-b.hosts`: under "Index placement", the
    postings of each shard, about half each.
-5. Take the results off with the ID `lab-2026-12-09-design-b`: `collect.sh send` on the five
+5. Take the results off with the ID `lab-2026-12-07-design-b`: `collect.sh send` on the five
    machines, then `collect.sh accept` on the laptop. On the laptop, the node-by-task matrix:
 
    ```bash
-   scripts/node_task_matrix.sh results/lab-2026-12-09-design-b
+   scripts/node_task_matrix.sh results/lab-2026-12-07-design-b
    ```
 
-### 4. Run `lab-2026-12-09-discovery-b`
+### 4. Run `lab-2026-12-07-discovery-b`
 
 1. Check the SSH key: on `pc-1427`, this must print `pc-1416` without asking anything.
 
@@ -1084,17 +1093,17 @@ Every postings collection is split at the term `lentement`: the terms before it 
    keeps searching through the gateway the whole time:
 
    ```bash
-   NODE=pc-1416 RUN_ID=lab-2026-12-09-discovery-b COLLECT_COMPOSE_LOGS=0 \
+   NODE=pc-1416 RUN_ID=lab-2026-12-07-discovery-b COLLECT_COMPOSE_LOGS=0 \
    JOIN_CMD="ssh entrar@10.22.146.80 'cd ~/boogle && scripts/node.sh up pc-1416 deploy/cluster/lab-b.hosts'" \
    LEAVE_CMD="ssh entrar@10.22.146.80 docker kill boogle-pc-1416-worker-1" \
    RECOVER_CMD="ssh entrar@10.22.146.80 docker start boogle-pc-1416-worker-1" \
    scripts/trace_discovery.sh
    ```
 
-4. `collect.sh send lab-2026-12-09-discovery-b <machine>` on the five machines, then `accept` on the
+4. `collect.sh send lab-2026-12-07-discovery-b <machine>` on the five machines, then `accept` on the
    laptop. The trace itself is in `pc-1427`'s folder.
 
-### 5. Run `lab-2026-12-09-fault-b` (a first one-node fault)
+### 5. Run `lab-2026-12-07-fault-b` (a first one-node fault)
 
 `pc-1415` loses every container in the middle of a load, while searches go on. It is within the
 declared limit, and in Design B it is the interesting machine: a search worker **and** the
@@ -1124,7 +1133,7 @@ primary of `boogle-rs1`.
 5. Bring `pc-1415` back (`scripts/node.sh up pc-1415 deploy/cluster/lab-b.hosts`). Its member
    catches up and takes the primary of `boogle-rs1` back, and its worker rejoins the routing pool
    (`node.sh status pc-1427`).
-6. `collect.sh send lab-2026-12-09-fault-b <machine>` on the five machines, then `accept` on the
+6. `collect.sh send lab-2026-12-07-fault-b <machine>` on the five machines, then `accept` on the
    laptop.
 
 ### Before leaving

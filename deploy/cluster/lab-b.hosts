@@ -1,5 +1,5 @@
-# Cluster file of Design B in the lab (DECISIONS.md #3), first used in the session of 2026-12-09
-# (tag lab-2026-12-09; DECISIONS.md #20). The same five machines as lab.hosts. In the lab, check
+# Cluster file of Design B in the lab (DECISIONS.md #3), first used in the session of 2026-12-07
+# (tag lab-2026-12-07-2; DECISIONS.md #20). The same five machines as lab.hosts. In the lab, check
 # every IP against scripts/lab_inventory.sh and the laptop's ipconfig, fix them here and publish the
 # file with scripts/bundle.sh hosts. The file committed after the session is the record of what ran.
 MIRROR_URL=http://10.195.38.167:8080

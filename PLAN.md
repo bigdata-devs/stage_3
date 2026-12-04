@@ -21,18 +21,19 @@ está decidida (#26). La S1 del jueves 2026-12-03 no se hizo y pasa al lunes 202
 siguiente, en este orden:
 
 **Entrega: domingo 2026-12-13.** El laboratorio se puede usar fuera de la sesión de los miércoles
-(2 h). Plan acordado el 2026-12-02 y cambiado el 2026-12-03 (S1 al lunes 7, decidido por Tomás):
+(2 h). Plan acordado el 2026-12-02 y cambiado el 2026-12-03 (S1 al lunes 7) y el 2026-12-04 (S2
+también el lunes 7, tras la S1), decidido por Tomás:
 
 | Día | Trabajo |
 |---|---|
 | Mié 2 | Resultados del laboratorio (hecho); Diseño B con MongoDB troceado (#3) y Garage sin replicar (#26) |
 | Jue 3 | S1 prevista, **no se hizo**; relevo a Tomás y nuevo calendario |
 | Jue 3 – Dom 6 | Diseño B y su ensayo en el portátil (Tomás, Integrador) |
-| **Lun 7** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH (Javier, como Laboratorio, con su portátil) |
-| Lun 7 – Mar 8 | Arreglos de lo que salga en la S1; herramientas de experimentos, caídas e integridad; ensayo completo del B; paquete |
-| **Mié 9** | **S2 (2–3 h): Diseño B:** despliegue, matriz, trazas, caídas |
-| **Jue 10** | **S3 (3–4 h): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** |
-| Vie 11 | Reserva de laboratorio; análisis y gráficas |
+| **Lun 7, mañana** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH (Javier, como Laboratorio, con su portátil). **Después, S2 (~1–2 h): Diseño B:** despliegue, colocación del índice, matriz, traza, una caída (Tomás, con su portátil) |
+| Lun 7 tarde – Mar 8 | Arreglos de lo que salga en la S1 y la S2; herramientas de experimentos, caídas e integridad; sexto ordenador; paquete |
+| **Mié 9** | **Ensayo en el laboratorio (12:30–16:30):** el sexto ordenador, las herramientas, la prueba corta de clientes y lo que haya que repetir de la S1 o la S2 |
+| **Jue 10** | **S3 (14:30–18:30, y 19:30–21:30 si hace falta): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** (#28) |
+| Vie 11 | Reserva de laboratorio (desde las 12:30); análisis y gráficas |
 | Sáb 12 | Informe final, README, vídeo subido |
 | Dom 13 | Entrega |
 
@@ -57,7 +58,7 @@ Cada tarea dice quién la hace y tres cosas:
 - **Pasa a:** a quién se avisa al acabar, por el grupo del equipo.
 
 El Integrador marca sus tareas aquí. Laboratorio y Auditoría apuntan "Hecho: <tarea>" en el Inbox,
-y el Integrador las marca. Los cinco van a las tres sesiones de laboratorio: dirige quien figura
+y el Integrador las marca. Los cinco van a todas las sesiones de laboratorio: dirige quien figura
 abajo, y el resto atiende una máquina cada uno.
 
 **Cadena principal, en este orden:**
@@ -80,7 +81,7 @@ abajo, y el resto atiende una máquina cada uno.
   - Entra si: nada.
   - Hecha si: el fichero de clúster tiene su tipo de máquina, y el paquete le lleva los libros y
     los sirve sin Go, probado en el portátil.
-  - Pasa a: Alejandro y Carlos, que lo montan en la S2.
+  - Pasa a: Alejandro y Carlos, que lo montan en el ensayo del miércoles (L4).
 - [ ] **E4. Sección de la S3 en `RUNBOOK.md` y ensayo de los dos diseños en el portátil.** Lo hace
   Tomás.
   - Entra si: E2 y E3 están hechas.
@@ -89,40 +90,64 @@ abajo, y el resto atiende una máquina cada uno.
 
 **Laboratorio y arreglos, en este orden:**
 
-- [ ] **L1. S1, lunes 7: Diseño A.** La dirige Javier; el paquete sale de su portátil.
+- [ ] **L0. Etiqueta `lab-2026-12-07-2` y paquete del B.** Lo hace Tomás, el fin de semana.
+  - Entra si: el cambio de la S2 al lunes está fusionado en `main`.
+  - Hecha si: la etiqueta está subida y `dist/lab-2026-12-07-2/` construido en su portátil y
+    copiado a un USB.
+  - Pasa a: Tomás (L2).
+- [ ] **L1. S1, lunes 7 por la mañana: Diseño A.** La dirige Javier; el paquete sale de su
+  portátil.
   - Entra si: se cumple la lista "Before leaving home" de `RUNBOOK.md`, "Third lab session".
   - Hecha si:
-    - los tres `results/lab-2026-12-07-*` están en `main`, con su README;
+    - los tres `results/lab-2026-12-07-*-a` están en el portátil de Javier, aceptados, con su
+      README;
     - los relojes están en el inventario;
     - los fallos están en el Inbox.
-  - Pasa a: Tomás.
-- [ ] **L2. Martes 8: arreglos de la S1 y etiqueta `lab-2026-12-09`.** Lo hace Tomás.
-  - Entra si: L1 está hecha.
+
+    Los sube a `main` esa misma tarde.
+  - Pasa a: Tomás (L2), en el momento, en el aula.
+- [ ] **L2. S2, lunes 7, justo después de la S1: Diseño B.** La dirige Tomás; el paquete sale de su
+  portátil.
+  - Entra si:
+    - la S1 hizo su último `accept`;
+    - L0 está hecha;
+    - se cumple la lista previa de `RUNBOOK.md`, "Fourth lab session".
+  - Hecha si: los tres `results/lab-2026-12-07-*-b` están en `main`, con su README, y los fallos
+    en el Inbox.
+  - Pasa a: Tomás (L3).
+- [ ] **L3. Lunes por la tarde y martes 8: arreglos de la S1 y la S2, y etiqueta `lab-2026-12-09`.**
+  Lo hace Tomás.
+  - Entra si: L1 y L2 están hechas.
   - Hecha si:
-    - el Inbox del Diseño A está procesado;
+    - el Inbox de los dos diseños está procesado;
     - los desfases de reloj están en #3;
-    - la revisión de fin de la Fase 2 está hecha;
-    - la etiqueta está subida y el paquete construido, con el B y las herramientas que estén
+    - las revisiones de fin de las Fases 2 y 3 están hechas;
+    - la etiqueta está subida y el paquete construido, con las herramientas de E2 que estén
       listas.
-  - Pasa a: Alejandro y Carlos (S2).
-- [ ] **L3. S2, miércoles 9: Diseño B.** La dirigen Alejandro y Carlos.
-  - Entra si: la etiqueta `lab-2026-12-09` existe y la lista previa de su sección del `RUNBOOK.md`
-    se cumple.
-  - Hecha si: sus `results/` están en `main`, con su README, y los fallos en el Inbox.
+  - Pasa a: Alejandro y Carlos (L4).
+- [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
+  con Tomás.
+  - Qué se hace:
+    - montar el sexto ordenador;
+    - probar las herramientas con un bloque de un diseño;
+    - la prueba corta que fija los niveles de clientes (#28);
+    - repetir lo que haya fallado en la S1 o la S2.
+  - Entra si: la etiqueta `lab-2026-12-09` existe y E3 está hecha.
+  - Hecha si: sus `results/` están en `main`, los niveles de clientes están en #28 y los fallos en
+    el Inbox.
   - Pasa a: Tomás.
-- [ ] **L4. Arreglos de la S2 y etiqueta para la S3.** Lo hace Tomás.
-  - Entra si: L3 y E4 están hechas.
-  - Hecha si: el Inbox del Diseño B está procesado, la revisión de fin de la Fase 3 está hecha, y
-    la etiqueta está subida con el paquete construido.
+- [ ] **L5. Arreglos del ensayo y etiqueta para la S3.** Lo hace Tomás.
+  - Entra si: L4 y E4 están hechas.
+  - Hecha si: el Inbox está procesado y la etiqueta subida con el paquete construido.
   - Pasa a: Alejandro y Carlos (S3).
-- [ ] **L5. S3, jueves 10: experimentos emparejados, caídas, integridad y vídeo.** La dirigen
-  Alejandro y Carlos.
-  - Entra si: L4 está hecha y el guion del vídeo está listo.
-  - Hecha si: todas las ejecuciones previstas en E1 están en `main`, con su README, y el vídeo
+- [ ] **L6. S3, jueves 10, 14:30–18:30 (y 19:30–21:30 si hace falta): experimentos emparejados,
+  caídas, integridad y vídeo.** La dirigen Alejandro y Carlos.
+  - Entra si: L5 está hecha y el guion del vídeo está listo.
+  - Hecha si: todas las ejecuciones previstas en #28 están en `main`, con su README, y el vídeo
     está grabado.
   - Pasa a: Tomás (A1) y Aythami (reproducción).
-- [ ] **L6. Viernes 11: sesión de reserva**, solo para repetir lo que haya fallado. La dirigen
-  Alejandro y Carlos.
+- [ ] **L7. Viernes 11, desde las 12:30: sesión de reserva**, solo para repetir lo que haya
+  fallado. La dirigen Alejandro y Carlos.
   - Entra si: A1 dice qué hay que repetir.
   - Hecha si: lo repetido está en `main`.
   - Pasa a: Tomás.
@@ -130,7 +155,7 @@ abajo, y el resto atiende una máquina cada uno.
 **Análisis, informe y entrega:**
 
 - [ ] **A1. Análisis, gráficas y recomendación** (Fases 4 y 5). Lo hace Tomás.
-  - Entra si: L5 está hecha.
+  - Entra si: L6 está hecha.
   - Hecha si:
     - las tablas comparan A y B con run IDs y unidades;
     - la recomendación incluye sus límites y lo que la cambiaría;
@@ -162,7 +187,7 @@ abajo, y el resto atiende una máquina cada uno.
   - Pasa a: Tomás.
 - [ ] **P2. Reproducir una ejecución de cada tipo desde `RUNBOOK.md`.** Lo hace Aythami; es el
   "Hecho cuando" de la Fase 4.
-  - Entra si: es la S2 o la S3.
+  - Entra si: es el ensayo del miércoles o la S3.
   - Hecha si: su `results/` está en `main`.
   - Pasa a: Tomás.
 - [ ] **P3. Borradores de las partes del informe que no necesitan resultados**: objetivos, cambios
@@ -171,7 +196,7 @@ abajo, y el resto atiende una máquina cada uno.
   - Hecha si: el texto está en manos de Tomás.
   - Pasa a: Tomás (A2).
 - [ ] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos.
-  - Entra si: E1 está hecha (el guion) y L5 está hecha (subirlo).
+  - Entra si: E1 está hecha (el guion) y L6 está hecha (subirlo).
   - Hecha si:
     - el guion dice qué ejecución muestra cada escena, antes del jueves 10;
     - el vídeo está en YouTube, no listado y con el título de `CLAUDE.md` §3.2, y su enlace lo
@@ -205,13 +230,13 @@ abajo, y el resto atiende una máquina cada uno.
    clúster troceado) y 2 (cada `postings_v<n>` troceada en `lentement`) están hechos y ensayados en
    el portátil (2026-12-03). Del paso 3, la S2 está preparada y ensayada en el portátil
    (2026-12-04, PR (a): `lab-b.hosts` y su sección en `RUNBOOK.md`), y `docs/design_b.md` escrito
-   (PR (b)). Lo siguiente es la S2 en el laboratorio (miércoles 9) o, si se adelanta, el lunes 7
-   con la etiqueta `lab-2026-12-07-2`.
+   (PR (b)). La S2 pasa al lunes 7, justo después de la S1, con la etiqueta `lab-2026-12-07-2`
+   (decidido el 2026-12-04: las dos caben en las 6 h de la mañana).
    Se intenta dejar hecho el máximo durante el fin de semana.
 3. **Lista para Javier: hecha (2026-12-04).** Está en `RUNBOOK.md`, "Third lab session": "Before
    leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
-   something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. Sigue
-   abierto si el lunes se añade un segundo despliegue con el B (`lab-2026-12-07-2`, #17).
+   something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
+   tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento: hecho (2026-12-04, #28).** Ahora: E2, las herramientas
    (Tomás), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
@@ -220,7 +245,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `docs: record the design of the experiments`
+**Último commit (asunto):** `docs: move the design b lab session to monday morning`
 
 ---
 
@@ -488,7 +513,8 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
 - [x] Paso 3, PR (a), la S2 preparada (2026-12-04, #3 "Implementación, paso 3, PR (a)"):
       - `deploy/cluster/lab-b.hosts`, y el paquete lleva todos los ficheros `lab*.hosts`;
       - `node.sh status` enseña dónde vive cada trozo del índice y la hora de cada máquina;
-      - la sección de la S2 en `RUNBOOK.md`: `lab-2026-12-09-design-b`, `-discovery-b` y `-fault-b`.
+      - la sección de la S2 en `RUNBOOK.md`: `lab-2026-12-07-design-b`, `-discovery-b` y `-fault-b`
+        (prevista el 9, movida al lunes 7 tras la S1).
 
       Ensayada entera en el portátil: 29 de 29 con humo y base, matriz, traza sin fallos, y la caída
       del primario de `boogle-rs1` a mitad de carga acaba con `indexed=200 failed=0`.
