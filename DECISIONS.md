@@ -2090,6 +2090,33 @@ descarga solo las de su tipo.)*
     - el sexto ordenador tendrá el mismo servicio cuando E3 le dé su tipo de máquina.
   - **Descartado:** Prometheus con cAdvisor y node-exporter. Son más imágenes y más piezas para
     montar en el laboratorio, cuando lo único que hace falta es guardar unos CSV.
+- **Implementación, PR 4a (2026-12-04): el lanzador de caídas.** El PR 4 se parte en dos: 4a,
+  `fault.sh`, y 4b, la conciliación (`control -reconcile`).
+  - **Quién lo lanza.** Una persona en cada máquina que cae, sin SSH:
+    - `scripts/fault.sh kill <run_id> <máquina> --at HH:MM:SS` espera a ese segundo UTC de hoy y
+      hace `docker kill` (SIGKILL) a todos los contenedores del proyecto `boogle-<máquina>`;
+    - el `sampler` no se mata, así se sigue midiendo la máquina durante la caída;
+    - con la misma hora en dos o tres máquinas, caen a la vez (F2, F3).
+  - **Docker no levanta solo un contenedor matado,** aunque tenga `restart: unless-stopped`
+    (comprobado: queda en `Exited (137)` sin reinicios). La caída dura lo que se decida.
+  - **La restauración.** `scripts/fault.sh restore <run_id> <máquina>` arranca los contenedores
+    que mató y espera a que estén en marcha y pasen su comprobación de salud, como mucho 180 s.
+    - Es lo mismo que haría `node.sh up` sin cambios de configuración, pero solo con lo matado y
+      midiendo cuándo queda sano.
+    - Si la máquina se reinició, se usa `node.sh up`.
+  - **Lo que apunta.** Escribe en `results/<run_id>/fault-<máquina>.txt`, en UTC al milisegundo:
+    - la hora prevista;
+    - el inicio y el fin del `kill`, los contenedores matados y los que se dejaron;
+    - el inicio de la restauración y la hora en que quedó sana, o la hora en que se rindió.
+
+    `collect.sh send` ya se lleva ese fichero.
+  - **Probado en el portátil** con un proyecto falso de tres contenedores:
+    - el `kill` empezó entre 82 y 94 ms después del segundo previsto; es lo que tarda Git Bash en
+      arrancar procesos, y en Linux serán milisegundos. Las horas que cuentan son las apuntadas;
+    - la restauración esperó a la comprobación de salud y falló limpiamente al agotar el tiempo;
+    - con una máquina equivocada no hay nada que matar y el script se para.
+  - **Lo que queda para el PR 5:** unir en una línea de tiempo estas horas, los cambios de
+    instancias listas que apunta la sonda y k6 segundo a segundo.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
