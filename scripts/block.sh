@@ -16,8 +16,9 @@
 #   clients from K6_LEAD_S seconds before second 0 to WINDOW_S; the batch is submitted at second 0
 #   and its probe logs every change of the ready instances until WINDOW_S; control -reconcile runs
 #   at DURING_AT_S, with the machines down, and again once the window ends.
-# Everything goes to results/<run_id>/, which must not hold a block yet: block.txt (settings and
-# the UTC time of every step), k6-<step>.txt/.json/.csv/_shards.csv, k6-<step>-raw.csv.gz (the
+# Everything goes to results/<run_id>/, which must not hold a block yet: block.txt (settings, the
+# machine's kind and the design as scripts/node.sh env reports them, and the UTC time of every
+# step), k6-<step>.txt/.json/.csv/_shards.csv, k6-<step>-raw.csv.gz (the
 # duration, status and error of every request of the fixed-rate parts, and the client count, at
 # millisecond times, for the second-by-second timeline) and control-<step>.txt.
 # Then scripts/collect.sh send takes it off the lab with the machine's logs and samples.
@@ -98,9 +99,19 @@ gateway_url() {
     return
   fi
   local infra
-  infra="$("$repo/scripts/node.sh" env "$machine" "$file" | sed -n 's/^infra=\([^: ]*\):.*/\1/p')"
+  infra="$(node_setting infra)"
   [[ -n "$infra" ]] || die "cannot tell the infra machine's address from scripts/node.sh env; set GATEWAY_URL"
-  echo "http://$infra:7003"
+  echo "http://${infra%%:*}:7003"
+}
+
+node_setting() {
+  printf '%s\n' "$node_env" | tr ' ' '\n' | sed -n "s/^$1=//p" | head -n 1
+}
+
+setting_or_unknown() {
+  local value
+  value="$(node_setting "$1")"
+  echo "${value:-unknown}"
 }
 
 k6_version() {
@@ -260,6 +271,8 @@ start_block() {
     echo "run $run_id"
     echo "block $kind"
     echo "machine $machine"
+    echo "machine_kind $(setting_or_unknown kind)"
+    echo "design $(setting_or_unknown design | sed 's/^<none>$/none/')"
     echo "hostname $(hostname)"
     echo "batch $batch"
     [[ "$kind" != fault ]] || echo "failed $failed"
@@ -299,6 +312,7 @@ main() {
   repo_mount="$(cd "$repo" && { pwd -W 2>/dev/null || pwd; })"
   results="$repo/results/$run_id"
   block_file="$results/block.txt"
+  node_env="$("$repo/scripts/node.sh" env "$machine" "$file" 2>/dev/null || true)"
   gateway="$(gateway_url)"
   start_block
   if [[ "$kind" == scaling ]]; then run_scaling; else run_fault; fi

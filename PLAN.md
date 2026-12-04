@@ -71,9 +71,10 @@ abajo, y el resto atiende una máquina cada uno.
     ventana de medida y las repeticiones, y los escenarios de fallo con su límite y su
     restauración.
   - Pasa a: Tomás (E2), y Alejandro y Carlos (guion del vídeo).
-- [ ] **E2. Herramientas del experimento.** Lo hace Tomás. Son cinco: la carga de búsquedas, el
-  muestreo por máquina, la sonda de frescura, el lanzador de caídas con su línea de tiempo y la
-  conciliación de integridad.
+- [x] **E2. Herramientas del experimento** (2026-12-04; probadas en el portátil con la base común,
+  la búsqueda leyendo de MongoDB; la prueba contra A y B va en el ensayo de E4). Lo hace Tomás.
+  Son cinco: la carga de búsquedas, el muestreo por máquina, la sonda de frescura, el lanzador
+  de caídas con su línea de tiempo y la conciliación de integridad.
   - Entra si: E1 está hecha.
   - Hecha si: cada herramienta está fusionada y probada en el portátil contra los dos diseños.
   - Pasa a: Tomás (E4).
@@ -86,8 +87,9 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] 5a, el director de bloques (`scripts/block.sh`, 2026-12-04, #28 "Implementación, PR 5a");
     - [x] 5b, la línea de tiempo y el resumen de las caídas, en el portátil (`cmd/runreport`, 2026-12-04, #28
       "Implementación, PR 5b");
-    - [ ] 5c, en `cmd/runreport`: el resumen de escala (media de las 3 repeticiones con su intervalo,
-      capacidad con garantía, coste por capacidad, ley de Little) y los recursos por ventana.
+    - [x] 5c, en `cmd/runreport`: el resumen de escala (media de las 3 repeticiones con su intervalo,
+      capacidad con garantía, coste por capacidad, ley de Little) y los recursos por ventana
+      (2026-12-04, #28 "Implementación, PR 5c").
 - [ ] **E3. Sexto ordenador** (#22). Lo hace Tomás, en el repo.
   - Entra si: nada.
   - Hecha si: el fichero de clúster tiene su tipo de máquina, y el paquete le lleva los libros y
@@ -249,15 +251,15 @@ abajo, y el resto atiende una máquina cada uno.
    leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
    tras la S1, va la S2 (B).
-4. **E1, el diseño del experimento: hecho (2026-12-04, #28).** Ahora: E2, las herramientas
-   (Tomás; hechos los PR 1 a 5b, sigue el 5c, el resumen de escala y los recursos), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
+4. **E1, el diseño del experimento, y E2, sus herramientas: hechos (2026-12-04, #28).** Ahora: E3,
+   el sexto ordenador (Tomás), y después E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `feat: build the timeline and summary of a run with cmd/runreport`
+**Último commit (asunto):** `feat: add the scaling and resource summary to cmd/runreport`
 
 ---
 

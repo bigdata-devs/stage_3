@@ -2263,6 +2263,42 @@ descarga solo las de su tipo.)*
       decir cuál salió primero;
     - en un bloque de escala, la película cubre solo la fase 4, la única con k6 en bruto. Los
       escalones van en el 5c.
+- **Implementación, PR 5c (2026-12-04): el resumen de escala y los recursos.** Cierra el 5 y, con
+  él, E2.
+  - **Lo que lee de más** `cmd/runreport`: los `k6-<paso>.json` de la carpeta con `block.txt` y el
+    `samples.csv` de cada carpeta de máquina. Las horas de las muestras se corrigen con `clocks.txt`,
+    como las de las caídas.
+  - **Cada escalón** se junta entre repeticiones. Su ventana de carga sostenida se saca del propio
+    informe de k6: empieza en `setup_data.startedAt` más las subidas y mantenimientos anteriores.
+  - **En `summary.md`, «Scaling levels (§4.2)», por nivel de clientes:**
+    - la media de las repeticiones ± la mitad de su intervalo del 95 % (t de Student, n−1 grados),
+      para búsquedas/s, tiempo medio y p95;
+    - el máximo de los máximos y la tasa media de errores;
+    - la ley de Little (búsquedas/s × tiempo medio / clientes), que debe salir cerca de 1;
+    - si cumple la garantía: p95 medio ≤ el objetivo de k6 (500 ms) y menos del 1 % de errores.
+  - **Capacidad con garantía:** el nivel con más búsquedas/s de los que la cumplen. **Coste por
+    capacidad:** los núcleos y la memoria que usó el clúster en ese nivel, por cada 1.000
+    búsquedas/s.
+  - **Latencia por trozo del Diseño B**, juntando las repeticiones; en el A sirve de control.
+  - **Recursos (§4.2):** CPU, memoria y red del clúster entero y de cada ordenador, por nivel (o por
+    ventana en un bloque de caída) y en la tanda de actualización. Se suman las filas `host` de los
+    ordenadores. Si `block.txt` dice `machine_kind loadgen`, el generador de carga sale aparte, para
+    ver que no fue el cuello de botella. La red sale de la diferencia de los contadores acumulados.
+    La primera fila de cada ordenador no tiene CPU (no hay lectura anterior) y no cuenta en la media.
+  - **`resources.csv`**: cada ordenador y contenedor en cada ventana de cada repetición.
+  - **`block.sh`** apunta en `block.txt` el tipo de la máquina (`machine_kind`) y el diseño
+    (`design`), según `node.sh env`; `unknown` si la máquina no está en el fichero de clúster.
+  - **Probado** con pruebas de cada cálculo y de `cmd/runreport` entero, y con un bloque de escala
+    corto en el portátil (niveles 1 y 25, 2 repeticiones de 15 s, con el muestreador en marcha;
+    la base común, con la búsqueda leyendo de MongoDB, ni A ni B). Salieron, a 25 clientes, 300 ± 66 búsquedas/s con p95 de 128 ± 26 ms, Little 0,99 en
+    los dos niveles, y 24 de los 28 núcleos del portátil en uso, casi todos de MongoDB (22,7). La
+    suma de los contenedores (23,5) cuadra con la del ordenador. Su coste por capacidad no vale como
+    dato, porque en el portátil k6, la pasarela y la base comparten ordenador.
+  - **Límites:**
+    - el intervalo usa n = 3 repeticiones: es ancho, y así se dice;
+    - la capacidad se busca solo entre los niveles medidos (1, 25, 100 y 200): es una cota, no el
+      máximo exacto;
+    - el muestreo es cada 3 s, así que una ventana de 30 s tiene unas 10 muestras por ordenador.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

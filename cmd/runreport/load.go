@@ -14,7 +14,10 @@ import (
 	"boogle-engine/internal/runreport"
 )
 
-var controlStepFile = regexp.MustCompile(`^control-([a-z][a-z-]*)\.txt$`)
+var (
+	controlStepFile = regexp.MustCompile(`^control-([a-z][a-z-]*)\.txt$`)
+	k6ReportFile    = regexp.MustCompile(`^k6-([a-z0-9][a-z0-9-]*)\.json$`)
+)
 
 type machineFolder struct {
 	path    string
@@ -31,13 +34,16 @@ func loadRun(runFolder string) (runreport.Run, error) {
 		return runreport.Run{}, err
 	}
 	run := runreport.Run{ID: filepath.Base(filepath.Clean(runFolder)), Controls: map[string]runreport.ControlLog{},
-		Faults: []runreport.Fault{}, Membership: []runreport.MembershipChange{}, Offsets: map[string]time.Duration{}}
+		Faults: []runreport.Fault{}, Membership: []runreport.MembershipChange{}, Offsets: map[string]time.Duration{},
+		Reports: []runreport.K6Report{}, Samples: []runreport.Sample{}}
 	if run.Block, err = readWith(filepath.Join(driver.path, "block.txt"), runreport.ParseBlock); err != nil {
 		return run, err
 	}
 	for _, load := range []func(*runreport.Run) error{
 		func(run *runreport.Run) error { return loadControls(run, driver.path) },
 		func(run *runreport.Run) error { return loadK6(run, driver.path) },
+		func(run *runreport.Run) error { return loadK6Reports(run, driver.path) },
+		func(run *runreport.Run) error { return loadSamples(run, folders) },
 		func(run *runreport.Run) error { return loadFaults(run, folders) },
 		func(run *runreport.Run) error { return loadGateway(run, folders) },
 		func(run *runreport.Run) error { return loadClocks(run, runFolder) },
@@ -115,6 +121,36 @@ func loadK6(run *runreport.Run, folder string) error {
 		}
 		run.K6.Requests = append(run.K6.Requests, samples.Requests...)
 		run.K6.Clients = append(run.K6.Clients, samples.Clients...)
+	}
+	return nil
+}
+
+func loadK6Reports(run *runreport.Run, folder string) error {
+	paths, _ := filepath.Glob(filepath.Join(folder, "k6-*.json"))
+	for _, path := range paths {
+		match := k6ReportFile.FindStringSubmatch(filepath.Base(path))
+		if match == nil {
+			continue
+		}
+		report, err := readWith(path, func(reader io.Reader) (runreport.K6Report, error) { return runreport.ParseK6Report(match[1], reader) })
+		if err != nil {
+			return err
+		}
+		run.Reports = append(run.Reports, report)
+	}
+	return nil
+}
+
+func loadSamples(run *runreport.Run, folders []machineFolder) error {
+	for _, folder := range folders {
+		samples, err := readWith(filepath.Join(folder.path, "samples.csv"), runreport.ParseSamples)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		run.Samples = append(run.Samples, samples...)
 	}
 	return nil
 }

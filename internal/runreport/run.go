@@ -7,14 +7,17 @@ import (
 )
 
 // Run is everything collected for one block: block.txt, the fault records of the failed
-// machines, the log of every control step, the k6 samples, the gateway's routing changes and the
-// clock offsets. AlignClocks moves every time onto the clock of the machine that ran the block.
+// machines, the log of every control step, the k6 samples and reports, the resource samples of
+// every machine, the gateway's routing changes and the clock offsets. AlignClocks moves every
+// time onto the clock of the machine that ran the block.
 type Run struct {
 	ID             string
 	Block          Block
 	Faults         []Fault
 	Controls       map[string]ControlLog
 	K6             K6Samples
+	Reports        []K6Report
+	Samples        []Sample
 	Membership     []MembershipChange
 	GatewayMachine string
 	Offsets        map[string]time.Duration
@@ -27,13 +30,19 @@ type Event struct {
 	Name string
 }
 
-// AlignClocks shifts the fault records and the gateway changes by the clock offset of the
-// machine that wrote them, and lists in UnalignedFrom the machines with no known offset.
+// AlignClocks shifts the fault records, the resource samples and the gateway changes by the
+// clock offset of the machine that wrote them, and lists in UnalignedFrom the machines with no
+// known offset.
 func (run *Run) AlignClocks() {
 	run.UnalignedFrom = []string{}
 	for position := range run.Faults {
 		run.Faults[position].shift(run.offsetOf(run.Faults[position].Machine))
 	}
+	offsets := map[string]time.Duration{}
+	for _, sample := range run.Samples {
+		offsets[sample.Machine] = run.offsetOf(sample.Machine)
+	}
+	shiftSamples(run.Samples, offsets)
 	if run.GatewayMachine == "" {
 		return
 	}

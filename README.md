@@ -29,7 +29,7 @@ the full map with driving and driven ports is in
 |---|---|
 | `cmd/worker`, `cmd/control` | Composition roots: the worker, which takes any of the ingestion, indexing and search roles by configuration, and the Control Module |
 | `internal/` | Hexagonal layout: cores `search`, `ingestion`, `indexing`, `tasks`, `control`, `oracle` (use cases and ports) and adapters `mongodb`, `memindex` (Design A: the index held in memory), `objectstore`, `datalake`, `crawler`, `api/*` |
-| `cmd/runreport` | Timeline and summary of one collected experiment block (`timeline.csv`, `summary.md`) |
+| `cmd/runreport` | Timeline, summary and resource use of one collected experiment block (`timeline.csv`, `summary.md`, `resources.csv`) |
 | `cmd/corpus`, `corpus/` | Corpus tool, the fixed list of books with their checksums, and the fixed queries with their expected results ([`corpus/README.md`](corpus/README.md)) |
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
@@ -270,6 +270,17 @@ the failed machines and the gateway with the machine that ran the block:
 ```bash
 go run ./cmd/runreport results/<run_id>
 ```
+
+For a scaling block, `summary.md` also holds, per client level, the mean of the repetitions with
+the half-width of its 95 % confidence interval (Student's t) for searches/s, mean and p95 time;
+the largest maximum; the error rate; the Little's law check (searches/s × mean time / clients,
+near 1); and whether the level keeps p95 within the objective (500 ms) with fewer than 1 % errors.
+The fastest level that does is the **capacity with guarantee**, and its **cost per capacity** is
+the CPU cores and memory the cluster used per 1,000 searches/s. The latency per Design B shard
+follows. When the machines sent their `samples.csv`, the summary adds the CPU, memory and network
+of the whole cluster and of each computer per level (or per window of a fault block), with the
+load generator apart when `block.txt` says `machine_kind loadgen`, and `resources.csv` lists every
+computer and container in every hold window of every repetition.
 
 ## API specifications
 
