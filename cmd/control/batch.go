@@ -114,7 +114,8 @@ func runBatch(ctx context.Context, config controlConfig, board mongodb.TaskQueue
 		return err
 	}
 	slog.Info("[CONTROL] starting batch", "batch", config.batch, "books", len(plan.books), "probe_interval", probeInterval,
-		"queries_per_instance", probeQueriesPerInstance, "result_limit", plan.resultLimit, "wait_timeout", config.waitTimeout)
+		"queries_per_instance", probeQueriesPerInstance, "result_limit", plan.resultLimit, "hold", config.hold,
+		"wait_timeout", config.waitTimeout)
 	waitCtx, cancel := context.WithTimeout(ctx, config.waitTimeout)
 	defer cancel()
 	report, err := probe.Run(waitCtx, config.batch, plan.books)
@@ -132,7 +133,8 @@ func newBatchProbe(config controlConfig, board mongodb.TaskQueue, resultLimit in
 	}
 	return control.NewFreshnessProbe(board, consulSearchInstances{agent: agent},
 		httpclient.NewInstanceSearchClient(config.requestTimeout),
-		control.FreshnessSettings{Interval: probeInterval, QueriesPerInstance: probeQueriesPerInstance, ResultLimit: resultLimit})
+		control.FreshnessSettings{Interval: probeInterval, QueriesPerInstance: probeQueriesPerInstance, ResultLimit: resultLimit,
+			Hold: config.hold})
 }
 
 func logBatchReport(report control.FreshnessReport) {
@@ -146,7 +148,8 @@ func logBatchReport(report control.FreshnessReport) {
 	slog.Info("[CONTROL] batch finished", "batch", report.Batch, "books", summary.Books, "ingested", summary.Ingested,
 		"indexed", summary.Indexed, "visible_on_all", summary.Visible, "failed", summary.Failed,
 		"never_visible", summary.NeverVisible, "started_at", timestamp(report.StartedAt),
-		"finished_at", timestamp(report.FinishedAt), "elapsed", report.FinishedAt.Sub(report.StartedAt).Round(time.Millisecond),
+		"settled_at", timestamp(report.SettledAt), "finished_at", timestamp(report.FinishedAt),
+		"elapsed", report.FinishedAt.Sub(report.StartedAt).Round(time.Millisecond),
 		"freshness_median", summary.FreshnessMedian.Round(time.Millisecond),
 		"freshness_p95", summary.FreshnessP95.Round(time.Millisecond),
 		"freshness_max", summary.FreshnessMax.Round(time.Millisecond),

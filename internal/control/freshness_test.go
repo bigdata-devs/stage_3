@@ -195,6 +195,36 @@ func TestFreshnessProbeSettlesFailedBooks(t *testing.T) {
 	}
 }
 
+func TestFreshnessProbeKeepsWatchingForItsHoldOnceEveryBookIsVisible(t *testing.T) {
+	board := newFakeBoard(map[models.BookID]tasks.Pipeline{})
+	rounds := 0
+	board.onRead = func(board *fakeBoard) {
+		indexEverySubmittedBook(board)
+		rounds++
+	}
+	searcher := newFakeSearcher()
+	searcher.show("http://a", 3)
+	probe, err := NewFreshnessProbe(board, &fakeInstances{instances: []SearchInstance{instanceA}}, searcher,
+		FreshnessSettings{Interval: time.Millisecond, QueriesPerInstance: 4, ResultLimit: 100, Hold: 40 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	report, err := probe.Run(context.Background(), "fault-1", probeBooks(3))
+
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if report.SettledAt.IsZero() || report.FinishedAt.Sub(report.StartedAt) < 40*time.Millisecond || rounds < 3 {
+		t.Fatalf("settled at %v, ran %s in %d rounds; want it settled and watching for the 40ms hold",
+			report.SettledAt, report.FinishedAt.Sub(report.StartedAt), rounds)
+	}
+	if !report.SettledAt.Before(report.FinishedAt) {
+		t.Fatalf("settled at %v, finished at %v: the hold should keep it running after the book is visible",
+			report.SettledAt, report.FinishedAt)
+	}
+}
+
 func TestFreshnessProbeRefusesABookAlreadyOnTheTaskList(t *testing.T) {
 	board := newFakeBoard(map[models.BookID]tasks.Pipeline{5: indexed})
 

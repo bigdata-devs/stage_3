@@ -15,7 +15,8 @@
 # A new cluster starts in this order: data on every data machine, init once, then up everywhere,
 # infra first. init does nothing if the replica set already exists.
 # control also saves its output in dist/control/control-<UTC time>.txt, which scripts/collect.sh
-# send takes off the lab with the rest of the run (DECISIONS.md #24).
+# send takes off the lab with the rest of the run (DECISIONS.md #24), unless CONTROL_SAVE=no
+# (scripts/block.sh saves it in the run folder itself).
 # The cluster file defaults to $CLUSTER_FILE or deploy/cluster/lab.hosts. Format, one machine per
 # line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL). DESIGN=a or DESIGN=b loads the
 # settings of that design from deploy/design-<x>/design.env, for every key the cluster file does
@@ -431,6 +432,10 @@ control_output_path() {
 run_control() {
   [[ "$KIND" == infra ]] || die "control runs on the infra machine"
   [[ "${1:-}" == "--" ]] && shift
+  if [[ "${CONTROL_SAVE:-yes}" == no ]]; then
+    compose --profile tools run --rm -T control "$@"
+    return
+  fi
   local saved status=0
   saved="$(control_output_path)"
   mkdir -p "$(dirname "$saved")"

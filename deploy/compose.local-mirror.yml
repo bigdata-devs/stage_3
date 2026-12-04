@@ -12,6 +12,10 @@ services:
       - ":7001"
       - "-object-store"
       - "http://garage:3900"
+      - "-consul"
+      - "http://consul:8500"
+      - "-advertise"
+      - ":7001"
       - "-base-url"
       - "${CORPUS_MIRROR_URL:-http://host.docker.internal:8080}"
     extra_hosts:

@@ -2099,7 +2099,7 @@ descarga solo las de su tipo.)*
     - con la misma hora en dos o tres máquinas, caen a la vez (F2, F3).
   - **Docker no levanta solo un contenedor matado,** aunque tenga `restart: unless-stopped`
     (comprobado: queda en `Exited (137)` sin reinicios). La caída dura lo que se decida.
-  - **La restauración.** `scripts/fault.sh restore <run_id> <máquina>` arranca los contenedores
+  - **La restauración.** `scripts/fault.sh restore <run_id> <máquina>` (con `--at` desde el PR 5a) arranca los contenedores
     que mató y espera a que estén en marcha y pasen su comprobación de salud, como mucho 180 s.
     - Es lo mismo que haría `node.sh up` sin cambios de configuración, pero solo con lo matado y
       midiendo cuándo queda sano.
@@ -2154,6 +2154,66 @@ descarga solo las de su tipo.)*
       pruebas del 2026-12-04 (#3);
     - salen 12 objetos de Garage fuera de la lista, también restos de pruebas;
     - con Garage inalcanzable, los 1.056 pasan a `inaccessible`, no a `lost`.
+- **Implementación, PR 5a (2026-12-04): el director de bloques.** El PR 5 se parte en dos: 5a,
+  `scripts/block.sh`, que lanza cada bloque, y 5b, la línea de tiempo y el resumen de cada
+  ejecución, que se sacan en el portátil.
+  - **Dónde corre.** En la máquina desde la que se lanza la carga, y que puede ejecutar `control`
+    (`node.sh control`). Hoy esa es la de infraestructura. Cuando E3 dé tipo al sexto ordenador,
+    tendrá su propio cliente de Consul y podrá ejecutar `control` como cualquier otra máquina, sin
+    cambiar `block.sh`.
+  - **`block.sh scaling <run_id> <máquina> <tanda>`**, en orden:
+    - 20 s de calentamiento, que se descartan;
+    - 3 repeticiones de k6 con 1, 25, 100 y 200 clientes;
+    - la fase 4: k6 fijo a 25 clientes mientras `control -batch` mete la tanda. Cuando todos los
+      libros se ven, para k6 por su API (puerto 6565).
+  - **`block.sh fault <run_id> <máquina> <tanda> <máquinas caídas>`:**
+    - fija el segundo 0, 120 s más tarde, y escribe para cada máquina caída su comando:
+      `fault.sh kill … --at <s. 60> && fault.sh restore … --at <s. 180>`. `restore` acepta ahora
+      `--at`, para que dos o tres máquinas vuelvan a la vez;
+    - k6 mantiene 25 clientes desde 30 s antes del segundo 0 hasta el 480;
+    - la tanda entra en el segundo 0;
+    - `control -reconcile` corre en el segundo 150, con las máquinas caídas, y otra vez al acabar.
+  - **Lo que deja** en `results/<run_id>/`, que no puede tener ya un bloque:
+    - `block.txt`, con los ajustes y la hora UTC, al milisegundo, de cada paso y de su código de
+      salida;
+    - por cada paso de k6, sus informes (`k6-<paso>.txt/.json/.csv/_shards.csv`);
+    - `k6-<paso>-raw.csv.gz` en los tramos a ritmo fijo: la duración, el estado y el error de cada
+      petición, más el número de clientes, en milisegundos. Es lo que permite contar por segundo
+      los aciertos, fallos y tiempos agotados (§5.2). De las 19 métricas por petición de k6 se
+      guardan esas dos: así un bloque de caída de 8 min ocupa unos 2 MB en vez de unos 25;
+    - `control-<paso>.txt`, la salida de cada `control`.
+
+    Al final llama a `collect.sh send`.
+  - **Cambios en otras herramientas:**
+    - `control -batch` admite `-hold`: sigue apuntando los cambios de instancias listas hasta ese
+      tiempo desde el envío, aunque ya se vean todos los libros. El resumen añade `settled_at`;
+    - la pasarela apunta los cambios de su lista al milisegundo. El `date` de busybox no da
+      milisegundos, así que se leen con `adjtimex`;
+    - k6 calcula las búsquedas/s con el tiempo que de verdad duró cada escalón. Antes usaba el
+      previsto, y al parar k6 antes salían 8,5 búsquedas/s en vez de unas 270;
+    - `compose.local-mirror.yml` vuelve a pasar `-consul` y `-advertise` a la ingesta.
+  - **k6** corre nativo si está instalado. Si no, en la imagen `grafana/k6:2.4.0`, que el paquete
+    tendrá que llevar al sexto ordenador (E3).
+  - **Probado en el portátil** contra el stack local, con permiso de Tomás, usando las tandas
+    `scaling-2` y `fault-1` (55 libros más):
+    - **bloque de escala** (acortado: 1 repetición, 1 y 25 clientes): los 35 libros se ingieren e
+      indexan y los devuelven las dos instancias. k6 a 25 clientes, sin errores, con un p95 de
+      143 ms, y se para él solo al acabar la tanda;
+    - **bloque de caída** (acortado a 180 s; `search-2` matado a mano en el segundo 30 y arrancado
+      en el 90):
+      - la sonda vio la instancia salir de la lista 2,5 s después de matarla y volver 1,7 s
+        después de arrancarla. La pasarela coincide;
+      - k6 dio 0 errores en todo el bloque, unas 300 búsquedas/s: la pasarela reintenta en la
+        instancia que queda;
+      - las dos conciliaciones dieron 1.111 libros intactos y solo el libro 1 `lost`, el resto de
+        pruebas ya conocido.
+  - **Límites:**
+    - la tanda se envía unos 2 s después del segundo 0, lo que tarda en arrancar el contenedor de
+      `control`. Cuenta la hora de su log (`batch submitted`);
+    - en el portátil la caída fue un solo contenedor. Las caídas de máquinas enteras se prueban en
+      el ensayo de E4;
+    - la máquina recuperada solo recibe tareas otra vez si queda trabajo tras restaurarla. Con 20
+      libros que entran en el segundo 0, puede que no quede ninguno.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
