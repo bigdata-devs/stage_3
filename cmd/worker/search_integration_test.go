@@ -31,14 +31,14 @@ func searchDatamartStart(t *testing.T) mongodb.Client {
 		t.Fatalf("connect to datamart: %v", err)
 	}
 	t.Cleanup(func() {
-		if err := client.Database().Drop(context.Background()); err != nil {
+		if err := dropTestDatabase(context.Background(), client); err != nil {
 			t.Errorf("drop test database: %v", err)
 		}
 		if err := client.Close(context.Background()); err != nil {
 			t.Errorf("close datamart: %v", err)
 		}
 	})
-	if err := client.Database().Drop(ctx); err != nil {
+	if err := dropTestDatabase(ctx, client); err != nil {
 		t.Fatalf("drop test database: %v", err)
 	}
 	if err := client.EnsureIndexes(ctx); err != nil {

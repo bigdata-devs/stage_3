@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -59,9 +60,17 @@ func datamartTestStart(t *testing.T) mongodb.Client {
 
 func resetDatamart(t *testing.T, client mongodb.Client) {
 	t.Helper()
-	if err := client.Database().Drop(context.Background()); err != nil {
+	if err := dropTestDatabase(context.Background(), client); err != nil {
 		t.Errorf("drop test database: %v", err)
 	}
+}
+
+func dropTestDatabase(ctx context.Context, client mongodb.Client) error {
+	name := client.Database().Name()
+	if !strings.HasSuffix(name, "_test") {
+		return fmt.Errorf("refusing to drop database %q: only databases ending in _test are dropped by tests", name)
+	}
+	return client.Database().Drop(ctx)
 }
 
 func publishedCollection(t *testing.T, client mongodb.Client, name func(int) string) *mongo.Collection {
