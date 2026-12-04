@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"boogle-engine/internal/control"
 	"boogle-engine/internal/models"
 	"boogle-engine/internal/tasks"
 )
@@ -97,6 +98,23 @@ func (queue TaskQueue) IndexedIDs(ctx context.Context) ([]models.BookID, error) 
 		return []models.BookID{}, err
 	}
 	return distinctBooks(documents), nil
+}
+
+// BookTasks returns every ingest and index task, in book order, for the reconciliation of
+// DECISIONS.md #28.
+func (queue TaskQueue) BookTasks(ctx context.Context) ([]control.TaskRecord, error) {
+	documents, err := queue.find(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$in",
+		Value: bson.A{string(tasks.KindIngest), string(tasks.KindIndex)}}}}})
+	if err != nil {
+		return []control.TaskRecord{}, err
+	}
+	records := make([]control.TaskRecord, 0, len(documents))
+	for _, document := range documents {
+		records = append(records, control.TaskRecord{Kind: tasks.Kind(document.Kind), BookID: models.BookID(document.BookID),
+			State: tasks.State(document.State), Owner: document.Owner, Attempts: document.Attempts,
+			ClaimedAt: document.ClaimedAt, CompletedAt: document.CompletedAt, LastError: document.LastError})
+	}
+	return records, nil
 }
 
 func (queue TaskQueue) find(ctx context.Context, filter bson.D) ([]taskDocument, error) {

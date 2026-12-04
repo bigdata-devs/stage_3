@@ -103,15 +103,15 @@ func buildReferenceIndex(ctx context.Context, store storeConfig, sets []corpus.S
 		return nil, nil, err
 	}
 	index := oracle.NewReferenceIndex()
-	books, err := addSets(ctx, index, manifest, mirror, sets)
+	books, err := addSets(ctx, manifest, mirror, sets, index.Add)
 	if err != nil {
 		return nil, nil, err
 	}
 	return books, index, nil
 }
 
-func addSets(ctx context.Context, index *oracle.ReferenceIndex, manifest corpus.Manifest, mirror bookmirror.Directory,
-	sets []corpus.Set) ([]models.BookID, error) {
+func addSets(ctx context.Context, manifest corpus.Manifest, mirror bookmirror.Directory, sets []corpus.Set,
+	add func(models.Book)) ([]models.BookID, error) {
 	books := []models.BookID{}
 	wanted := map[corpus.Set]bool{}
 	for _, set := range sets {
@@ -128,10 +128,10 @@ func addSets(ctx context.Context, index *oracle.ReferenceIndex, manifest corpus.
 		if err != nil {
 			return nil, err
 		}
-		index.Add(book)
+		add(book)
 		books = append(books, entry.BookID)
 	}
-	slog.Info("[CORPUS] reference index built", "sets", sets, "books", index.Books())
+	slog.Info("[CORPUS] books read from the mirror", "sets", sets, "books", len(books))
 	return books, nil
 }
 

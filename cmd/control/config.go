@@ -32,6 +32,8 @@ type controlConfig struct {
 	batch          string
 	workloadPath   string
 	consulURL      string
+	reconcile      bool
+	objectStoreURL string
 	bookIDs        []models.BookID
 }
 
@@ -50,6 +52,9 @@ func parseConfig(arguments []string) (controlConfig, error) {
 	}
 	if config.batch != "" {
 		return batchConfig(*config)
+	}
+	if config.reconcile {
+		return reconcileConfig(*config)
 	}
 	if config.publish {
 		config.bookIDs = []models.BookID{}
@@ -80,12 +85,21 @@ func batchConfig(config controlConfig) (controlConfig, error) {
 	return config, nil
 }
 
+func reconcileConfig(config controlConfig) (controlConfig, error) {
+	if config.consulURL == "" || config.objectStoreURL == "" || config.searchURL == "" {
+		return controlConfig{}, errors.New("-reconcile requires -consul, -object-store and -search-url (or CONSUL_URL, " +
+			"OBJECT_STORE_URL and SEARCH_URL)")
+	}
+	config.bookIDs = []models.BookID{}
+	return config, nil
+}
+
 func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	config := &controlConfig{}
 	flags.StringVar(&config.ingestionURL, "ingestion-url", envOr("INGESTION_URL", defaultIngestionURL),
 		"base URL of an ingestion worker (env INGESTION_URL, only used by -discover)")
 	flags.StringVar(&config.searchURL, "search-url", envOr("SEARCH_URL", defaultSearchURL),
-		"base URL of the search API (env SEARCH_URL, only used by -verify and -check-queries)")
+		"base URL of the search API (env SEARCH_URL, only used by -verify, -check-queries and -reconcile)")
 	flags.DurationVar(&config.requestTimeout, "timeout", defaultTimeout, "time limit of one HTTP call to a worker")
 	flags.DurationVar(&config.waitTimeout, "wait-timeout", defaultWaitTimeout,
 		"how long to wait for every book to be indexed or failed; the tasks go on without the control module")
@@ -104,7 +118,13 @@ func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	flags.StringVar(&config.workloadPath, "workload", envOr("WORKLOAD_FILE", defaultWorkloadPath),
 		"benchmark workload file (corpus workload, env WORKLOAD_FILE); the images carry corpus/workload.json")
 	flags.StringVar(&config.consulURL, "consul", envOr("CONSUL_URL", ""),
-		"URL of a Consul agent (env CONSUL_URL, only used by -batch), e.g. http://consul:8500")
+		"URL of a Consul agent (env CONSUL_URL, only used by -batch and -reconcile), e.g. http://consul:8500")
+	flags.BoolVar(&config.reconcile, "reconcile", false,
+		"check that every book the task list acknowledges is stored intact, published and returned by every ready "+
+			"search instance (DECISIONS.md #28); requires -consul, -object-store and -search-url")
+	flags.StringVar(&config.objectStoreURL, "object-store", envOr("OBJECT_STORE_URL", ""),
+		"S3 API of the shared book store (env OBJECT_STORE_URL, only used by -reconcile), e.g. http://garage:3900; "+
+			"credentials from OBJECT_STORE_ACCESS_KEY and OBJECT_STORE_SECRET_KEY")
 	return config
 }
 

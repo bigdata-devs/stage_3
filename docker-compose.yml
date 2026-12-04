@@ -238,6 +238,8 @@ services:
       INGESTION_URL: "http://ingestion:7001"
       SEARCH_URL: "http://nginx:7003"
       CONSUL_URL: "http://consul:8500"
+      OBJECT_STORE_URL: "http://garage:3900"
+      <<: *object-store-credentials
     depends_on:
       mongo:
         condition: service_healthy

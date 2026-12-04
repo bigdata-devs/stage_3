@@ -74,17 +74,23 @@ type workloadBatch struct {
 }
 
 type workload struct {
-	Sets              []string        `json:"sets"`
-	Books             int             `json:"books"`
-	SplitTerm         string          `json:"split_term"`
-	CommonMinShare    float64         `json:"common_min_share"`
-	RareMaxShare      float64         `json:"rare_max_share"`
-	PhraseProbability float64         `json:"phrase_probability"`
-	ProbeLimit        int             `json:"probe_limit"`
-	Queries           []workloadQuery `json:"queries"`
-	Probes            []workloadProbe `json:"probes"`
-	Unprobed          []models.BookID `json:"unprobed"`
-	Batches           []workloadBatch `json:"batches"`
+	Sets              []string         `json:"sets"`
+	Books             int              `json:"books"`
+	SplitTerm         string           `json:"split_term"`
+	CommonMinShare    float64          `json:"common_min_share"`
+	RareMaxShare      float64          `json:"rare_max_share"`
+	PhraseProbability float64          `json:"phrase_probability"`
+	ProbeLimit        int              `json:"probe_limit"`
+	Queries           []workloadQuery  `json:"queries"`
+	Probes            []workloadProbe  `json:"probes"`
+	Unprobed          []models.BookID  `json:"unprobed"`
+	Batches           []workloadBatch  `json:"batches"`
+	Digests           []workloadDigest `json:"digests"`
+}
+
+type workloadDigest struct {
+	BookID models.BookID `json:"book_id"`
+	models.BookDigest
 }
 
 func runWorkload(ctx context.Context, arguments []string) error {
@@ -133,7 +139,12 @@ func buildWorkload(ctx context.Context, config workloadConfig, vocabulary []voca
 		return workload{}, err
 	}
 	index := oracle.NewReferenceIndex()
-	books, err := addSets(ctx, index, manifest, mirror, config.sets)
+	digests := []workloadDigest{}
+	addBook := func(book models.Book) {
+		index.Add(book)
+		digests = append(digests, workloadDigest{BookID: book.ID, BookDigest: models.DigestOf(book)})
+	}
+	books, err := addSets(ctx, manifest, mirror, config.sets, addBook)
 	if err != nil {
 		return workload{}, err
 	}
@@ -141,7 +152,7 @@ func buildWorkload(ctx context.Context, config workloadConfig, vocabulary []voca
 	if err != nil {
 		return workload{}, err
 	}
-	updateBooks, err := addSets(ctx, index, manifest, mirror, []corpus.Set{corpus.SetUpdate})
+	updateBooks, err := addSets(ctx, manifest, mirror, []corpus.Set{corpus.SetUpdate}, addBook)
 	if err != nil {
 		return workload{}, err
 	}
@@ -159,7 +170,8 @@ func buildWorkload(ctx context.Context, config workloadConfig, vocabulary []voca
 	}
 	return workload{Sets: setNames(config.sets), Books: len(books), SplitTerm: config.splitTerm,
 		CommonMinShare: commonMinShare, RareMaxShare: rareMaxShare, PhraseProbability: phraseProbability,
-		ProbeLimit: probeResultsLimit, Queries: queries, Probes: probes, Unprobed: unprobed, Batches: batches}, nil
+		ProbeLimit: probeResultsLimit, Queries: queries, Probes: probes, Unprobed: unprobed, Batches: batches,
+		Digests: digests}, nil
 }
 
 func readVocabularyFile(path string) ([]vocabularyEntry, error) {

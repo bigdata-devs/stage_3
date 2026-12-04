@@ -9,4 +9,5 @@ var (
 	_ tasks.Queue               = TaskQueue{}
 	_ control.TaskBoard         = TaskQueue{}
 	_ control.IndexedBookLister = TaskQueue{}
+	_ control.TaskLedger        = TaskQueue{}
 )

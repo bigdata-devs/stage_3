@@ -30,27 +30,29 @@ func (fake *fakeInstances) ReadySearchInstances(context.Context) ([]SearchInstan
 }
 
 type fakeSearcher struct {
-	mutex   sync.Mutex
-	visible map[string][]models.BookID
-	queries map[string]int
-	failing map[string]bool
+	mutex    sync.Mutex
+	visible  map[string][]models.BookID
+	queries  map[string]int
+	failing  map[string]bool
+	versions map[string]string
 }
 
 func newFakeSearcher() *fakeSearcher {
-	return &fakeSearcher{visible: map[string][]models.BookID{}, queries: map[string]int{}, failing: map[string]bool{}}
+	return &fakeSearcher{visible: map[string][]models.BookID{}, queries: map[string]int{}, failing: map[string]bool{},
+		versions: map[string]string{}}
 }
 
-func (fake *fakeSearcher) SearchInstance(_ context.Context, baseURL string, _ string, limit int) ([]models.BookID, error) {
+func (fake *fakeSearcher) SearchInstance(_ context.Context, baseURL string, _ string, limit int) (QueryAnswer, error) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.queries[baseURL]++
 	if fake.failing[baseURL] {
-		return nil, errors.New("connection refused")
+		return QueryAnswer{}, errors.New("connection refused")
 	}
 	if limit != 100 {
-		return nil, errors.New("unexpected limit")
+		return QueryAnswer{}, errors.New("unexpected limit")
 	}
-	return append([]models.BookID{}, fake.visible[baseURL]...), nil
+	return QueryAnswer{BookIDs: append([]models.BookID{}, fake.visible[baseURL]...), IndexVersion: fake.versions[baseURL]}, nil
 }
 
 func (fake *fakeSearcher) show(baseURL string, bookIDs ...models.BookID) {

@@ -4,13 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"boogle-engine/internal/models"
 )
 
-var ErrChecksumMismatch = errors.New("stored book does not match its completion marker")
+var ErrChecksumMismatch = fmt.Errorf("%w: it does not match its completion marker", models.ErrBookCorrupt)
 
 type partDigest struct {
 	SHA256 string `json:"sha256"`

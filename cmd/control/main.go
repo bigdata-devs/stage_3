@@ -55,6 +55,9 @@ func run(arguments []string) error {
 	if config.batch != "" {
 		return runBatch(ctx, config, board)
 	}
+	if config.reconcile {
+		return runReconcile(ctx, config, board)
+	}
 	if config.publish {
 		return requestPublish(ctx, config, board, mongodb.NewSnapshotPointer(client))
 	}
