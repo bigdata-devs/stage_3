@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,10 +28,14 @@ func liveClient(t testing.TB) Client {
 
 func resetDatamart(t testing.TB, client Client) {
 	t.Helper()
+	name := client.Database().Name()
+	if !strings.HasSuffix(name, "_test") {
+		t.Fatalf("refusing to drop database %q: only databases ending in _test are dropped by tests", name)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := client.Database().Drop(ctx); err != nil {
-		t.Fatalf("drop database %s: %v", client.Database().Name(), err)
+		t.Fatalf("drop database %s: %v", name, err)
 	}
 }
 

@@ -10,6 +10,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
+const liveTestDatabase = "boogle_mongodb_test"
+
 var (
 	liveMongoConfig    Config
 	liveMongoAvailable bool
@@ -17,6 +19,7 @@ var (
 
 func TestMain(m *testing.M) {
 	liveMongoConfig = ConfigFromEnvironment()
+	liveMongoConfig.Database = liveTestDatabase
 	liveMongoAvailable = Available(context.Background(), liveMongoConfig)
 	if !liveMongoAvailable {
 		fmt.Fprintf(os.Stderr, "no MongoDB reachable at %s; the live tests of this package will skip (set MONGO_URI or start a server)\n", RedactURI(liveMongoConfig.URI))

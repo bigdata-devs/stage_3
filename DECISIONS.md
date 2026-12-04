@@ -342,10 +342,23 @@ que una entrada nueva de este fichero diga lo contrario.
       1.020 libros;
     - la base tardó 4 min 24 s, frente a 5 min 46 s antes. Es una sola medida en el portátil, solo
       orientativa: la indexación se compara en los experimentos.
-  - **Cuidado al probar:** las pruebas de `internal/mongodb` borran la base de `MONGO_URI` (por
-    defecto `boogle` en `localhost:27017`). Se lanzan siempre con `MONGO_URI` apuntando a un
-    replica set de usar y tirar, nunca con un MongoDB de verdad escuchando en 27017 (ni el
-    `boogle-engine` local ni la infra de un ensayo, que publica su miembro de `boogle` en 27017).
+  - **Cuidado al probar:** las pruebas de `internal/mongodb` borraban la base de `MONGO_URI` (por
+    defecto `boogle` en `localhost:27017`). El 2026-12-04, un `go test ./...` con el
+    `boogle-engine` local de Tomás arrancado borró su base `boogle`; no se pudo recuperar. Queda
+    resuelto en la corrección siguiente.
+- **Corrección (2026-12-04): las pruebas usan su propia base.** Tomás lo aprobó en el chat. Solo
+  cambian ficheros `_test.go`:
+  - las pruebas de `internal/mongodb` usan siempre la base `boogle_mongodb_test`, como ya hacían
+    las de `cmd/worker` (`boogle_indexing_bridge_test`, `boogle_search_bridge_test`). `MONGO_URI`
+    sigue eligiendo el servidor;
+  - **red de seguridad:** el borrado de las pruebas, en los dos paquetes, se niega a borrar una
+    base cuyo nombre no acabe en `_test`, y la prueba falla con un mensaje claro.
+  - **Comprobado:** contra un replica set de usar y tirar con un documento de control en
+    `boogle`, `go test ./...` pasa entero, sin pruebas saltadas, y el documento sigue ahí. Con el
+    nombre forzado a `boogle`, las pruebas fallan con "refusing to drop database" y no borran
+    nada.
+  - Las pruebas siguen necesitando un replica set: contra un MongoDB suelto (el `boogle-engine`
+    local), tres fallan por `readConcern: snapshot`, pero ya no tocan ninguna base de verdad.
 
 ## #4 — Cómo se trae el código del Stage 2
 

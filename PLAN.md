@@ -78,7 +78,7 @@ y Laboratorio, en paralelo.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `fix: reuse the unique postings index as the design b shard key index`
+**Último commit (asunto):** `test: keep the mongodb tests in their own database`
 
 ---
 
@@ -360,6 +360,8 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
 - [x] Corrección (2026-12-04, #3 "Corrección: el índice de la clave de reparto"): cada
       `postings_v<n>` reutiliza su índice único como índice de la clave; sin el `{term: 1}` de
       más (~210 MB por trozo).
+- [x] Corrección (2026-12-04, #3 "Corrección: las pruebas usan su propia base"): las pruebas de
+      MongoDB ya no pueden borrar una base que no acabe en `_test`.
 - [ ] Matriz nodo×tarea y trazas de descubrimiento del Diseño B en el laboratorio (S2, miércoles 9).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
