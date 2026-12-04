@@ -62,9 +62,10 @@ type workloadQuery struct {
 }
 
 type workloadProbe struct {
-	BookID models.BookID `json:"book_id"`
-	Word   string        `json:"word"`
-	Books  int           `json:"books"`
+	BookID   models.BookID `json:"book_id"`
+	Word     string        `json:"word"`
+	Books    int           `json:"books"`
+	Postings int           `json:"postings"`
 }
 
 type workloadBatch struct {
@@ -265,6 +266,7 @@ func shardOf(terms []string, splitTerm string) string {
 
 func probeWords(index *oracle.ReferenceIndex, bookIDs []models.BookID) ([]workloadProbe, []models.BookID, error) {
 	terms := index.ProbeTerms(bookIDs, probeResultsLimit)
+	postings := index.PostingCounts(bookIDs)
 	probes := make([]workloadProbe, 0, len(bookIDs))
 	unprobed := []models.BookID{}
 	for _, bookID := range bookIDs {
@@ -280,7 +282,7 @@ func probeWords(index *oracle.ReferenceIndex, bookIDs []models.BookID) ([]worklo
 		if !holdsBook(answer, bookID) {
 			return nil, nil, fmt.Errorf("searching %q with limit %d does not return book %d", term.Term, probeResultsLimit, bookID)
 		}
-		probes = append(probes, workloadProbe{BookID: bookID, Word: term.Term, Books: term.Books})
+		probes = append(probes, workloadProbe{BookID: bookID, Word: term.Term, Books: term.Books, Postings: postings[bookID]})
 	}
 	return probes, unprobed, nil
 }

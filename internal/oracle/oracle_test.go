@@ -110,3 +110,11 @@ func TestProbeTermsPreferWordsFewBooksHold(t *testing.T) {
 		t.Fatalf("probes = %v, want %v (whale is held by more than 3 books)", probes, want)
 	}
 }
+
+func TestPostingCountsCountDistinctWordsPerBook(t *testing.T) {
+	counts := newTestIndex().PostingCounts([]models.BookID{3, 2})
+	want := map[models.BookID]int{3: 3, 2: 4}
+	if !reflect.DeepEqual(counts, want) {
+		t.Fatalf("counts = %v, want %v (whale, white and ship; ship, captain, stayed and ashore)", counts, want)
+	}
+}

@@ -8,5 +8,6 @@ cmd/*/results
 results
 corpus
 !corpus/expected
+!corpus/workload.json
 docs/report
 *.log

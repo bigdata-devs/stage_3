@@ -1,0 +1,81 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"testing"
+
+	"boogle-engine/internal/consul"
+	"boogle-engine/internal/control"
+	"boogle-engine/internal/models"
+)
+
+func TestParseConfigAcceptsABatchWithAConsulAgent(t *testing.T) {
+	config, err := parseConfig([]string{"-batch", "scaling-1", "-consul", "http://consul:8500", "-workload", "w.json"})
+
+	if err != nil {
+		t.Fatalf("parseConfig: %v", err)
+	}
+	if config.batch != "scaling-1" || config.consulURL != "http://consul:8500" || config.workloadPath != "w.json" || len(config.bookIDs) != 0 {
+		t.Fatalf("config = %+v, want batch scaling-1 of w.json probed through http://consul:8500", config)
+	}
+}
+
+func TestParseConfigRejectsABatchWithoutConsul(t *testing.T) {
+	t.Setenv("CONSUL_URL", "")
+	if _, err := parseConfig([]string{"-batch", "scaling-1"}); err == nil {
+		t.Fatal("a batch without a Consul agent was accepted")
+	}
+}
+
+func TestReadBatchTakesTheBooksAndProbeWordsOfTheCommittedWorkload(t *testing.T) {
+	plan, err := readBatch("../../corpus/workload.json", "scaling-1")
+
+	if err != nil {
+		t.Fatalf("readBatch: %v", err)
+	}
+	if len(plan.books) != 35 || plan.resultLimit != 100 {
+		t.Fatalf("batch scaling-1 holds %d books with limit %d, want 35 and 100 (DECISIONS.md #28)", len(plan.books), plan.resultLimit)
+	}
+	for _, book := range plan.books {
+		if book.Word == "" || book.Postings < 1 {
+			t.Fatalf("book %+v has no probe word or postings", book)
+		}
+	}
+	if _, err := readBatch("../../corpus/workload.json", "scaling-9"); err == nil {
+		t.Fatal("an unknown batch was accepted")
+	}
+}
+
+func TestBatchRefusesABookWithoutAProbeWord(t *testing.T) {
+	workload := workloadFile{ProbeLimit: 100}
+	workload.Batches = append(workload.Batches, struct {
+		Name    string          `json:"name"`
+		BookIDs []models.BookID `json:"book_ids"`
+	}{Name: "fault-1", BookIDs: []models.BookID{42}})
+
+	if _, err := workload.batch("fault-1"); err == nil {
+		t.Fatal("a book without a probe word was accepted")
+	}
+}
+
+func TestConsulSearchInstancesBuildTheBaseURLOfEachInstance(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		fmt.Fprint(writer, `[{"Node":{"Node":"pc-1415"},"Service":{"ID":"boogle-search-pc-1415","Address":"10.0.0.15","Port":7000,"Meta":{"node":"pc-1415"}}}]`)
+	}))
+	t.Cleanup(server.Close)
+	agent, err := consul.NewAgent(server.URL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	instances, err := consulSearchInstances{agent: agent}.ReadySearchInstances(context.Background())
+
+	want := []control.SearchInstance{{ID: "boogle-search-pc-1415", Node: "pc-1415", BaseURL: "http://10.0.0.15:7000"}}
+	if err != nil || !reflect.DeepEqual(instances, want) {
+		t.Fatalf("instances = %+v, %v; want %+v", instances, err, want)
+	}
+}

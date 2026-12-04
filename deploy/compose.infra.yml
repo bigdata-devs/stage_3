@@ -91,6 +91,7 @@ services:
       MONGO_DATABASE: "${MONGO_DATABASE:-boogle}"
       INGESTION_URL: "${INGESTION_URL:-}"
       SEARCH_URL: "http://nginx:7003"
+      CONSUL_URL: "http://consul:8500"
       <<: *object-store-credentials
 
 volumes:
