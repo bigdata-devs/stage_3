@@ -246,6 +246,51 @@ que una entrada nueva de este fichero diga lo contrario.
     fuera de la página de 20 porque ahora hay 22.
   - **El Diseño A no cambia:** `node.sh env` da la misma salida que en `main` con `lab.hosts` y
     `single-host.example.hosts`.
+- **Implementación, paso 3, PR (a) (2026-12-04): la S2 preparada.** Tomás aprobó en el chat la
+  propuesta.
+  1. **Fichero de máquinas propio, `deploy/cluster/lab-b.hosts`.** Las cinco máquinas de
+     `lab.hosts` con `DESIGN=b`: `data` en `pc-1427`, `pc-1424` y `pc-1423`; `rs1` en `pc-1427`,
+     `pc-1415` (primario preferente) y `pc-1416`. Va aparte para que cada diseño tenga su
+     configuración (§6.2) y para que la S3 pueda desplegar los dos con el mismo paquete.
+  2. **El paquete lleva todos los ficheros de máquinas.** `bundle.sh build` y `bundle.sh hosts`
+     copian cada `deploy/cluster/lab*.hosts` y su lista (`hosts.txt`); `fetch.sh` los actualiza
+     todos. Un paquete viejo, sin `hosts.txt`, sigue trayendo solo `lab.hosts`.
+  3. **`node.sh status` deja la evidencia en cada ejecución.** En la infra del B enseña también:
+     - **dónde vive el índice**: los trozos de cada `postings_v<n>` con su rango y su `rs`, y las
+       fichas de cada trozo (§2.3, "index placement");
+     - **los relojes**: la diferencia de la hora de cada miembro de los dos trozos con la de la
+       infra, medida con `hello`, y su ida y vuelta. Cubre las cinco máquinas, así que responde en
+       la S2 a lo de `$$NOW`: si la diferencia es de milisegundos, da igual qué reloj lea `mongos`
+       para leases de 30 s.
+
+     `collect.sh send` ya guarda la salida de `status`, así que las dos cosas quedan en la carpeta
+     de cada ejecución sin pasos de más.
+  4. **Sección de la S2 en `RUNBOOK.md`**, con la forma de la S1: `lab-2026-12-09-design-b`
+     (humo y base, colocación, matriz), `-discovery-b` (la traza con `pc-1416`, quitando solo su
+     trabajador y dejando su miembro de `boogle-rs1`) y `-fault-b` (`pc-1415`, trabajadora y
+     primario de `boogle-rs1`, pierde todos sus contenedores a mitad de la tanda de
+     actualización).
+- **Comprobado (paso 3, PR (a)), en el portátil de Tomás (2026-12-04).** La sección entera, al pie
+  de la letra, con `single-host-b.hosts` (`b-w3` hace de `pc-1415` y `b-w4` de `pc-1416`), con
+  volúmenes nuevos e imágenes de la rama.
+  - **Arranque:** `init` en 44 s. `status` da los tres replica sets, las zonas, los dos trozos
+    vacíos de `postings_v1` en su sitio, los relojes (0–1 ms, el mismo ordenador) y las cuatro
+    búsquedas en la pasarela antes de cargar nada.
+  - **`design-b`:** humo 20 libros en 6 s y 29 de 29; base 1.000 libros en 5 min 46 s, sin fallos
+    (nueve `mongod` en un portátil: no se compara con el laboratorio), y 29 de 29 repartidas entre
+    las cuatro búsquedas. Fichas: 3.071.518 en `boogle` y 3.069.469 en `boogle-rs1`. La matriz
+    nodo×tarea sale con las cuatro trabajadoras haciendo los tres oficios, ninguna tarea repetida.
+  - **`discovery-b`:** entrada, salida y vuelta de `b-w4` sin ninguna petición fallida; los tiempos
+    del portátil no cuentan (Git Bash, `trace_discovery.sh`).
+  - **`fault-b`:** `b-w3` pierde sus cuatro contenedores (trabajador, Consul, `mongos` y su miembro
+    de `boogle-rs1`) con 53 libros indexados. `boogle-rs1` pasa el primario a la infra, la búsqueda
+    sigue respondiendo `200`, y las otras tres trabajadoras no registran ni un aviso. 27 tareas se
+    reclaman (`attempts: 2`) entre 23 y 65 s después, al caducar sus leases. La tanda acaba con
+    `indexed=200 failed=0`, ninguna tarea sin terminar, y 29 de 29 con los tres montones. Con
+    `up`, `b-w3` recupera el primario de `boogle-rs1` en 18 s y vuelve a la pasarela.
+  - `bundle.sh`/`fetch.sh`: con un paquete de prueba en una carpeta, `fetch.sh` actualiza
+    `lab.hosts` y `lab-b.hosts`; sin `hosts.txt`, solo `lab.hosts`; un nombre raro en la lista se
+    rechaza.
 
 ## #4 — Cómo se trae el código del Stage 2
 
