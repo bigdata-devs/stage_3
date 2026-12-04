@@ -64,8 +64,9 @@ y Laboratorio, en paralelo.
    arquitectura está decidida (2026-12-03, #3 "Arquitectura"). Los pasos 1 (el despliegue del
    clúster troceado) y 2 (cada `postings_v<n>` troceada en `lentement`) están hechos y ensayados en
    el portátil (2026-12-03). Del paso 3, la S2 está preparada y ensayada en el portátil
-   (2026-12-04, PR (a): `lab-b.hosts` y su sección en `RUNBOOK.md`). Lo siguiente es el PR (b),
-   `docs/design_b.md`.
+   (2026-12-04, PR (a): `lab-b.hosts` y su sección en `RUNBOOK.md`), y `docs/design_b.md` escrito
+   (PR (b)). Lo siguiente es la S2 en el laboratorio (miércoles 9) o, si se adelanta, el lunes 7
+   con la etiqueta `lab-2026-12-07-2`.
    Se intenta dejar hecho el máximo durante el fin de semana.
 3. **Domingo 6: lista para Javier.** Con lo que esté hecho del B, Tomás le pasa a Javier lo que
    tiene que preparar para la S1 del lunes. Lo mínimo es construir el paquete desde la etiqueta y
@@ -77,7 +78,7 @@ y Laboratorio, en paralelo.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `fix: keep the design b config server data in its volume`
+**Último commit (asunto):** `docs: describe design b`
 
 ---
 
@@ -89,8 +90,8 @@ común funciona en 5 ordenadores del laboratorio (1 infra y 4 trabajadores), con
 de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fase 2
 (Diseño A) en curso:** hecho y ensayado en el portátil, con el replica set de MongoDB (#25, #26);
 falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** arquitectura decidida
-(#3); clúster troceado, reparto del índice y receta de la S2 hechos y ensayados en el portátil,
-faltan `docs/design_b.md` y el laboratorio.
+(#3); clúster troceado, reparto del índice, receta de la S2 y `docs/design_b.md` hechos y
+ensayados en el portátil; falta el laboratorio.
 
 ---
 
@@ -352,9 +353,10 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
 - [x] Corrección (2026-12-04, #3 "Corrección"): los servidores de configuración guardan sus datos
       en su volumen (`--dbpath`); antes los perdían al recrear el contenedor. Arranque en frío del
       clúster B entero en `RUNBOOK.md` §4.
-- [ ] Paso 3, PR (b): `docs/design_b.md` (qué miembro guarda cada parte del índice, cómo llega una
-      consulta a sus datos, durabilidad, visibilidad, dependencias y límite), con las cifras del
-      ensayo.
+- [x] Paso 3, PR (b) (2026-12-04, #3 "Implementación, paso 3, PR (b)"): `docs/design_b.md`, con lo
+      comprobado en el ensayo. Toda búsqueda con resultados se mezcla en `boogle` (`pc-1427`).
+      Quedan para el laboratorio la frescura, la búsqueda sin mayoría en los servidores de
+      configuración y los relojes.
 - [ ] Matriz nodo×tarea y trazas de descubrimiento del Diseño B en el laboratorio (S2, miércoles 9).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en

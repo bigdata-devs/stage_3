@@ -64,7 +64,7 @@ Each check runs within an 800 ms budget, below the 1 s timeout Consul gives it.
 
 | Role | Checks (`/health/ready/{role}` body lists each with `pass`/`fail` and detail) |
 |---|---|
-| search | `datamart` (ping MongoDB) and `published_index`: reads the version pointer and one document of both collections of the published version; the detail names the version a search would read. In Design A (`-search-index snapshots`, `DECISIONS.md` #25), the only check is `index_snapshot`: the rule below, with a detail that names the snapshot served, the latest one known, how far behind the instance is and why ([`docs/design_a.md`](design_a.md)) |
+| search | `datamart` (ping MongoDB) and `published_index`: reads the version pointer and one document of both collections of the published version; the detail names the version a search would read. In Design A (`-search-index snapshots`, `DECISIONS.md` #25), the only check is `index_snapshot`: the rule below, with a detail that names the snapshot served, the latest one known, how far behind the instance is and why ([`docs/design_a.md`](design_a.md)). In Design B (`DECISIONS.md` #3) the checks are the same, and the unfiltered read of `postings_v<n>` reaches both shards, so an instance is ready only while both halves of the index can be read ([`docs/design_b.md`](design_b.md)) |
 | ingestion | `datamart` (the task list) and `book_store` (the Garage bucket, or the local datalake folder) |
 | indexing | `datamart` (the task list and the index) and `book_store` |
 
