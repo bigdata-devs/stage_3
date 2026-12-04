@@ -2214,6 +2214,55 @@ descarga solo las de su tipo.)*
       el ensayo de E4;
     - la máquina recuperada solo recibe tareas otra vez si queda trabajo tras restaurarla. Con 20
       libros que entran en el segundo 0, puede que no quede ninguno.
+- **Implementación, PR 5b (2026-12-04): la película y el resumen de las caídas.** El 5 queda en
+  tres: 5a (`block.sh`), 5b (esto) y 5c (el resumen de escala y los recursos).
+  - **Qué es.** `go run ./cmd/runreport results/<run_id>` corre en el portátil, después de
+    `collect.sh accept`. Usa solo la biblioteca estándar; la lógica está en `internal/runreport`,
+    en funciones probadas.
+  - **Lo que lee:**
+    - de la carpeta con `block.txt`: el propio `block.txt`, los `control-<paso>.txt` y los
+      `k6-*-raw.csv.gz`;
+    - de cualquier carpeta de máquina: los `fault-*.txt` y el log de la pasarela (`*nginx*.txt`);
+    - un `clocks.txt` opcional.
+  - **Los relojes.** `block.txt`, k6 y la sonda usan el reloj de la máquina que lanza el bloque; los
+    `fault-*.txt` y la pasarela, el de la suya. `clocks.txt` dice, en una línea por máquina, cuántos
+    ms va adelantado su reloj (`<máquina> <ms>`), y se corrigen sus horas. Si falta la de una
+    máquina, se toma 0 y el resumen lo dice. Se rellena con lo que se apunte del paso 6 del RUNBOOK
+    o con el `offset_ms` de `node.sh status` en el B.
+  - **`timeline.csv`**, una fila por segundo desde el segundo 0:
+    - las búsquedas, las respondidas, las fallidas y los tiempos agotados (código 1050 de k6);
+    - la mediana, el p95 y el máximo de las respondidas;
+    - los clientes, las instancias listas según la sonda y las de la lista de la pasarela, con su
+      último valor conocido;
+    - lo que pasó en ese segundo: caída, restauración, sana, tanda enviada y vista en todas,
+      cambios de la sonda y de la pasarela, y el inicio de cada `control`.
+  - **`summary.md`:**
+    - el bloque y sus pasos, con su hora y su código de salida;
+    - **la caída** de cada máquina: la hora prevista y la real, los contenedores, la restauración,
+      cuándo quedó sana y cuánto estuvo caída;
+    - **disponibilidad (§5.2)** en cuatro ventanas: antes, caída (desde el primer `kill`),
+      recuperándose (desde la primera restauración) y después (desde que la última quedó sana).
+      En cada una, las respondidas por segundo, los errores, los tiempos agotados y la latencia.
+      Además, los segundos sin ninguna respuesta con k6 enviando, que son un corte, y los segundos
+      con algún fallo;
+    - **readiness y enrutado (§3.3):** el tamaño de las instancias listas y de la lista de la
+      pasarela antes y durante la caída, y cuánto tardaron en sacar la primera y todas las máquinas
+      caídas y en volver a meterlas, desde el `kill` y desde que la última quedó sana. Se cuentan
+      tamaños, no nombres, porque la sonda nombra instancias y la pasarela direcciones;
+    - **integridad (§5.3):** las clases de las dos conciliaciones lado a lado, las tareas
+      reintentadas con su dueña y los libros no intactos;
+    - **la tanda:** cuándo se envió, cuándo la vieron todas y su frescura;
+    - los errores con los que paró cada `control`.
+  - **Probado** con pruebas de cada lector y de la película, y sobre el bloque de caída del portátil
+    del PR 5a, al que se añadieron a mano el `fault-search-2.txt` con las horas reales y el log de la
+    pasarela. Salió el `kill` en el segundo 30,1; la pasarela sacó la instancia 1,9 s después y la
+    sonda 2,5 s después; 0 fallos en las cuatro ventanas; y la vuelta en el segundo 92.
+  - **Límites:**
+    - en la imagen vieja de la pasarela, sus horas van en segundos enteros; la del PR 5a, en ms;
+    - con dos o tres máquinas caídas, «primera» y «todas» se miden por tamaño de la lista, sin
+      decir cuál salió primero;
+    - en un bloque de escala, la película cubre solo la fase 4, la única con k6 en bruto. Los
+      escalones van en el 5c.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
