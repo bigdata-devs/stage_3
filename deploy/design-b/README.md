@@ -3,7 +3,8 @@
 The index lives only in MongoDB, split by term between two shards, each a replica set of three
 members. Search instances keep no copy: every query goes through the `mongos` router of its own
 machine, which sends it to the shards that hold its terms and merges their answers. The design and
-its rules are in `DECISIONS.md` #3 ("Arquitectura").
+its rules are in `DECISIONS.md` #3 ("Arquitectura"); [`docs/design_b.md`](../../docs/design_b.md)
+explains where each part of the index lives, how a query reaches it, and the failure limit.
 
 A cluster file selects it with one line:
 

@@ -313,6 +313,21 @@ que una entrada nueva de este fichero diga lo contrario.
     Con `data` a la vez en las cinco y `up` después, vuelve entero en 85 s. Queda escrito en
     `RUNBOOK.md` §4. No afecta a las sesiones (cada una empieza con las máquinas limpias) ni a una
     máquina que vuelve tras una caída (las demás tienen la mayoría).
+- **Implementación, paso 3, PR (b) (2026-12-04): `docs/design_b.md`.** La página del Diseño B,
+  con las secciones de `docs/design_a.md` (§2.3 del enunciado) y una más: cómo llega una consulta a
+  sus datos. Lo comprobado con `explain` en el ensayo del portátil (1.220 libros):
+  - la búsqueda va solo a los trozos de sus términos (`alice` a `boogle`, `whale` a `boogle-rs1`,
+    `alice whale` a los dos). Cada trozo hace el `$match` y un `$group` parcial;
+  - **la mezcla va siempre en el trozo primario, `boogle`**: junta los grupos, filtra y hace el
+    `$lookup` a `books_v<n>`, que vive allí sin trocear. Así que toda búsqueda con resultados pasa
+    por `boogle`, y con `primaryPreferred` por su primario, `pc-1427`. Es un coste a medir (CPU de
+    `pc-1427`, §4.2) y un punto para la defensa;
+  - cada trozo guarda ~114 MB de fichas comprimidas y ~0,8 GB de índices, de los que ~210 MB son el
+    índice `{term: 1}` que crea `shardCollection` en una colección vacía, que sobra porque
+    `{term: 1, book_id: 1}` ya empieza por `term`. Queda anotado, sin cambiar todavía.
+  - **Por comprobar en el laboratorio:** la frescura (todos los libros del espejo ya estaban
+    cargados, se mide en los experimentos), la búsqueda con `pc-1424` y `pc-1423` caídos (los
+    servidores de configuración sin mayoría) y los relojes.
 
 ## #4 — Cómo se trae el código del Stage 2
 
