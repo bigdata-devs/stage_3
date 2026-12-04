@@ -34,6 +34,10 @@ type workloadFile struct {
 		Name    string          `json:"name"`
 		BookIDs []models.BookID `json:"book_ids"`
 	} `json:"batches"`
+	Digests []struct {
+		BookID models.BookID `json:"book_id"`
+		models.BookDigest
+	} `json:"digests"`
 }
 
 type batchPlan struct {
@@ -42,15 +46,23 @@ type batchPlan struct {
 }
 
 func readBatch(path string, name string) (batchPlan, error) {
-	content, err := os.ReadFile(path)
+	workload, err := readWorkload(path)
 	if err != nil {
 		return batchPlan{}, err
 	}
+	return workload.batch(name)
+}
+
+func readWorkload(path string) (workloadFile, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return workloadFile{}, err
+	}
 	workload := workloadFile{}
 	if err := json.Unmarshal(content, &workload); err != nil {
-		return batchPlan{}, fmt.Errorf("read workload %s: %w", path, err)
+		return workloadFile{}, fmt.Errorf("read workload %s: %w", path, err)
 	}
-	return workload.batch(name)
+	return workload, nil
 }
 
 func (workload workloadFile) batch(name string) (batchPlan, error) {

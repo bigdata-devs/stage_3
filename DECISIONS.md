@@ -2117,6 +2117,43 @@ descarga solo las de su tipo.)*
     - con una máquina equivocada no hay nada que matar y el script se para.
   - **Lo que queda para el PR 5:** unir en una línea de tiempo estas horas, los cambios de
     instancias listas que apunta la sonda y k6 segundo a segundo.
+- **Implementación, PR 4b (2026-12-04): la conciliación de integridad.**
+  - **Qué compara.** `control -reconcile` lee todas las tareas de ingesta e indexado y revisa cada
+    libro, 8 a la vez:
+    - **ingesta hecha** → el libro está en Garage, cuadra con su marca y su cabecera y su cuerpo
+      tienen la huella SHA-256 del espejo. `corpus workload` añade a `workload.json` las huellas de
+      los 1.220 libros, sacadas del espejo y no del clúster;
+    - **indexado hecho** → `GET /books/{id}` lo publica y, en los libros de la actualización, cada
+      instancia lista lo devuelve por su palabra de prueba.
+  - **Clases**, de más a menos grave; cada libro se queda con la peor que encuentre:
+    - `lost`: la ingesta se dio por hecha y Garage no lo tiene;
+    - `corrupt`: no cuadra con su marca o con el corpus;
+    - `unpublished`: el indexado se dio por hecho y la búsqueda no lo publica;
+    - `not_visible`: publicado, pero una instancia lista no lo devuelve;
+    - `inaccessible`: no se pudo llegar a Garage, a la búsqueda o a Consul, así que no se concluye;
+    - `failed`: la tarea falló en todos sus intentos;
+    - `in_progress`: aún no confirmado;
+    - `intact`.
+  - **Inaccesible o perdido.** Lanzada durante la caída dice qué está inaccesible; lanzada tras la
+    restauración, qué se perdió de verdad (§5.3).
+  - **Además lista:**
+    - las tareas con más de un intento, con su dueña: quién retomó el trabajo;
+    - los libros de Garage que no están en la lista de tareas;
+    - los libros confirmados sin huella esperada;
+    - la versión de índice con la que respondió cada instancia (Diseño A).
+  - **Termina con error** si hay algo `lost`, `corrupt`, `unpublished` o `not_visible`.
+  - **Puertos nuevos:** `TaskLedger` (`mongodb.TaskQueue.BookTasks`) y `StoredBookReader`
+    (`objectstore.Store`, sin cambios salvo que su error de suma ahora envuelve
+    `models.ErrBookCorrupt`). La búsqueda directa a una instancia devuelve ahora la respuesta
+    entera, para leer la versión de índice.
+  - **Probada en el portátil** contra el stack local, solo leyendo, en 1,8 s:
+    - de 1.057 libros en la lista, 1.056 están intactos. Sus huellas en Garage son las del
+      espejo, lo que confirma que la ingesta guarda lo mismo que el corpus;
+    - el libro 1 sale `lost`: sus tareas dicen "hecha por `node-test`", el nombre que usan las
+      pruebas de Go, pero ni Garage ni la búsqueda lo tienen. Es un resto del incidente de las
+      pruebas del 2026-12-04 (#3);
+    - salen 12 objetos de Garage fuera de la lista, también restos de pruebas;
+    - con Garage inalcanzable, los 1.056 pasan a `inaccessible`, no a `lost`.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

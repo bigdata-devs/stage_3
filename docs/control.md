@@ -40,15 +40,17 @@ The task list is the MongoDB database named by `MONGO_URI` and `MONGO_DATABASE`
 | `-publish` | — | `false` | Publish the next index snapshot of Design A and wait for it ([Publish mode](#publish-mode)) |
 | `-batch` | — | — | Submit this update batch of the workload and measure its freshness ([Batch mode](#batch-mode)) |
 | `-workload` | `WORKLOAD_FILE` | `/usr/share/boogle/workload.json` | Benchmark workload file (`corpus workload`), only used by `-batch` |
-| `-consul` | `CONSUL_URL` | — | A Consul agent, only used by `-batch` |
+| `-consul` | `CONSUL_URL` | — | A Consul agent, only used by `-batch` and `-reconcile` |
+| `-reconcile` | — | `false` | Check that the work the task list acknowledges survived ([Reconcile mode](#reconcile-mode)) |
+| `-object-store` | `OBJECT_STORE_URL` | — | S3 API of the book store, only used by `-reconcile` (keys in `OBJECT_STORE_ACCESS_KEY`, `OBJECT_STORE_SECRET_KEY`) |
 | `-wait-timeout` | — | `30m` | How long to wait for every book to settle; the tasks go on after it |
 | `-ingestion-url` | `INGESTION_URL` | `http://localhost:7001` | An ingestion worker, only used by `-discover` |
-| `-search-url` | `SEARCH_URL` | `http://localhost:7003` | The search API, only used by `-verify` and `-check-queries` |
+| `-search-url` | `SEARCH_URL` | `http://localhost:7003` | The search API, only used by `-verify`, `-check-queries` and `-reconcile` |
 | `-timeout` | — | `30s` | Time limit of one HTTP call to a worker |
 
 A run needs `-ids` and/or `-from`/`-to`, `-discover` or `-retry-failed` (except in
-`-verify` and `-check-queries` modes, which submit nothing, and in `-publish` and `-batch` modes,
-which choose their own work). Flags override environment variables, so no
+`-verify`, `-check-queries` and `-reconcile` modes, which submit nothing, and in `-publish` and
+`-batch` modes, which choose their own work). Flags override environment variables, so no
 `localhost` address is hard-coded.
 
 How many books are worked on at once is not a Control Module setting: it is the sum
@@ -287,6 +289,50 @@ instance, one `[CONTROL] book timings` line per book at the end, and the batch s
 docker compose --profile tools run --rm control -batch scaling-1
 ```
 
+## Reconcile mode
+
+The `-reconcile` flag checks data integrity after a fault (§5.3 of the statement, `DECISIONS.md`
+#28). `control.Reconciler` reads every ingest and index task of the task list and checks each book,
+eight at a time:
+- **ingestion done** → the book is in the object store, matches its own completion marker, and its
+  header and body have the SHA-256 that `corpus workload` computed from the mirror
+  (`workload.json`, `digests`);
+- **indexing done** → `GET /books/{id}` through `-search-url` publishes it, and, for the books of
+  the update set, every search instance Consul reports passing returns it for its probe word.
+
+Each book gets the most severe class its checks found:
+
+| Class | Meaning |
+|---|---|
+| `lost` | Ingestion acknowledged, but the object store does not hold the book |
+| `corrupt` | Stored, but different from its marker or from the corpus |
+| `unpublished` | Indexing acknowledged, but search does not publish the book |
+| `not_visible` | Published, but a ready instance does not return it for its probe word |
+| `inaccessible` | A check could not reach the object store, search or Consul: nothing is concluded |
+| `failed` | A task failed after every attempt |
+| `in_progress` | Not acknowledged yet |
+| `intact` | Every check passed |
+
+The log has one `[CONTROL] book not intact` line per book that is not intact, one
+`[CONTROL] task retried` line per task that needed more than one attempt (with its owner, the
+worker that took it over), and the summary:
+
+```
+[CONTROL] reconcile finished books=... lost=0 corrupt=0 unpublished=0 not_visible=0 inaccessible=0
+         failed=0 in_progress=0 intact=... retried_tasks=... stored_books=... unlisted=[...]
+         unchecked_digests=[...] instances=[...] index_versions=map[...] elapsed=...
+```
+
+`unlisted` names the stored books that are not on the task list, `unchecked_digests` the
+acknowledged books the workload has no digest for, and `index_versions` the snapshot versions each
+instance answered with (Design A). The run exits non-zero when any book is lost, corrupt,
+unpublished or not visible. Run during a fault, it tells what is only inaccessible; run after the
+restoration, what was really lost.
+
+```bash
+docker compose --profile tools run --rm control -reconcile
+```
+
 ## Coordination metrics
 
 The run summary adds the cost of every finished step, read from the claim and
@@ -314,7 +360,7 @@ the rules and declares every interface it needs; MongoDB and HTTP are adapters;
 
 | Package | Role | Contents |
 |---|---|---|
-| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), `QueryChecker` (`-check-queries`), `PublishRequest` (`-publish`), `FreshnessProbe` (`-batch`), and the ports in `ports.go` and `publish_request.go` |
+| `internal/control` | Core | `Coordinator` (submit, wait, summary), `Verifier` (`-verify`), `Discoverer` (`-discover`), `QueryChecker` (`-check-queries`), `PublishRequest` (`-publish`), `FreshnessProbe` (`-batch`), `Reconciler` (`-reconcile`), and the ports in `ports.go` and `publish_request.go` |
 | `internal/mongodb` | Driven adapter | `TaskQueue`: submit, read the steps of each book, reset failed tasks, list indexed books |
 | `internal/control/httpclient` | Driven adapter | `IngestionClient` (datalake listing), `SearchClient` (one published book, one search page) and `InstanceSearchClient` (one search page of a given instance), with the mapping of status codes onto the core errors |
 | `internal/consul` | Driven adapter | `Agent.PassingInstances`: the instances of a service whose checks pass |
@@ -332,6 +378,9 @@ Ports of the control core and their adapters:
 | `PublishBoard` (`Submit`, `TaskState`) | `PublishRequest` | `mongodb.TaskQueue` |
 | `SnapshotReader` (`PublishedSnapshot`) | `PublishRequest` | `mongodb.SnapshotPointer` |
 | `TaskBoard` (`Submit`, `Pipelines`) | `FreshnessProbe` | `mongodb.TaskQueue` |
+| `TaskLedger` (`BookTasks`) | `Reconciler` | `mongodb.TaskQueue` |
+| `StoredBookReader` (`ListBookIDs`, `ReadBook`) | `Reconciler` | `objectstore.Store` |
+| `SearchService`, `ReadyInstanceLister`, `InstanceSearcher` | `Reconciler` | as above |
 | `ReadyInstanceLister` (`ReadySearchInstances`) | `FreshnessProbe` | `consul.Agent.PassingInstances`, wrapped in `cmd/control` |
 | `InstanceSearcher` (`SearchInstance`) | `FreshnessProbe` | `httpclient.InstanceSearchClient` (`GET /search` on one instance) |
 

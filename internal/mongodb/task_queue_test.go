@@ -3,7 +3,9 @@ package mongodb
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
+	"sort"
 	"testing"
 	"time"
 
@@ -154,5 +156,34 @@ func completeNext(t *testing.T, queue TaskQueue, kind tasks.Kind) {
 	}
 	if err := queue.Complete(context.Background(), task); err != nil {
 		t.Fatalf("Complete: %v", err)
+	}
+}
+
+func TestBookTasksListsEveryIngestAndIndexTask(t *testing.T) {
+	queue := liveTaskQueue(t)
+	submit(t, queue, tasks.KindIngest, 1)
+	submit(t, queue, tasks.KindIndex, 1)
+	submit(t, queue, tasks.KindPublish, 7)
+	completeNext(t, queue, tasks.KindIngest)
+	submit(t, queue, tasks.KindIngest, 2)
+
+	records, err := queue.BookTasks(context.Background())
+
+	if err != nil {
+		t.Fatalf("BookTasks: %v", err)
+	}
+	got := []string{}
+	for _, record := range records {
+		got = append(got, fmt.Sprintf("%s:%d:%s:%d", record.Kind, record.BookID, record.State, record.Attempts))
+	}
+	sort.Strings(got)
+	want := []string{"index:1:pending:0", "ingest:1:done:1", "ingest:2:pending:0"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("records = %v, want %v", got, want)
+	}
+	for _, record := range records {
+		if record.State == tasks.StateDone && (record.Owner != "node-test" || record.CompletedAt.IsZero()) {
+			t.Fatalf("done record = %+v, want its owner and completion time", record)
+		}
 	}
 }

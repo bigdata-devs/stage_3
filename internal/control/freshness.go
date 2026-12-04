@@ -227,13 +227,13 @@ func (run *probeRun) probeInstance(ctx context.Context, instance SearchInstance,
 	for _, position := range pending {
 		book := run.report.Books[position]
 		sentAt := run.probe.settings.Now()
-		bookIDs, err := run.probe.searcher.SearchInstance(ctx, instance.BaseURL, book.Word, run.probe.settings.ResultLimit)
+		page, err := run.probe.searcher.SearchInstance(ctx, instance.BaseURL, book.Word, run.probe.settings.ResultLimit)
 		answer.queries++
 		if err != nil {
 			answer.err = err
 			return answer
 		}
-		if slices.Contains(bookIDs, book.BookID) {
+		if slices.Contains(page.BookIDs, book.BookID) {
 			answer.seen = append(answer.seen, sighting{position: position, at: sentAt})
 		}
 	}

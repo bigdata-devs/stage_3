@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"errors"
+	"time"
 
 	"boogle-engine/internal/models"
 	"boogle-engine/internal/tasks"
@@ -60,7 +61,34 @@ type ReadyInstanceLister interface {
 }
 
 // InstanceSearcher sends one query straight to one search instance, bypassing the gateway, and
-// returns the book IDs of the page it answered.
+// returns its answer.
 type InstanceSearcher interface {
-	SearchInstance(ctx context.Context, baseURL string, query string, limit int) ([]models.BookID, error)
+	SearchInstance(ctx context.Context, baseURL string, query string, limit int) (QueryAnswer, error)
+}
+
+// TaskRecord is one task of the shared list as the reconciliation reads it: its step and book, its
+// state, the worker that holds or finished it, how many attempts it took, when it was last claimed
+// and finished, and the reason of its last failure.
+type TaskRecord struct {
+	Kind        tasks.Kind
+	BookID      models.BookID
+	State       tasks.State
+	Owner       string
+	Attempts    int
+	ClaimedAt   time.Time
+	CompletedAt time.Time
+	LastError   string
+}
+
+// TaskLedger lists every ingest and index task of the shared list.
+type TaskLedger interface {
+	BookTasks(ctx context.Context) ([]TaskRecord, error)
+}
+
+// StoredBookReader reads the shared object store. ReadBook returns models.ErrBookNotFound for a
+// book it does not hold and models.ErrBookCorrupt for one that does not match its own completion
+// marker.
+type StoredBookReader interface {
+	ListBookIDs(ctx context.Context) ([]models.BookID, error)
+	ReadBook(ctx context.Context, bookID models.BookID) (models.Book, error)
 }

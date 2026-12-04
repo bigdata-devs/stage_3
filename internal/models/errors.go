@@ -7,4 +7,5 @@ var (
 	ErrBookUnavailable = errors.New("book unavailable")
 	ErrTransient       = errors.New("transient failure")
 	ErrPermanent       = errors.New("permanent failure")
+	ErrBookCorrupt     = errors.New("stored book is corrupt")
 )

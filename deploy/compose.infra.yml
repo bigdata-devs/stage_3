@@ -92,6 +92,7 @@ services:
       INGESTION_URL: "${INGESTION_URL:-}"
       SEARCH_URL: "http://nginx:7003"
       CONSUL_URL: "http://consul:8500"
+      OBJECT_STORE_URL: "http://garage:3900"
       <<: *object-store-credentials
 
   # Resource sampler (DECISIONS.md #28): every SAMPLE_INTERVAL seconds, CPU, memory, network and

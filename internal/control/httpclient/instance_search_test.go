@@ -16,13 +16,14 @@ func TestSearchInstanceAsksTheGivenInstance(t *testing.T) {
 		if request.URL.Path != "/search" || request.URL.Query().Get("q") != "lighthouse" || request.URL.Query().Get("limit") != "100" {
 			t.Errorf("request = %s, want /search with q=lighthouse and limit=100", request.URL)
 		}
+		writer.Header().Set("X-Index-Version", "3")
 		fmt.Fprint(writer, `{"total":2,"results":[{"book_id":42},{"book_id":7}]}`)
 	})
 
-	bookIDs, err := NewInstanceSearchClient(testTimeout).SearchInstance(context.Background(), url+"/", "lighthouse", 100)
+	answer, err := NewInstanceSearchClient(testTimeout).SearchInstance(context.Background(), url+"/", "lighthouse", 100)
 
-	if err != nil || !reflect.DeepEqual(bookIDs, []models.BookID{42, 7}) {
-		t.Fatalf("book IDs = %v, %v; want [42 7]", bookIDs, err)
+	if err != nil || !reflect.DeepEqual(answer.BookIDs, []models.BookID{42, 7}) || answer.IndexVersion != "3" {
+		t.Fatalf("answer = %+v, %v; want books [42 7] from index version 3", answer, err)
 	}
 }
 

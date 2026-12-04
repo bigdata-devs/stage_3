@@ -79,3 +79,36 @@ func TestConsulSearchInstancesBuildTheBaseURLOfEachInstance(t *testing.T) {
 		t.Fatalf("instances = %+v, %v; want %+v", instances, err, want)
 	}
 }
+
+func TestParseConfigAcceptsAReconciliationWithItsThreeServices(t *testing.T) {
+	config, err := parseConfig([]string{"-reconcile", "-consul", "http://consul:8500", "-object-store", "http://garage:3900",
+		"-search-url", "http://nginx:7003"})
+
+	if err != nil {
+		t.Fatalf("parseConfig: %v", err)
+	}
+	if !config.reconcile || config.objectStoreURL != "http://garage:3900" || len(config.bookIDs) != 0 {
+		t.Fatalf("config = %+v, want a reconciliation against http://garage:3900", config)
+	}
+}
+
+func TestParseConfigRejectsAReconciliationWithoutTheObjectStore(t *testing.T) {
+	t.Setenv("OBJECT_STORE_URL", "")
+	if _, err := parseConfig([]string{"-reconcile", "-consul", "http://consul:8500"}); err == nil {
+		t.Fatal("a reconciliation without the object store was accepted")
+	}
+}
+
+func TestWorkloadExpectationsCoverEveryCorpusBook(t *testing.T) {
+	workload, err := readWorkload("../../corpus/workload.json")
+	if err != nil {
+		t.Fatalf("readWorkload: %v", err)
+	}
+
+	expected := workload.expectations()
+
+	if len(expected.Digests) != 1220 || len(expected.Probes) != 200 {
+		t.Fatalf("%d digests and %d probes, want the 1220 books of the corpus and the 200 of the update set",
+			len(expected.Digests), len(expected.Probes))
+	}
+}
