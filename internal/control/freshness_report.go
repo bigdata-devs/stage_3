@@ -70,11 +70,13 @@ func (book BookFreshness) latestSighting(instances []SearchInstance) (time.Time,
 	return latest, len(instances) > 0
 }
 
-// FreshnessReport is everything one probe run saw: the timings of each book, the node of every
+// FreshnessReport is everything one probe run saw: the timings of each book, when every book was
+// first failed or visible on every ready instance (SettledAt, zero if never), the node of every
 // instance that was ready at some point, and how many probe queries it sent and how many failed.
 type FreshnessReport struct {
 	Batch       string
 	StartedAt   time.Time
+	SettledAt   time.Time
 	FinishedAt  time.Time
 	Books       []BookFreshness
 	Nodes       map[string]string
@@ -90,6 +92,16 @@ func newFreshnessReport(batch string, books []ProbeBook, startedAt time.Time) Fr
 			VisibleAt: map[string]time.Time{}})
 	}
 	return report
+}
+
+func (report *FreshnessReport) markSettled(settledAt time.Time) {
+	if report.SettledAt.IsZero() {
+		report.SettledAt = settledAt
+	}
+}
+
+func (report FreshnessReport) heldFor(hold time.Duration, roundAt time.Time) bool {
+	return !report.SettledAt.IsZero() && roundAt.Sub(report.StartedAt) >= hold
 }
 
 func (report FreshnessReport) settled() bool {

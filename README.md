@@ -33,7 +33,7 @@ the full map with driving and driven ports is in
 | `api/` | OpenAPI specifications (Swagger 2.0, YAML and JSON) generated from the code annotations |
 | `docs/` | Assignment statement, runbooks, architecture diagrams and API inventory |
 | `deploy/` | Multi-machine compose files (`compose.infra.yml`, `compose.worker.yml`, and `compose.data.yml` for the MongoDB replica set members on the machines marked `data`), the settings of each design (`design-a/`, selected with `DESIGN=a` in the cluster file), cluster files (`cluster/`), gateway image, Garage configuration and the resource sampler (`sampler/`) |
-| `scripts/` | Multi-machine deployment (`node.sh`, `net_check.sh`), lab bundle (`bundle.sh`, `fetch.sh`, `lab_inventory.sh`), results off the lab (`collect.sh`), node failures of the experiment (`fault.sh`), node-by-task matrix from collected logs (`node_task_matrix.sh`), end-to-end and API validation scripts, discovery trace, corpus load measurement |
+| `scripts/` | Multi-machine deployment (`node.sh`, `net_check.sh`), lab bundle (`bundle.sh`, `fetch.sh`, `lab_inventory.sh`), results off the lab (`collect.sh`), node failures of the experiment (`fault.sh`), one block of the experiment (`block.sh`), node-by-task matrix from collected logs (`node_task_matrix.sh`), end-to-end and API validation scripts, discovery trace, corpus load measurement |
 | `test/load/` | k6 load benchmarks, corpus seeder, resource samplers |
 
 ## Prerequisites
@@ -242,6 +242,21 @@ into the run folder as `samples.csv`. On one machine it starts on demand:
 ```bash
 docker compose --profile sampling up -d sampler      # writes dist/samples/samples-laptop-<minute>.csv
 ```
+
+**Experiment blocks** (`DECISIONS.md` #28). `scripts/block.sh` runs one block from the machine
+that drives the load and writes it to `results/<run_id>/` (`block.txt` holds the time of every
+step):
+
+```bash
+scripts/block.sh scaling <run_id> <machine> scaling-1        # warm-up, 3 x k6 at 1/25/100/200 clients, the batch at 25
+scripts/block.sh fault <run_id> <machine> fault-1 pc-1424    # prints the fault.sh command for pc-1424, then 8 min at 25 clients
+```
+
+A fault block prints, for each failed machine, the `scripts/fault.sh kill ... --at` and
+`restore ... --at` command its person runs, and calls `control -reconcile` with the machines down
+and after the window. k6 runs natively or, when it is not installed, in the `grafana/k6:2.4.0`
+image. On one computer, `CONTROL_CMD="docker compose --profile tools run --rm -T control"`,
+`GATEWAY_URL=http://host.docker.internal:7003` and `SEND=no` run it against this compose stack.
 
 ## API specifications
 

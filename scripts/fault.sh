@@ -3,14 +3,15 @@
 # person at each machine to fail runs it there, so the faults never depend on SSH:
 #
 #   scripts/fault.sh kill    <run_id> <machine> [--at HH:MM:SS]   stop the machine abruptly
-#   scripts/fault.sh restore <run_id> <machine>                   start it again and wait until healthy
+#   scripts/fault.sh restore <run_id> <machine> [--at HH:MM:SS]   start it again and wait until healthy
 #
 # kill sends SIGKILL (docker kill) to every running container of the machine's compose project,
 # boogle-<machine> (scripts/node.sh up), except the resource sampler, which keeps measuring the
 # machine during the fault. Half-done tasks are not released: their leases must expire and another
-# worker must take them over. With --at it waits for that UTC second of today first, so the people
-# at two or three machines can fail them at the same time (F2, F3); scripts/node.sh status shows how
-# far the clocks drift. Docker does not restart a killed container, whatever its restart policy.
+# worker must take them over. With --at, kill and restore wait for that UTC second of today first,
+# so the people at two or three machines fail them and bring them back at the same time (F2, F3;
+# scripts/block.sh prints both commands with their seconds); scripts/node.sh status shows how far
+# the clocks drift. Docker does not restart a killed container, whatever its restart policy.
 # restore starts the containers that kill stopped, the same thing scripts/node.sh up does when the
 # configuration has not changed, and waits until each one runs and passes its healthcheck, at most
 # RESTORE_TIMEOUT_S seconds (default 180). If the machine was rebooted instead, use
@@ -57,12 +58,12 @@ containers_to_kill() {
 }
 
 wait_for_second() {
-  local wanted="$1" target
+  local action="$1" wanted="$2" target
   [[ "$wanted" =~ ^[0-2][0-9]:[0-5][0-9]:[0-5][0-9]$ ]] || die "--at wants HH:MM:SS (UTC), got '$wanted'"
   target="$(date -u -d "today $wanted" +%s)" || die "cannot read --at $wanted"
   [[ "$target" -gt "$(date -u +%s)" ]] || die "--at $wanted UTC has already passed (now $(date -u +%H:%M:%S))"
-  record planned_at "$(date -u -d "@$target" +%Y-%m-%dT%H:%M:%S.000Z)"
-  echo "fault.sh: killing ${machine} at $wanted UTC" >&2
+  record "planned_${action}_at" "$(date -u -d "@$target" +%Y-%m-%dT%H:%M:%S.000Z)"
+  echo "fault.sh: ${action} of ${machine} at $wanted UTC" >&2
   sleep "$(seconds_until "$target")"
 }
 
@@ -74,7 +75,7 @@ kill_machine() {
   local victims=() started finished
   mapfile -t victims < <(containers_to_kill)
   [[ ${#victims[@]} -gt 0 ]] || die "no running container of project boogle-${machine,,} on this computer; is '$machine' the right machine?"
-  [[ -z "$at" ]] || wait_for_second "$at"
+  [[ -z "$at" ]] || wait_for_second kill "$at"
   started="$(now)"
   docker kill "${victims[@]}" >/dev/null
   finished="$(now)"
@@ -107,6 +108,7 @@ all_ready() {
 restore_machine() {
   local victims=() started deadline
   mapfile -t victims < <(killed_containers)
+  [[ -z "$at" ]] || wait_for_second restore "$at"
   record action restore
   record restore_started_at "$(now)"
   started="$(date -u +%s)"
@@ -129,7 +131,7 @@ main() {
   machine="$3"
   shift 3
   at=""
-  if [[ "$command" == kill && $# -eq 2 && "$1" == --at ]]; then at="$2"; shift 2; fi
+  if [[ $# -eq 2 && "$1" == --at ]]; then at="$2"; shift 2; fi
   [[ $# -eq 0 ]] || usage
   check_name run_id "$run_id"
   check_name machine "$machine"

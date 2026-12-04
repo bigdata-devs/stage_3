@@ -39,6 +39,7 @@ The task list is the MongoDB database named by `MONGO_URI` and `MONGO_DATABASE`
 | `-check-queries` | — | — | Expected-results file to compare with the search answers ([Query-check mode](#query-check-mode)) |
 | `-publish` | — | `false` | Publish the next index snapshot of Design A and wait for it ([Publish mode](#publish-mode)) |
 | `-batch` | — | — | Submit this update batch of the workload and measure its freshness ([Batch mode](#batch-mode)) |
+| `-hold` | — | `0` | With `-batch`, keep watching the ready search instances until this long after the submission ([Batch mode](#batch-mode)) |
 | `-workload` | `WORKLOAD_FILE` | `/usr/share/boogle/workload.json` | Benchmark workload file (`corpus workload`), only used by `-batch` |
 | `-consul` | `CONSUL_URL` | — | A Consul agent, only used by `-batch` and `-reconcile` |
 | `-reconcile` | — | `false` | Check that the work the task list acknowledges survived ([Reconcile mode](#reconcile-mode)) |
@@ -271,7 +272,12 @@ already on the task list. Then `control.FreshnessProbe`:
    bypassing the gateway;
 3. sends at most 4 probe queries to an instance per round, the book indexed longest ago first,
    and all of the instance's pending books in the round after it showed a new one;
-4. stops when every book failed or is returned by every ready instance, or after `-wait-timeout`.
+4. stops when every book failed or is returned by every ready instance, but not before `-hold`
+   has passed since the submission, or after `-wait-timeout` (which must be longer than `-hold`).
+
+`-hold` is for the fault runs: the batch settles in seconds, and the probe goes on logging every
+change of the ready instances (`[CONTROL] ready search instances`) while machines fall and come
+back. `scripts/block.sh fault` sets it to the length of the measurement window.
 
 Every time is read on the control's clock, so clock skew between machines does not enter the
 figure; the resolution is one round. Freshness is the time from a book being seen indexed to the
@@ -280,7 +286,8 @@ instance, one `[CONTROL] book timings` line per book at the end, and the batch s
 
 ```
 [CONTROL] batch finished batch=scaling-1 books=35 ingested=35 indexed=35 visible_on_all=35 failed=0
-         never_visible=[] ... freshness_median=... freshness_p95=... freshness_max=...
+         never_visible=[] started_at=... settled_at=... finished_at=... elapsed=...
+         freshness_median=... freshness_p95=... freshness_max=...
          ingest_books_per_second=... index_postings_per_second=... instances=map[...]
          probe_queries=... probe_query_errors=...
 ```

@@ -27,11 +27,14 @@ type ProbeBook struct {
 }
 
 // FreshnessSettings tunes the probe: the time between two rounds, the most probe queries sent to
-// one instance in a round, the result limit of each probe query and the clock of every timing.
+// one instance in a round, the result limit of each probe query, the shortest time it keeps
+// watching from the submission even once every book is settled (so a fault run records every
+// change of the ready instances) and the clock of every timing.
 type FreshnessSettings struct {
 	Interval           time.Duration
 	QueriesPerInstance int
 	ResultLimit        int
+	Hold               time.Duration
 	Now                func() time.Time
 }
 
@@ -49,9 +52,9 @@ func NewFreshnessProbe(board TaskBoard, instances ReadyInstanceLister, searcher 
 	if board == nil || instances == nil || searcher == nil {
 		return FreshnessProbe{}, ErrMissingDependency
 	}
-	if settings.Interval <= 0 || settings.QueriesPerInstance < 1 || settings.ResultLimit < 1 {
-		return FreshnessProbe{}, fmt.Errorf("invalid freshness settings: interval %s, %d queries per instance, limit %d",
-			settings.Interval, settings.QueriesPerInstance, settings.ResultLimit)
+	if settings.Interval <= 0 || settings.QueriesPerInstance < 1 || settings.ResultLimit < 1 || settings.Hold < 0 {
+		return FreshnessProbe{}, fmt.Errorf("invalid freshness settings: interval %s, %d queries per instance, limit %d, hold %s",
+			settings.Interval, settings.QueriesPerInstance, settings.ResultLimit, settings.Hold)
 	}
 	if settings.Now == nil {
 		settings.Now = time.Now
@@ -60,7 +63,8 @@ func NewFreshnessProbe(board TaskBoard, instances ReadyInstanceLister, searcher 
 }
 
 // Run submits the ingest tasks of books and probes until every book is failed or returned by
-// every ready instance. When ctx ends first it returns what it saw together with ctx's error.
+// every ready instance, and at least for the hold of its settings. When ctx ends first it returns
+// what it saw together with ctx's error.
 func (probe FreshnessProbe) Run(ctx context.Context, batch string, books []ProbeBook) (FreshnessReport, error) {
 	ctx = logctx.With(ctx, "batch", batch)
 	bookIDs, err := probeBookIDs(books)
@@ -121,6 +125,9 @@ func (run *probeRun) watch(ctx context.Context) error {
 		startedAt := run.probe.settings.Now()
 		run.round(ctx)
 		if run.report.settled() {
+			run.report.markSettled(startedAt)
+		}
+		if run.report.heldFor(run.probe.settings.Hold, startedAt) {
 			return nil
 		}
 		if err := pause(ctx, run.probe.settings.Interval-run.probe.settings.Now().Sub(startedAt)); err != nil {

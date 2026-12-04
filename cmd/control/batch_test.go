@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"testing"
+	"time"
 
 	"boogle-engine/internal/consul"
 	"boogle-engine/internal/control"
@@ -28,6 +29,16 @@ func TestParseConfigRejectsABatchWithoutConsul(t *testing.T) {
 	t.Setenv("CONSUL_URL", "")
 	if _, err := parseConfig([]string{"-batch", "scaling-1"}); err == nil {
 		t.Fatal("a batch without a Consul agent was accepted")
+	}
+}
+
+func TestParseConfigKeepsTheHoldOfABatchShorterThanTheWait(t *testing.T) {
+	config, err := parseConfig([]string{"-batch", "fault-1", "-consul", "http://consul:8500", "-hold", "8m"})
+	if err != nil || config.hold != 8*time.Minute {
+		t.Fatalf("parseConfig = %+v, %v; want a hold of 8m", config, err)
+	}
+	if _, err := parseConfig([]string{"-batch", "fault-1", "-consul", "http://consul:8500", "-hold", "8m", "-wait-timeout", "5m"}); err == nil {
+		t.Fatal("a hold longer than the wait timeout was accepted")
 	}
 }
 

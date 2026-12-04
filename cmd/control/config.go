@@ -30,6 +30,7 @@ type controlConfig struct {
 	publish        bool
 	checkQueries   string
 	batch          string
+	hold           time.Duration
 	workloadPath   string
 	consulURL      string
 	reconcile      bool
@@ -81,6 +82,9 @@ func batchConfig(config controlConfig) (controlConfig, error) {
 	if config.consulURL == "" {
 		return controlConfig{}, errors.New("-batch requires -consul or CONSUL_URL: the probe asks Consul for the ready search instances")
 	}
+	if config.hold < 0 || config.hold >= config.waitTimeout {
+		return controlConfig{}, fmt.Errorf("-hold %s must be zero or more and shorter than -wait-timeout %s", config.hold, config.waitTimeout)
+	}
 	config.bookIDs = []models.BookID{}
 	return config, nil
 }
@@ -115,6 +119,9 @@ func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	flags.StringVar(&config.batch, "batch", "",
 		"submit this update batch of -workload and measure when every ready search instance returns each book "+
 			"(DECISIONS.md #28); requires -consul")
+	flags.DurationVar(&config.hold, "hold", 0,
+		"with -batch, keep watching the ready search instances until this long after the submission, even once every "+
+			"book is visible, so a fault run logs every change of the routing pool")
 	flags.StringVar(&config.workloadPath, "workload", envOr("WORKLOAD_FILE", defaultWorkloadPath),
 		"benchmark workload file (corpus workload, env WORKLOAD_FILE); the images carry corpus/workload.json")
 	flags.StringVar(&config.consulURL, "consul", envOr("CONSUL_URL", ""),

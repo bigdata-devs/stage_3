@@ -404,7 +404,7 @@ function levelRow(data, phase) {
   return {
     vus: phase.target,
     requests,
-    throughput_rps: round(requests / phase.seconds),
+    throughput_rps: round(requests / heldSeconds(data, phase)),
     avg_ms: round(times.avg),
     med_ms: round(times.med),
     p90_ms: round(times['p(90)']),
@@ -413,6 +413,20 @@ function levelRow(data, phase) {
     max_ms: round(times.max),
     error_rate: round(metricValues(data, `http_req_failed{phase:${phase.name}}`).rate, 4),
   };
+}
+
+/**
+ * Seconds the phase actually ran: its planned length, or less when the run was stopped early (the
+ * block runner stops the update step through the k6 API once the batch is visible). The scenario
+ * starts when setup() returns.
+ */
+function heldSeconds(data, phase) {
+  const startedAt = data.setup_data && Date.parse(data.setup_data.startedAt);
+  if (!startedAt) {
+    return phase.seconds;
+  }
+  const ranSeconds = (Date.now() - startedAt) / 1000 - phase.startSeconds;
+  return Math.min(phase.seconds, Math.max(ranSeconds, 1));
 }
 
 function metricValues(data, name) {
