@@ -36,6 +36,18 @@ siguiente, en este orden:
 | Sáb 12 | Informe final, README, vídeo subido |
 | Dom 13 | Entrega |
 
+**Huecos del laboratorio L1-2** para el grupo 41 (horarios del aula y del grupo, curso 2026-27,
+1.er semestre, recibidos el 2026-12-04). El horario del aula no recoge otras reservas: antes de
+cada sesión, comprobar que el aula sigue libre.
+
+| Día | Huecos |
+|---|---|
+| Lun 7 | 8:30–14:30: la clase de OH es nuestra (el grupo 42 la da de 11:30 a 14:30 y podemos seguir allí). Tarde libre desde 14:30 |
+| Mar 8 | 8:30–9:30; 14:30–21:30 (el grupo 41 tiene ASO de 11:30 a 14:30) |
+| Mié 9 | 12:30–14:30, la clase de BD; 14:30–16:30; 17:30–21:30 |
+| Jue 10 | 14:30–18:30; 19:30–21:30 (el grupo 41 tiene clase hasta las 14:30) |
+| Vie 11 | 12:30–21:30 |
+
 ### Reparto hasta la entrega (`DECISIONS.md` #27)
 
 Cada tarea dice quién la hace y tres cosas:
@@ -50,7 +62,8 @@ abajo, y el resto atiende una máquina cada uno.
 
 **Cadena principal, en este orden:**
 
-- [ ] **E1. Diseño del experimento** (Fase 4, "antes de medir"). Lo hace Tomás.
+- [x] **E1. Diseño del experimento** (Fase 4, "antes de medir"). Lo hace Tomás. Hecha el
+  2026-12-04: `DECISIONS.md` #28.
   - Entra si: el B está ensayado en el portátil (hecho, #3).
   - Hecha si: está en `DECISIONS.md` y lo ha aprobado Tomás. Tiene que incluir la pregunta, la
     carga, la base y 3 configuraciones de escala, las métricas de §4.2, el calentamiento, la
@@ -129,6 +142,10 @@ abajo, y el resto atiende una máquina cada uno.
     - la matriz de requisitos está en verde;
     - Aythami ha revisado el informe;
     - el informe enlaza el repo y el vídeo;
+    - `README.md` tiene una sección de la estructura del repo que sigue el esquema del profesor
+      (2026-12-04): servicios, su arquitectura hexagonal (modelo, puertos, dominio y
+      adaptadores), pruebas, la distribución construida y la automatización (construir, pruebas de
+      integración, entrega, despliegue y monitorización), cada bloque con sus carpetas;
     - la revisión de fin de la Fase 5 está hecha.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
@@ -195,14 +212,15 @@ abajo, y el resto atiende una máquina cada uno.
    leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. Sigue
    abierto si el lunes se añade un segundo despliegue con el B (`lab-2026-12-07-2`, #17).
-4. **Ahora: E1, el diseño del experimento** (Tomás), siguiendo el reparto de arriba (#27).
+4. **E1, el diseño del experimento: hecho (2026-12-04, #28).** Ahora: E2, las herramientas
+   (Tomás), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `docs: assign the remaining tasks with entry and exit checks`
+**Último commit (asunto):** `docs: record the design of the experiments`
 
 ---
 
@@ -500,7 +518,8 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       sesión (por ejemplo, el archivo del corpus dentro del paquete) y cómo los sirve sin Go, y un
       tipo de máquina propio en el fichero de clúster. El inventario apunta además la velocidad de
       su enlace de red.
-- [ ] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación.
+- [x] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación
+      (2026-12-04, `DECISIONS.md` #28).
 - [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
       índice antes de comparar velocidad: `control -check-queries` con el fichero del montón cargado
       (`DECISIONS.md` #23).
@@ -621,6 +640,9 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     2026-12-02); límite, cualquier caída sin `pc-1427` y con como mucho una de las otras dos.
 27. Reparto hasta la entrega: cada tarea con responsable, "Entra si", "Hecha si" y "Pasa a"; los
     cinco van a las sesiones de laboratorio.
+28. Diseño del experimento: pregunta de empresa; cuatro fases por ejecución; base y C2–C4 con
+    1–4 trabajadoras; medidas de §4.2 con inicio y fin; 3 repeticiones; caídas F1–F3 iguales en A
+    y B.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
