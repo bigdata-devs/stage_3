@@ -30,6 +30,8 @@ ports_of() {
   serf="$(option_of serf 8301 "$@")"
   if [[ "$kind" == infra ]]; then
     echo "consul-rpc:8300 consul-gossip:$serf garage:3900 gateway:7003"
+  elif [[ "$kind" == loadgen ]]; then
+    echo "mirror:$(option_of mirror 8080 "$@") consul-gossip:$serf"
   else
     echo "worker:$(option_of port 7000 "$@") consul-gossip:$serf"
   fi

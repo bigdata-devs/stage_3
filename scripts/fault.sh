@@ -7,8 +7,9 @@
 #
 # kill sends SIGKILL (docker kill) to every running container of the machine's compose project,
 # boogle-<machine> (scripts/node.sh up), except the resource sampler, which keeps measuring the
-# machine during the fault. Half-done tasks are not released: their leases must expire and another
-# worker must take them over. With --at, kill and restore wait for that UTC second of today first,
+# machine during the fault. It refuses the load generator, the machine with the book mirror, which
+# is never failed (DECISIONS.md #22). Half-done tasks are not released: their leases must expire and
+# another worker must take them over. With --at, kill and restore wait for that UTC second of today first,
 # so the people at two or three machines fail them and bring them back at the same time (F2, F3;
 # scripts/block.sh prints both commands with their seconds); scripts/node.sh status shows how far
 # the clocks drift. Docker does not restart a killed container, whatever its restart policy.
@@ -69,6 +70,10 @@ wait_for_second() {
 
 seconds_until() {
   awk -v target="$1" -v now="$(date -u +%s.%N)" 'BEGIN { left = target - now; printf "%.3f", (left > 0 ? left : 0) }'
+}
+
+is_load_generator() {
+  project_containers | awk '$2 == "mirror" { found = 1 } END { exit !found }'
 }
 
 kill_machine() {
@@ -136,6 +141,7 @@ main() {
   check_name run_id "$run_id"
   check_name machine "$machine"
   command -v docker >/dev/null 2>&1 || die "docker is not available on this computer"
+  ! is_load_generator || die "'$machine' is the load generator, which is never failed (DECISIONS.md #22)"
   mkdir -p "$repo/results/$run_id"
   events="$repo/results/$run_id/fault-$machine.txt"
   [[ -e "$events" ]] || printf 'run %s\nmachine %s\nhostname %s\nsignal SIGKILL\n' "$run_id" "$machine" "$(hostname)" > "$events"

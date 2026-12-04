@@ -3,13 +3,13 @@
 # docs/cluster/inventory.md. The lab.hosts of each lab session is committed with the lab-YYYY-MM-DD
 # tag: it is the record of which machine ran which roles.
 #
-# Cluster-wide settings: the book mirror on the load-generator laptop (DECISIONS.md #8). Without
-# MIRROR_URL the ingestion role downloads from gutenberg.pglaf.org. RESULTS_URL is where
+# Cluster-wide settings: MIRROR_URL is the book mirror (DECISIONS.md #8). With a loadgen machine
+# and no MIRROR_URL, the crawlers download from that machine's mirror (DECISIONS.md #22); with
+# neither, from gutenberg.pglaf.org. RESULTS_URL is where
 # scripts/collect.sh send uploads each machine's results: the laptop's bundle server
 # (DECISIONS.md #24). Design A (DECISIONS.md #25): PUBLISH_QUIET=10s turns on the automatic
 # snapshot publication on every worker with the indexing role, and SEARCH_INDEX=snapshots makes
 # every search instance serve those snapshots instead of the datamart.
-MIRROR_URL=http://192.168.1.50:8080
 RESULTS_URL=http://192.168.1.50:8090/upload
 
 # `data` marks the three machines with a member of the MongoDB replica set (DECISIONS.md #26): the
@@ -21,3 +21,7 @@ lab-2     192.168.1.11    worker  ingestion,indexing,search  data
 lab-3     192.168.1.12    worker  ingestion,indexing,search  data
 lab-4     192.168.1.13    worker  ingestion,indexing,search
 lab-5     192.168.1.14    worker  ingestion,indexing,search
+
+# The load generator (DECISIONS.md #22): the sixth lab computer, with no cluster service and never
+# failed. It serves the book mirror and runs k6, control and its sampler (deploy/compose.loadgen.yml).
+lab-6     192.168.1.15    loadgen -

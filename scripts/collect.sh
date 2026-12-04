@@ -9,7 +9,7 @@
 # send gathers into dist/outbox/<run_id>/<machine>/ the docker logs of every container of the
 # machine, scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
 # scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh), on the infra
-# machine the control outputs scripts/node.sh control saved since the last send, and the resource
+# and loadgen machines the control outputs scripts/node.sh control saved since the last send, and the resource
 # samples (deploy/sampler/sample.sh): the minutes closed since the last send, joined in samples.csv
 # and taken out of dist/samples/, and the sampler's sampler-meta.txt. It writes
 # SHA256SUMS and uploads every file, SHA256SUMS last, to RESULTS_URL/<run_id>/<machine>/
@@ -131,7 +131,7 @@ gather() {
   } > "$out/collect.txt"
   save_container_logs "$out" "$machine"
   "$repo/scripts/node.sh" status "$machine" "$file" > "$out/status.txt" 2>&1 || true
-  [[ "$kind" != infra ]] || move_control_outputs "$out"
+  if [[ "$kind" == infra || "$kind" == loadgen ]]; then move_control_outputs "$out"; fi
   move_closed_samples "$out" "$machine"
   write_checksums "$out"
 }

@@ -95,6 +95,11 @@ abajo, y el resto atiende una máquina cada uno.
   - Hecha si: el fichero de clúster tiene su tipo de máquina, y el paquete le lleva los libros y
     los sirve sin Go, probado en el portátil.
   - Pasa a: Alejandro y Carlos, que lo montan en el ensayo del miércoles (L4).
+  - Va en 2 PR:
+    - [x] 3a, el tipo de máquina `loadgen`, con el espejo en contenedor, Consul, `control` y el
+      `sampler` (2026-12-04, #22 "Implementación, PR 3a");
+    - [ ] 3b, el paquete le lleva los libros (`mirror.tar.gz`) y sus imágenes (`corpus`, `control`,
+      `consul`, `sampler`, `grafana/k6:2.4.0`), y `fetch.sh` acepta `loadgen`.
 - [ ] **E4. Sección de la S3 en `RUNBOOK.md` y ensayo de los dos diseños en el portátil.** Lo hace
   Tomás.
   - Entra si: E2 y E3 están hechas.
@@ -252,14 +257,15 @@ abajo, y el resto atiende una máquina cada uno.
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento, y E2, sus herramientas: hechos (2026-12-04, #28).** Ahora: E3,
-   el sexto ordenador (Tomás), y después E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
+   el sexto ordenador (Tomás; hecho el PR 3a, el tipo `loadgen`; sigue el 3b, el paquete), y después
+   E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `feat: add the scaling and resource summary to cmd/runreport`
+**Último commit (asunto):** `feat: add the loadgen machine kind with the book mirror`
 
 ---
 
