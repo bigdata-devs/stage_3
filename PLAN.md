@@ -77,11 +77,12 @@ abajo, y el resto atiende una máquina cada uno.
   - Entra si: E1 está hecha.
   - Hecha si: cada herramienta está fusionada y probada en el portátil contra los dos diseños.
   - Pasa a: Tomás (E4).
-  - Va en 5 PR, en este orden:
+  - Va en 5 PR (el 4 partido en dos), en este orden:
     - [x] 1, el fichero de carga y k6 (2026-12-04, #28 "Implementación, PR 1");
     - [x] 2, la sonda de frescura en `control -batch` (2026-12-04, #28 "Implementación, PR 2");
     - [x] 3, el muestreo por máquina y contenedor (2026-12-04, #28 "Implementación, PR 3");
-    - [ ] 4, `fault.sh` y la conciliación de integridad;
+    - [x] 4a, `fault.sh` (2026-12-04, #28 "Implementación, PR 4a");
+    - [ ] 4b, la conciliación de integridad (`control -reconcile`);
     - [ ] 5, el orquestador de bloques.
 - [ ] **E3. Sexto ordenador** (#22). Lo hace Tomás, en el repo.
   - Entra si: nada.
@@ -245,14 +246,14 @@ abajo, y el resto atiende una máquina cada uno.
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento: hecho (2026-12-04, #28).** Ahora: E2, las herramientas
-   (Tomás; hechos los PR 1 a 3 de 5, sigue `fault.sh` con la conciliación de integridad), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
+   (Tomás; hechos los PR 1 a 3 y el 4a, sigue el 4b, la conciliación de integridad), y E3, el sexto ordenador. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-04.
-**Último commit (asunto):** `feat: sample cpu, memory and network on every machine`
+**Último commit (asunto):** `feat: add the node failure launcher`
 
 ---
 
