@@ -264,8 +264,9 @@ image. On one computer, `CONTROL_CMD="docker compose --profile tools run --rm -T
 
 Once `scripts/collect.sh accept` has filled `results/<run_id>/`, `cmd/runreport` writes its
 second-by-second `timeline.csv` and its `summary.md`: per window (before, down, recovering,
-after), the answered searches per second, errors, timeouts and latency; the seconds with no
-service; how long the probe's ready instances and the gateway's routing pool took to drop the
+after), the answered searches per second, errors, timeouts and latency, plus the searches the
+gateway retried on another instance and the stale answers it passed on (Design A); the seconds with
+no service; how long the probe's ready instances and the gateway's routing pool took to drop the
 failed machines and take them back; the reconciliations; and the batch's freshness. An optional
 `results/<run_id>/clocks.txt`, one `<machine> <offset_ms>` line per machine, aligns the clocks of
 the failed machines and the gateway with the machine that ran the block:

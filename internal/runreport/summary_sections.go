@@ -2,6 +2,8 @@ package runreport
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -11,17 +13,73 @@ func (report *markdown) availability(run Run, seconds []Second) {
 	for _, window := range Windows(run) {
 		stats := loadStats(requestsBetween(run.K6.Requests, window.From, window.To))
 		length := window.To.Sub(window.From).Seconds()
-		rows = append(rows, []string{window.Name, run.relative(window.From), run.relative(window.To), fixed(length, 1),
+		rows = append(rows, append([]string{window.Name, run.relative(window.From), run.relative(window.To), fixed(length, 1),
 			fixed(float64(stats.Succeeded)/max(length, 0.001), 1), strconv.Itoa(stats.Requests), strconv.Itoa(stats.Failed),
 			strconv.Itoa(stats.TimedOut), fixed(100*stats.ErrorRate(), 2), latency(stats, stats.Median),
-			latency(stats, stats.P95), latency(stats, stats.Max)})
+			latency(stats, stats.P95), latency(stats, stats.Max)}, gatewayCells(run, window)...))
 	}
 	report.line("## Availability (§5.2)")
 	report.line("")
 	report.table([]string{"Window", "From (s)", "To (s)", "Length (s)", "Answered/s", "Searches", "Failed", "Timed out",
-		"Error %", "p50 ms", "p95 ms", "max ms"}, rows)
+		"Error %", "p50 ms", "p95 ms", "max ms", "Retried by the gateway", "Stale answers"}, rows)
 	report.periods("Seconds with no answered search, while k6 had clients (no service)", gaps(seconds, isWithoutService))
 	report.periods("Seconds with at least one failed search", gaps(seconds, hasFailures))
+	report.gatewayRetries(run, seconds)
+}
+
+func gatewayCells(run Run, window Window) []string {
+	if len(run.GatewayAnswers) == 0 {
+		return []string{"—", "—"}
+	}
+	retried, stale := 0, 0
+	for _, answer := range run.GatewayAnswers {
+		if answer.At.Before(window.From.Truncate(time.Second)) || !answer.At.Before(window.To) {
+			continue
+		}
+		if answer.Retried() {
+			retried++
+		}
+		if answer.Stale {
+			stale++
+		}
+	}
+	return []string{strconv.Itoa(retried), strconv.Itoa(stale)}
+}
+
+func (report *markdown) gatewayRetries(run Run, seconds []Second) {
+	if len(run.GatewayAnswers) == 0 {
+		report.line("- Gateway retries and stale answers: not recorded (no gateway log in this run).")
+		report.line("")
+		return
+	}
+	report.periods("Seconds with a search the gateway retried on another instance", gaps(seconds, hasRetries))
+	report.periods("Seconds with a stale answer (an older snapshot than one already served; Design A)", gaps(seconds, hasStaleAnswers))
+	firstTried := map[string]int{}
+	for _, answer := range run.GatewayAnswers {
+		if answer.Retried() {
+			firstTried[answer.Upstreams[0]]++
+		}
+	}
+	rows := [][]string{}
+	for _, upstream := range slices.Sorted(maps.Keys(firstTried)) {
+		rows = append(rows, []string{upstream, strconv.Itoa(firstTried[upstream])})
+	}
+	report.line("Retried searches by the instance tried first: %d.", len(rows))
+	report.line("")
+	if len(rows) > 0 {
+		report.table([]string{"Instance tried first", "Retried searches"}, rows)
+	}
+	report.line("The gateway logs whole seconds: its counts per window start at the second the window starts in. " +
+		"k6 counts a retried search that ended well as answered.")
+	report.line("")
+}
+
+func hasRetries(second Second) bool {
+	return second.Retried > 0
+}
+
+func hasStaleAnswers(second Second) bool {
+	return second.StaleAnswers > 0
 }
 
 func fixed(value float64, decimals int) string {

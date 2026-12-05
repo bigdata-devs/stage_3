@@ -2507,7 +2507,8 @@ descarga solo las de su tipo.)*
       contesta una instancia con un snapshot viejo, el libro solo sale `stale` por la regla de la
       hora de exportación;
     - las respuestas obsoletas que ve k6 (§5.2) no se cuentan aquí: k6 no guarda la versión de
-      cada respuesta.
+      cada respuesta. Las cuenta `runreport` desde el log de la pasarela ("Implementación,
+      reintentos y respuestas obsoletas de la pasarela", abajo).
   - **Probado en el portátil** con un F1 corto en una sola máquina (`KILL_AT_S=20`, `DURING_AT_S=50`,
     `RESTORE_AT_S=70`, `WINDOW_S=150`), despliegue nuevo con smoke y base:
     - **A** (`test-a-f1-dupstale`): durante la caída, 16 `stale` (indexados después de empezar la
@@ -2547,6 +2548,38 @@ descarga solo las de su tipo.)*
     - No se iguala poniendo límites: el reparto de CPU entre la trabajadora y MongoDB es parte de
       lo que cuesta cada diseño (§4.2, "including the cost of data replicas and supporting
       processes"). Se mide con el muestreo por contenedor (PR 3) y se cuenta en el informe.
+- **Implementación, reintentos y respuestas obsoletas de la pasarela (2026-12-05).** Sale de la
+  revisión completa del 2026-12-05, punto 10. El §5.2 pide apuntar "retries, stale or incomplete
+  responses".
+  - **El problema:** la pasarela reintenta en otra instancia una búsqueda que falla por error de
+    conexión, tiempo agotado o un 503 (`proxy_next_upstream`, 2 intentos). Si el segundo intento
+    responde bien, k6 la cuenta como respondida y el reintento no se veía en ningún sitio.
+  - **De dónde sale:** `runreport` lee ahora también las líneas de petición del log de nginx, que
+    ya estaba en los resultados (`log_format gateway`):
+    - **reintentada:** `upstream=` tiene más de una dirección. La primera es la instancia que
+      falló;
+    - **obsoleta (solo A):** una respuesta 200 cuyo `index_version` es menor que el más alto que
+      la pasarela ya había servido antes. En B el campo va vacío y nunca cuenta.
+  - **Dónde sale:**
+    - `timeline.csv`: dos columnas nuevas al final, `gateway_retried` y `stale_answers`, por
+      segundo. Van vacías si la ejecución no tiene el log de la pasarela;
+    - `summary.md`, disponibilidad: dos columnas por ventana, los periodos con reintentos y con
+      respuestas obsoletas, y cuántas reintentadas empezó cada instancia.
+  - **Probado** sobre una F1 corta del Diseño A en el portátil, recogida con `collect.sh`:
+    - 6 búsquedas reintentadas, todas en el segundo 71 y empezadas en la instancia de la máquina
+      que acababa de volver. Es el 503 `index_not_loaded` que describe `nginx.conf`: la instancia
+      contesta antes de que Consul sepa que aún no está lista;
+    - 0 respuestas obsoletas, y es correcto: el snapshot 4 empezó a servirse cuando k6 ya había
+      parado.
+  - **Límites:**
+    - nginx apunta la hora en segundos enteros. Basta para la línea de tiempo, pero la cuenta
+      por ventana empieza en el segundo entero en que empieza la ventana;
+    - "obsoleta" se mide contra lo que la pasarela ya había servido, no contra el puntero de
+      MongoDB. Lo que se ve es el tiempo que tardan las instancias en cargar el snapshot nuevo.
+      Saldrán algunas en cada publicación aunque no haya caída, y es lo esperado en el Diseño A
+      (#25);
+    - las peticiones a `/books/{id}` también cuentan: la pasarela no distingue las búsquedas de
+      k6 de otras peticiones públicas.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

@@ -160,12 +160,13 @@ func TestWriteSummaryWarnsWhenAFaultRunRetriedNoTask(t *testing.T) {
 
 func TestWriteTimelineLeavesUnknownCellsEmpty(t *testing.T) {
 	output := &bytes.Buffer{}
-	seconds := []Second{{Offset: -1, Start: second(-1), Clients: unknown, Ready: unknown, Routing: 2, Events: []string{}}}
+	seconds := []Second{{Offset: -1, Start: second(-1), Clients: unknown, Ready: unknown, Routing: 2, Retried: unknown,
+		StaleAnswers: 1, Events: []string{}}}
 
 	if err := WriteTimeline(output, seconds); err != nil {
 		t.Fatal(err)
 	}
-	if lines := strings.Split(strings.TrimSpace(output.String()), "\n"); lines[1] != "-1,2026-12-04T09:59:59Z,0,0,0,0,,,,,,2," {
+	if lines := strings.Split(strings.TrimSpace(output.String()), "\n"); lines[1] != "-1,2026-12-04T09:59:59Z,0,0,0,0,,,,,,2,,,1" {
 		t.Fatalf("row = %q", lines[1])
 	}
 }

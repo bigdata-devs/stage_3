@@ -51,7 +51,7 @@ func report(runFolder string) error {
 		return err
 	}
 	slog.Info("[RUNREPORT] written", "run", run.ID, "seconds", len(seconds), "requests", len(run.K6.Requests),
-		"faults", len(run.Faults), "control_steps", len(run.Controls), "gateway_changes", len(run.Membership),
+		"faults", len(run.Faults), "control_steps", len(run.Controls), "gateway_changes", len(run.Membership), "gateway_answers", len(run.GatewayAnswers),
 		"k6_reports", len(run.Reports), "samples", len(run.Samples), "unaligned_clocks", run.UnalignedFrom)
 	return nil
 }
