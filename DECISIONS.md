@@ -2379,6 +2379,25 @@ descarga solo las de su tipo.)*
     - `resume` tardó unos 8 s, con el índice cargado, y la lista volvió a 4;
     - repetir `pause` no falla, y `resume` en el `loadgen` se rechaza.
 
+- **Implementación, E4b (2026-12-05): la S3 en `RUNBOOK.md`.** Sección "Fifth lab session
+  (2026-12-10): the experiments", para Alejandro y Carlos.
+  - **Qué recoge:**
+    - las máquinas con su tipo en cada diseño y en `fetch.sh` (`pc-1415` y `pc-1416` bajan
+      `worker,data`, para tener ya la imagen de MongoDB en el B);
+    - las configuraciones con la máquina que se pausa y su tanda, y las caídas con su límite;
+    - los nombres de ejecución: `lab-2026-12-10-<a|b>-<load|c4|c3|c2|base|f1|f2|f3>`;
+    - el presupuesto y el orden si falta tiempo (de este mismo #28).
+  - **Por diseño:** arrancar, comprobar, la carga de la base con su comprobación (29 de 29 o se
+    para), C4 → C3 → C2 → base con `node.sh pause` entre bloques, `resume` de las tres, y F1–F3
+    con el comando que imprime `block.sh` para cada máquina caída.
+  - **Cada terminal fija `M`, `LG` y `F`** una vez, para que los comandos se copien sin editar.
+  - **Tras cada bloque se espera un minuto antes de `collect.sh send`.** El `sampler` solo envía
+    minutos cerrados: sin esperar, los recursos del final del bloque caerían en la ejecución
+    siguiente.
+  - **Después, en el portátil:** `clocks.txt` a partir de `chronyc` (el adelanto de cada máquina
+    respecto al sexto ordenador), `runreport` y un README por ejecución.
+  - **Sin probar aún:** se ensaya entera en el portátil en E4c, y lo que falle se corrige allí.
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y
