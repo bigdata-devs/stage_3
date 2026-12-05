@@ -31,6 +31,8 @@ type controlConfig struct {
 	checkQueries   string
 	batch          string
 	hold           time.Duration
+	submitAt       string
+	submitTime     time.Time
 	workloadPath   string
 	consulURL      string
 	reconcile      bool
@@ -85,6 +87,13 @@ func batchConfig(config controlConfig) (controlConfig, error) {
 	if config.hold < 0 || config.hold >= config.waitTimeout {
 		return controlConfig{}, fmt.Errorf("-hold %s must be zero or more and shorter than -wait-timeout %s", config.hold, config.waitTimeout)
 	}
+	if config.submitAt != "" {
+		submitTime, err := time.Parse(time.RFC3339Nano, config.submitAt)
+		if err != nil {
+			return controlConfig{}, fmt.Errorf("-submit-at %q is not an RFC 3339 time such as 2026-12-10T09:01:59Z", config.submitAt)
+		}
+		config.submitTime = submitTime
+	}
 	config.bookIDs = []models.BookID{}
 	return config, nil
 }
@@ -122,6 +131,9 @@ func registerControlFlags(flags *flag.FlagSet) *controlConfig {
 	flags.DurationVar(&config.hold, "hold", 0,
 		"with -batch, keep watching the ready search instances until this long after the submission, even once every "+
 			"book is visible, so a fault run logs every change of the routing pool")
+	flags.StringVar(&config.submitAt, "submit-at", "",
+		"with -batch, submit it at this RFC 3339 time (e.g. 2026-12-10T09:01:59Z) instead of at once, so a fault "+
+			"run submits it just before the kill whatever control takes to start")
 	flags.StringVar(&config.workloadPath, "workload", envOr("WORKLOAD_FILE", defaultWorkloadPath),
 		"benchmark workload file (corpus workload, env WORKLOAD_FILE); the images carry corpus/workload.json")
 	flags.StringVar(&config.consulURL, "consul", envOr("CONSUL_URL", ""),

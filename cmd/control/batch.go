@@ -115,6 +115,7 @@ func runBatch(ctx context.Context, config controlConfig, board mongodb.TaskQueue
 	}
 	slog.Info("[CONTROL] starting batch", "batch", config.batch, "books", len(plan.books), "probe_interval", probeInterval,
 		"queries_per_instance", probeQueriesPerInstance, "result_limit", plan.resultLimit, "hold", config.hold,
+		"submit_at", config.submitAt,
 		"wait_timeout", config.waitTimeout)
 	waitCtx, cancel := context.WithTimeout(ctx, config.waitTimeout)
 	defer cancel()
@@ -134,7 +135,7 @@ func newBatchProbe(config controlConfig, board mongodb.TaskQueue, resultLimit in
 	return control.NewFreshnessProbe(board, consulSearchInstances{agent: agent},
 		httpclient.NewInstanceSearchClient(config.requestTimeout),
 		control.FreshnessSettings{Interval: probeInterval, QueriesPerInstance: probeQueriesPerInstance, ResultLimit: resultLimit,
-			Hold: config.hold})
+			Hold: config.hold, SubmitAt: config.submitTime})
 }
 
 func logBatchReport(report control.FreshnessReport) {

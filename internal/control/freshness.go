@@ -29,12 +29,15 @@ type ProbeBook struct {
 // FreshnessSettings tunes the probe: the time between two rounds, the most probe queries sent to
 // one instance in a round, the result limit of each probe query, the shortest time it keeps
 // watching from the submission even once every book is settled (so a fault run records every
-// change of the ready instances) and the clock of every timing.
+// change of the ready instances), the moment to submit the batch (zero: at once) and the clock of
+// every timing. With a submission moment, the process can start early and still submit on time,
+// whatever it takes to start (a fault run submits just before the kill, DECISIONS.md #28).
 type FreshnessSettings struct {
 	Interval           time.Duration
 	QueriesPerInstance int
 	ResultLimit        int
 	Hold               time.Duration
+	SubmitAt           time.Time
 	Now                func() time.Time
 }
 
@@ -62,9 +65,9 @@ func NewFreshnessProbe(board TaskBoard, instances ReadyInstanceLister, searcher 
 	return FreshnessProbe{board: board, instances: instances, searcher: searcher, settings: settings}, nil
 }
 
-// Run submits the ingest tasks of books and probes until every book is failed or returned by
-// every ready instance, and at least for the hold of its settings. When ctx ends first it returns
-// what it saw together with ctx's error.
+// Run submits the ingest tasks of books, at the submission moment of its settings if it has one,
+// and probes until every book is failed or returned by every ready instance, and at least for the
+// hold of its settings. When ctx ends first it returns what it saw together with ctx's error.
 func (probe FreshnessProbe) Run(ctx context.Context, batch string, books []ProbeBook) (FreshnessReport, error) {
 	ctx = logctx.With(ctx, "batch", batch)
 	bookIDs, err := probeBookIDs(books)
@@ -72,6 +75,9 @@ func (probe FreshnessProbe) Run(ctx context.Context, batch string, books []Probe
 		return FreshnessReport{}, err
 	}
 	if err := probe.checkUnlisted(ctx, bookIDs); err != nil {
+		return FreshnessReport{}, err
+	}
+	if err := probe.waitToSubmit(ctx); err != nil {
 		return FreshnessReport{}, err
 	}
 	report := newFreshnessReport(batch, books, probe.settings.Now())
@@ -83,6 +89,21 @@ func (probe FreshnessProbe) Run(ctx context.Context, batch string, books []Probe
 	err = run.watch(ctx)
 	report.FinishedAt = probe.settings.Now()
 	return report, err
+}
+
+func (probe FreshnessProbe) waitToSubmit(ctx context.Context) error {
+	if probe.settings.SubmitAt.IsZero() {
+		return nil
+	}
+	submitAt := probe.settings.SubmitAt.UTC().Format(time.RFC3339Nano)
+	left := probe.settings.SubmitAt.Sub(probe.settings.Now())
+	if left <= 0 {
+		slog.WarnContext(ctx, "[CONTROL] submission moment already passed", "submit_at", submitAt,
+			"late", (-left).Round(time.Millisecond))
+		return nil
+	}
+	slog.InfoContext(ctx, "[CONTROL] waiting to submit", "submit_at", submitAt, "left", left.Round(time.Millisecond))
+	return pause(ctx, left)
 }
 
 func probeBookIDs(books []ProbeBook) ([]models.BookID, error) {

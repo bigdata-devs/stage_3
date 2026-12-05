@@ -276,7 +276,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-05.
-**Último commit (asunto):** `docs: leave the whole report to the integrator after the experiments`
+**Último commit (asunto):** `fix: submit the fault batch just before the kill so the takeover is observed`
 
 ---
 

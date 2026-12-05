@@ -2043,7 +2043,9 @@ descarga solo las de su tipo.)*
     - La desconexión de red y el nodo vacío (#9) no forman parte de la comparación.
     - El tipo de caída se apunta en cada ejecución.
   - **Cada ejecución (~8 min):**
-    1. 1 min de línea base sana, con 25 clientes y una tanda de 20 libros entrando;
+    1. 1 min de línea base sana, con 25 clientes buscando; la tanda de 20 libros entra 1 s antes
+       de la caída, para que sus tareas de ingesta e indexado estén a medias cuando cae la
+       máquina (ver "Implementación, la tanda justo antes de la caída");
     2. la caída en el segundo 60;
     3. las máquinas caídas juntas durante 2 min;
     4. la restauración (`node.sh`, y esperar a `status` sano);
@@ -2434,6 +2436,35 @@ descarga solo las de su tipo.)*
   Lo propio de un solo ordenador no se arregla: las sumas de CPU y memoria cuentan el mismo
   ordenador una vez por máquina, y unas pocas búsquedas fallan con `dial: i/o timeout` de Docker
   Desktop. Los resultados del ensayo no se suben: no cuentan como hosts distintos (§2.1).
+- **Implementación, la tanda justo antes de la caída (2026-12-05).** Sale de la revisión completa
+  del 2026-12-05.
+  - **El problema:** la tanda de 20 libros entraba en el segundo 0 y en el laboratorio se ingiere
+    e indexa en 1–2 s (387 ms por libro de ingesta, 1,155 s de indexado). A la caída, en el
+    segundo 60, ya no quedaba ninguna tarea a medias. En el ensayo E4c los dos F1 dieron
+    `retried_tasks=0`. Así no se cumple el enunciado:
+    - §5.1 pide las caídas "mientras" la ingesta y el indexado están activos;
+    - §4.2 pide ver cómo otra trabajadora retoma las tareas;
+    - §5.3 pide contar cómo se reintentaron las tareas sin confirmar.
+  - **El cambio:** `block.sh` tiene un ajuste nuevo, `BATCH_LEAD_S` (1 s por defecto). La tanda
+    se envía en el segundo `KILL_AT_S − BATCH_LEAD_S` (el 59), y su sonda sigue hasta el
+    `WINDOW_S` como antes. El primer minuto queda como línea base sana, solo con búsquedas. Se
+    aplica igual en A y B.
+  - **`control -batch -submit-at <hora UTC>`:** `control` arranca en el segundo 0 y espera él
+    mismo a esa hora para enviar la tanda.
+    - Hace falta porque arrancar su contenedor cuesta unos 2–3 s ("Límites" del PR 5a).
+    - En la primera prueba, lanzado en el segundo 59, envió la tanda 1,9 s **después** de la
+      caída, y no hubo traspaso.
+    - Si la hora ya ha pasado al arrancar, envía en el acto y lo avisa en su log.
+  - **Por qué 1 s:** en 1 s cada trabajadora ya ha reclamado tareas de ingesta y no ha acabado la
+    tanda. Así la máquina cae con tareas suyas sin confirmar. Su lease de 30 s caduca y otra
+    trabajadora las retoma.
+  - **El aviso:** si la conciliación final no encuentra ninguna tarea reintentada, no se observó
+    el traspaso, y la ejecución se repite como `<run_id>-2` (`RUNBOOK.md`).
+    - `block.sh` lo escribe al acabar el bloque, para verlo en el laboratorio.
+    - El `summary.md` de `runreport` lo repite en la sección de integridad.
+    - La tabla de tareas reintentadas ya muestra su dueña final.
+  - **Límite:** la máquina restaurada en el segundo 180 no vuelve a recibir tareas, porque la
+    tanda ya ha acabado. Su vuelta se mide en las búsquedas (readiness y lista de la pasarela).
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

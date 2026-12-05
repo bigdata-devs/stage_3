@@ -133,7 +133,20 @@ func (report *markdown) integrity(run Run) {
 	last := run.Controls[steps[len(steps)-1]]
 	report.listed("Tasks with more than one attempt ("+last.Step+")", last.Retried,
 		[]string{"kind", "book_id", "attempts", "state", "owner", "claimed_at", "completed_at", "last_error"})
+	if run.Block.Kind() == "fault" && retriedTasks(last) == 0 {
+		report.line("**Warning:** no task was in flight on the failed machines: takeover not observed. " +
+			"The batch must be submitted just before the kill (DECISIONS.md #28); repeat the run (RUNBOOK.md).")
+		report.line("")
+	}
 	report.listed("Books not intact ("+last.Step+")", last.NotIntact, []string{"book_id", "class", "details", "ingest", "index"})
+}
+
+// retriedTasks is the reconciliation's own count of retried tasks or, without it, the listed ones.
+func retriedTasks(log ControlLog) int {
+	if count, err := strconv.Atoi(log.Reconciled["retried_tasks"]); err == nil {
+		return count
+	}
+	return len(log.Retried)
 }
 
 func integrityRows(run Run, steps []string) [][]string {
