@@ -116,6 +116,15 @@ them on another instance when the connection is refused or not accepted within 1
 are not retried: the instance's own 15 s write timeout ends them before the gateway's 20 s read
 timeout.
 
+The opposite gap comes when a killed machine is brought back: for a few seconds the gateway can
+route to its search instance before Consul knows it is not ready. The restarted Consul agent rejoins
+the cluster first, and the catalog keeps the readiness check `passing` from before the kill until the
+agent's first sync (seen in the E4c rehearsal of Design A, 2026-12-05: about 1000 failed searches in
+3 s). In Design A the instance has no index version loaded yet and answers `503 index_not_loaded`;
+the gateway retries that status on another instance too (`proxy_next_upstream ... http_503`), so the
+client does not see this gap either. A Design B instance reads the shared index through MongoDB and
+can answer at once.
+
 ## Request identifiers
 
 nginx gives every request an ID (`$request_id`) and sends it as `X-Request-ID`. The worker keeps a

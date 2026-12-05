@@ -2,7 +2,7 @@ package memindex
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"sync/atomic"
 
 	"boogle-engine/internal/models"
@@ -10,7 +10,7 @@ import (
 )
 
 // ErrNothingLoaded means a live index was asked to answer before its first version was loaded.
-var ErrNothingLoaded = errors.New("no index snapshot loaded yet")
+var ErrNothingLoaded = fmt.Errorf("%w: no index snapshot loaded yet", search.ErrIndexNotLoaded)
 
 var (
 	_ search.Index        = (*Live)(nil)

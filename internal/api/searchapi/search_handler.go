@@ -18,6 +18,7 @@ import (
 const (
 	missingParameterCode = "missing_parameter"
 	invalidParameterCode = "invalid_parameter"
+	indexNotLoadedCode   = "index_not_loaded"
 )
 
 var ErrMissingSearcher = errors.New("search handler needs a searcher")
@@ -97,6 +98,7 @@ func NewSearchHandler(searcher search.Searcher) (SearchHandler, error) {
 // @Header		200		{integer}	X-Index-Version	"Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
 // @Failure		400			{object}	api.ErrorResponse	"q is missing (missing_parameter); q has no word or more than 10 distinct words, or another parameter is malformed (invalid_parameter)"
 // @Failure		500			{object}	api.ErrorResponse	"The search engine failed (internal_error)"
+// @Failure		503			{object}	api.ErrorResponse	"index_not_loaded: this instance is starting and has no index version yet; retry, another instance can answer (the gateway does it)"
 // @x-provider		"Search Service"
 // @x-consumers	["Front-end"]
 // @x-audience		"front-end"
@@ -200,9 +202,22 @@ func writeQueryError(writer http.ResponseWriter, err error) {
 }
 
 func writeSearchFailure(ctx context.Context, writer http.ResponseWriter, request search.Request, err error) {
+	if errors.Is(err, search.ErrIndexNotLoaded) {
+		slog.WarnContext(ctx, "[SEARCH] search refused: index not loaded yet", "q", request.Text, "error", err)
+		writeIndexNotLoaded(writer)
+		return
+	}
 	slog.ErrorContext(ctx, "[SEARCH] search failed", "q", request.Text, "author", request.Author, "language", request.Language, "error", err)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{
 		Error:   api.InternalErrorCode,
 		Message: "the search could not be completed, please try again later",
+	})
+}
+
+func writeIndexNotLoaded(writer http.ResponseWriter) {
+	writer.Header().Set("Retry-After", "1")
+	api.WriteJSON(writer, http.StatusServiceUnavailable, api.ErrorResponse{
+		Error:   indexNotLoadedCode,
+		Message: "this search instance has not loaded the index yet, please try again",
 	})
 }

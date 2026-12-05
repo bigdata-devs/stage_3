@@ -171,7 +171,9 @@ search instance through the gateway, which adds `X-Request-ID`, and the instance
 - **Responses:** `200` `{query, filters, total, offset, limit, results:[…]}` (ranked by
   summed term frequency, ties by ascending `book_id`; `results` is `[]`, never `null`) ·
   `400 missing_parameter` (`q` absent) · `400 invalid_parameter` (no word in `q`, more
-  than 10 distinct words, or malformed `year`/`offset`/`limit`) · `500 internal_error`.
+  than 10 distinct words, or malformed `year`/`offset`/`limit`) · `500 internal_error` ·
+  `503 index_not_loaded` (Design A instance still loading its first snapshot; the gateway retries it
+  on another instance).
   A query made only of stop words returns `200` with an empty page.
 - **Example:**
 
@@ -183,13 +185,15 @@ $ curl "http://localhost:7003/search?q=adventure&limit=1"
 ### `GET /books/{book_id}` — audience: front-end
 
 - **Responses:** `200` book metadata · `400 invalid_book_id` ·
-  `404 book_not_found` (unknown or not yet published) · `500 internal_error`.
+  `404 book_not_found` (unknown or not yet published) · `500 internal_error` ·
+  `503 index_not_loaded` (Design A instance still loading its first snapshot; the gateway retries it
+  on another instance).
 - Read-only; also consumed by the Control Module `-verify` mode.
 
 ### `GET /search/filters` — audience: front-end, operational
 
 - **Responses:** `200` `{languages:[…], years:[…]}` (sorted, empty arrays when nothing
-  is published) · `500 internal_error`.
+  is published) · `500 internal_error` · `503 index_not_loaded` (as above).
 - Populates the front-end filter form.
 
 ## Operational endpoints

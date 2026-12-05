@@ -59,6 +59,7 @@ func (handler CatalogHandler) RegisterRoutes(router *http.ServeMux) {
 // @Failure		400		{object}	api.ErrorResponse	"invalid_book_id: book_id is not a positive integer"
 // @Failure		404		{object}	api.ErrorResponse	"book_not_found: no published book with that ID"
 // @Failure		500		{object}	api.ErrorResponse	"internal_error: the datamart could not be read"
+// @Failure		503		{object}	api.ErrorResponse	"index_not_loaded: this instance is starting and has no index version yet; retry, another instance can answer (the gateway does it)"
 // @x-provider		"Search Service"
 // @x-consumers	["Front-end"]
 // @x-audience		"front-end"
@@ -103,6 +104,7 @@ func (handler CatalogHandler) Book(writer http.ResponseWriter, request *http.Req
 // @Success		200				{object}	FilterValuesResponse	"Distinct filter values of the published books"
 // @Header		200		{integer}	X-Index-Version	"Design A only (-search-index snapshots): sequence of the published index snapshot that answered"
 // @Failure		500				{object}	api.ErrorResponse		"internal_error: the datamart could not be read"
+// @Failure		503				{object}	api.ErrorResponse		"index_not_loaded: this instance is starting and has no index version yet; retry, another instance can answer (the gateway does it)"
 // @x-provider		"Search Service"
 // @x-consumers	["Front-end"]
 // @x-audience		"front-end"
@@ -126,6 +128,11 @@ func (handler CatalogHandler) Filters(writer http.ResponseWriter, request *http.
 }
 
 func writeCatalogFailure(ctx context.Context, writer http.ResponseWriter, action string, err error) {
+	if errors.Is(err, search.ErrIndexNotLoaded) {
+		slog.WarnContext(ctx, "[SEARCH] catalog request refused: index not loaded yet", "action", action, "error", err)
+		writeIndexNotLoaded(writer)
+		return
+	}
 	slog.ErrorContext(ctx, "[SEARCH] catalog request failed", "action", action, "error", err)
 	api.WriteJSON(writer, http.StatusInternalServerError, api.ErrorResponse{
 		Error:   api.InternalErrorCode,

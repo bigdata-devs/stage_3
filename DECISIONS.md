@@ -867,6 +867,21 @@ descarga solo las de su tipo.)*
     readiness.
 - **Pendiente (resuelto en #20):** número de servidores Consul y en qué máquinas. Uno, en la
   máquina de infraestructura, fuera del plan de fallos.
+- **Ampliación (2026-12-05, E4c): el gateway también reintenta un `503`.** En el ensayo del F1 del
+  Diseño A, al restaurar `w1` fallaron unas 1000 búsquedas en 3 s con `500 no index snapshot loaded
+  yet`. El agente de Consul reiniciado vuelve a unirse antes de su primera sincronización, y
+  mientras tanto el catálogo conserva su comprobación de readiness en `passing`, de antes de la
+  caída; consul-template lo devuelve al grupo de enrutado antes de que su instancia haya cargado un
+  snapshot. Arreglo:
+  - una instancia sin ninguna versión del índice cargada contesta `503 index_not_loaded` (con
+    `Retry-After: 1`), no `500`;
+  - nginx lo reintenta en otra instancia (`proxy_next_upstream error timeout http_503`), igual que
+    ya hacía con una conexión rechazada.
+
+  Un `500` sigue sin reintentarse, para no esconder fallos de verdad. El Diseño B no lo necesita:
+  su instancia lee el índice de MongoDB y contesta bien desde el primer momento (0 fallos en su F1).
+  Comprobado con un F1 corto del A: `w1` rechazó 4 búsquedas con `503` al volver, el gateway las
+  repitió en otra instancia y ninguna llegó al cliente como fallo. Detalle en `docs/discovery.md`.
 
 ---
 
@@ -2397,6 +2412,12 @@ descarga solo las de su tipo.)*
   - **Después, en el portátil:** `clocks.txt` a partir de `chronyc` (el adelanto de cada máquina
     respecto al sexto ordenador), `runreport` y un README por ejecución.
   - **Sin probar aún:** se ensaya entera en el portátil en E4c, y lo que falle se corrige allí.
+- **Implementación, E4c (2026-12-05): el ensayo en el portátil.** Los dos diseños, con los ficheros
+  de una sola máquina: carga de la base (29 de 29), C4, C3 con `pause`, `resume` y F1, con niveles
+  cortos (`LEVELS=1,25`, una repetición). Integridad perfecta en los dos F1 (1110 libros, ninguno
+  perdido). Hallazgos, uno por PR:
+  - **la vuelta de una máquina en el Diseño A** daba unos segundos de `500`: arreglado en #18
+    ("Ampliación").
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

@@ -66,6 +66,12 @@ const docTemplatesearch = `{
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
+                    },
+                    "503": {
+                        "description": "index_not_loaded: this instance is starting and has no index version yet; retry, another instance can answer (the gateway does it)",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
                     }
                 },
                 "x-audience": "front-end",
@@ -162,6 +168,12 @@ const docTemplatesearch = `{
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
+                    },
+                    "503": {
+                        "description": "index_not_loaded: this instance is starting and has no index version yet; retry, another instance can answer (the gateway does it)",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
                     }
                 },
                 "x-audience": "front-end",
@@ -198,6 +210,12 @@ const docTemplatesearch = `{
                     },
                     "500": {
                         "description": "internal_error: the datamart could not be read",
+                        "schema": {
+                            "$ref": "#/definitions/api.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "index_not_loaded: this instance is starting and has no index version yet; retry, another instance can answer (the gateway does it)",
                         "schema": {
                             "$ref": "#/definitions/api.ErrorResponse"
                         }
