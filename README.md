@@ -151,7 +151,10 @@ no effect.
 - **Threads:** each HTTP request is handled by one goroutine; an ingestion worker runs `-workers`
   task claim loops and an indexing worker `-max-concurrent-updates`, so the cluster's concurrency
   is the sum over its workers. `GOMAXPROCS` (default: the number of CPU cores) sets the runtime
-  thread pool.
+  thread pool. Each worker logs these numbers when it starts (`[WORKER] concurrency`), and the
+  summary of every experiment run lists them per machine ("Threads per worker", `cmd/runreport`).
+- **CPU:** no container has CPU or memory limits, in either design; each process uses the whole
+  machine. The per-container resource sampler measures how the CPU is shared (`DECISIONS.md` #28).
 
 ### Data paths
 

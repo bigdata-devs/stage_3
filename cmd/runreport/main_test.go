@@ -51,6 +51,9 @@ func collectedRun(t *testing.T) string {
 	writeGzip(t, filepath.Join(driver, "k6-fault-raw.csv.gz"), "metric_name,timestamp,metric_value,group,name,status,error_code\n"+
 		"http_req_duration,1796817600500,80,,GET /search,200,\nhttp_req_duration,1796817602500,90,,GET /search,200,\n")
 	writeTestFile(t, filepath.Join(run, "pc-1424", "fault-pc-1424.txt"), "machine pc-1424\nkill_started_at 2026-12-09T12:00:02.050Z\n")
+	writeTestFile(t, filepath.Join(run, "pc-1424", "boogle-pc-1424-worker-1.txt"),
+		`time=2026-12-09T11:40:00.000Z level=INFO msg="[WORKER] concurrency" node=pc-1424 roles=ingestion,indexing,search `+
+			"ingest_workers=8 max_concurrent_updates=8 gomaxprocs=12 num_cpu=12\n")
 	writeTestFile(t, filepath.Join(run, "clocks.txt"), "pc-1424 50\n")
 	return run
 }
@@ -72,7 +75,8 @@ func TestReportWritesTheTimelineAndSummaryOfACollectedRun(t *testing.T) {
 	}
 	summary, err := os.ReadFile(filepath.Join(run, "summary.md"))
 	if err != nil || !strings.Contains(string(summary), "| Failed machines | pc-1424 |") ||
-		!strings.Contains(string(summary), "records of other machines aligned with clocks.txt") {
+		!strings.Contains(string(summary), "records of other machines aligned with clocks.txt") ||
+		!strings.Contains(string(summary), "| pc-1424 | pc-1424 | ingestion,indexing,search | 8 | 8 | 12 | 12 |") {
 		t.Fatalf("summary = %s, %v", summary, err)
 	}
 }
