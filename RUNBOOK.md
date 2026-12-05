@@ -254,23 +254,31 @@ the next reboot anyway (`DECISIONS.md` #9).
 
 ## Rehearsing on one computer
 
-`deploy/cluster/single-host.example.hosts` puts the infra machine and three workers on one
-computer, three of them `data`. The workers use other ports (`port=`, `serf=`, `mongo=`), so they
-can coexist. This tests the scripts, the LAN addressing and the replica set before a session with
-several laptops. **It never counts as distinct physical hosts.**
+`deploy/cluster/single-host.example.hosts` puts Design A in the lab's layout on one computer: the
+infra machine, four workers (three of the five machines `data`) and the load generator `lg`, whose
+mirror the crawlers download from. The machines use other ports (`port=`, `serf=`, `mongo=`), so
+they can coexist. This tests the scripts, the LAN addressing and the replica set before a lab
+session. **It never counts as distinct physical hosts.**
 
 ```bash
 cp deploy/cluster/single-host.example.hosts deploy/cluster/single-host.hosts
 ```
 
 Then edit `deploy/cluster/single-host.hosts` to put your LAN IP on every line, and run, with that
-file, `scripts/node.sh data` on `infra`, `w1` and `w2`, `init infra`, and `up` on `infra`, `w1`, `w2`
-and `w3`. Stop the local `docker compose` stack first: it uses the same host ports.
+file, `scripts/node.sh data` on `infra`, `w1` and `w2`, `init infra`, and `up` on `infra`, `w1`,
+`w2`, `w3`, `w4` and `lg`. Stop the local `docker compose` stack first (`docker compose stop`): it
+uses the same host ports. A machine that held an older rehearsal keeps its volumes
+(`boogle-infra_*`, `boogle-w1_*`…); remove them first, or the replica set keeps the old IPs.
+
+Between the scaling configurations of the experiment (`DECISIONS.md` #28), `node.sh pause
+<machine>` stops only that machine's worker and waits until Consul drops it (its MongoDB member,
+Consul agent and sampler stay), and `node.sh resume <machine>` starts it again and waits until
+every check of the machine passes, the loaded index included in Design A.
 
 Design B has its own file, `deploy/cluster/single-host-b.example.hosts` (copied to the ignored
 `single-host-b.hosts`): the lab layout of its two shards and config servers on one computer, with
-machines named `b-infra`, `b-w1`…`b-w4` so that they never reuse the volumes of the Design A
-rehearsal. Its header has the commands ([deploy/design-b](deploy/design-b/README.md)).
+machines named `b-infra`, `b-w1`…`b-w4` and `b-lg` so that they never reuse the volumes of the
+Design A rehearsal. Its header has the commands ([deploy/design-b](deploy/design-b/README.md)).
 
 ## The lab bundle
 

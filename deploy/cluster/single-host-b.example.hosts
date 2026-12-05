@@ -2,18 +2,18 @@
 # this computer's LAN IP, so every machine moves its ports out of the way (port=, serf=, mongo=,
 # mongo1=, config=). The layout is the lab's: b-infra, b-w1 and b-w2 hold the shard `boogle` and the
 # config servers (pc-1427, pc-1424, pc-1423), and b-infra, b-w3 and b-w4 the shard `boogle-rs1`
-# (pc-1427, pc-1415, pc-1416), with b-w3 as its preferred primary. It runs nine mongod and five
-# mongos, so the WiredTiger caches go down to the minimum. It proves the scripts and the sharded
+# (pc-1427, pc-1415, pc-1416), with b-w3 as its preferred primary. b-lg is the sixth computer
+# (DECISIONS.md #22), whose mirror the crawlers download from. It runs nine mongod and six mongos,
+# so the WiredTiger caches go down to the minimum. It proves the scripts and the sharded
 # cluster; it never counts as distinct physical hosts (assignment §2.1).
 # Copy it to single-host-b.hosts, put this computer's LAN IP on every line, and run:
 #   for m in b-infra b-w1 b-w2 b-w3 b-w4; do scripts/node.sh data $m deploy/cluster/single-host-b.hosts; done
 #   scripts/node.sh init b-infra deploy/cluster/single-host-b.hosts
-#   for m in b-infra b-w1 b-w2 b-w3 b-w4; do scripts/node.sh up $m deploy/cluster/single-host-b.hosts; done
+#   for m in b-infra b-w1 b-w2 b-w3 b-w4 b-lg; do scripts/node.sh up $m deploy/cluster/single-host-b.hosts; done
 
 DESIGN=b
 MONGO_CACHE_GB=0.25
 MONGO_CONFIG_CACHE_GB=0.25
-MIRROR_URL=http://192.168.1.10:8080
 RESULTS_URL=http://192.168.1.10:8090/upload
 
 # name    lan_ip          kind    roles                        options
@@ -22,3 +22,4 @@ b-w1        192.168.1.10    worker  ingestion,indexing,search    data port=7010 
 b-w2        192.168.1.10    worker  ingestion,indexing,search    data port=7020 serf=8321 mongo=27037 config=27039
 b-w3        192.168.1.10    worker  ingestion,indexing,search    rs1 port=7030 serf=8331 mongo1=27048
 b-w4        192.168.1.10    worker  ingestion,indexing,search    rs1 port=7040 serf=8341 mongo1=27058
+b-lg        192.168.1.10    loadgen -                            serf=8351
