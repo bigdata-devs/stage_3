@@ -2357,6 +2357,28 @@ descarga solo las de su tipo.)*
       máximo exacto;
     - el muestreo es cada 3 s, así que una ventana de 30 s tiene unas 10 muestras por ordenador.
 
+- **Implementación, E4a (2026-12-05): apagar solo la trabajadora entre configuraciones.** Al
+  preparar la S3 salió un hueco: para bajar de C4 a C3, C2 y la base se apaga una trabajadora cada
+  vez. Pero `pc-1424` y `pc-1423` tienen un miembro de MongoDB (en el B, todas), y `node.sh down`
+  lo apagaría también. Se mediría otra capa de datos.
+  - **`node.sh pause <máquina>`** para solo el contenedor `worker`. MongoDB, el agente de Consul y
+    el `sampler` siguen. Espera a que el agente local ya no tenga servicios: la trabajadora se da de
+    baja al pararse y la pasarela la saca de su lista en cuanto Consul lo dice.
+  - **`node.sh resume <máquina>`** la arranca y espera a que pasen todos los checks de Consul de la
+    máquina. En el A eso incluye tener el índice cargado.
+  - Esperan como mucho `PAUSE_TIMEOUT_S` (120 s). Solo valen en una trabajadora.
+  - **Los ficheros de una sola máquina** pasan a la disposición del laboratorio, con su sexto
+    ordenador: `single-host.example.hosts` (A, con `DESIGN=a`, cuatro trabajadoras y `lg`) y
+    `single-host-b.example.hosts` (B, con `b-lg`, sin `MIRROR_URL`).
+  - **Probado en el portátil**, con el A de una sola máquina y la línea `loadgen`:
+    - todo arrancó con `node.sh`, el `loadgen` incluido, y Consul vio las seis máquinas;
+    - `control` lanzado desde el `loadgen` cargó los 20 libros de prueba desde su espejo y dio 29
+      de 29 respuestas correctas por la pasarela;
+    - `pause` de `w4` y de `w2` tardó 4,7 s cada una. La lista de la pasarela bajó de 4 a 2, el
+      MongoDB de `w2` siguió como secundario y las respuestas siguieron 29 de 29;
+    - `resume` tardó unos 8 s, con el índice cargado, y la lista volvió a 4;
+    - repetir `pause` no falla, y `resume` en el `loadgen` se rechaza.
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

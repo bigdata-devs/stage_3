@@ -1,20 +1,24 @@
-# Rehearsal of the cluster scripts on ONE computer (DECISIONS.md #20, #26): the infra machine and
-# three workers share this computer's LAN IP, so the workers move their HTTP port (port=), their
-# Consul gossip port (serf=) and, on the data machines, their MongoDB port (mongo=) out of the way.
-# The three data machines hold the replica set, as pc-1427, pc-1424 and pc-1423 in the lab. It
-# proves the scripts, the LAN addressing, the replica set and the registration path; it never
-# counts as distinct physical hosts (assignment §2.1).
+# Rehearsal of Design A (DECISIONS.md #20, #25, #26) on ONE computer, in the lab's layout: the infra
+# machine, four workers and the load generator share this computer's LAN IP, so they move their
+# HTTP port (port=), their Consul gossip port (serf=) and, on the data machines, their MongoDB port
+# (mongo=) out of the way. infra, w1 and w2 hold the replica set (pc-1427, pc-1424 and pc-1423 in
+# the lab), w3 and w4 are pc-1415 and pc-1416, and lg is the sixth computer (DECISIONS.md #22),
+# whose mirror the crawlers download from. It proves the scripts, the LAN addressing, the replica
+# set and the registration path; it never counts as distinct physical hosts (assignment §2.1).
 # Copy it to single-host.hosts, put this computer's LAN IP on every line, and run:
 #   for m in infra w1 w2; do scripts/node.sh data $m deploy/cluster/single-host.hosts; done
 #   scripts/node.sh init infra deploy/cluster/single-host.hosts
-#   for m in infra w1 w2 w3; do scripts/node.sh up $m deploy/cluster/single-host.hosts; done
+#   for m in infra w1 w2 w3 w4 lg; do scripts/node.sh up $m deploy/cluster/single-host.hosts; done
 
 # The laptop's bundle server receives the results of scripts/collect.sh (DECISIONS.md #24); here
 # it is this same computer, so this line also takes this computer's LAN IP.
 RESULTS_URL=http://192.168.1.10:8090/upload
+DESIGN=a
 
-# name    lan_ip          kind    roles                        options
-infra     192.168.1.10    infra   -                            data
-w1        192.168.1.10    worker  ingestion,indexing,search    data port=7010 serf=8311 mongo=27018
-w2        192.168.1.10    worker  ingestion,indexing,search    data port=7020 serf=8321 mongo=27019
-w3        192.168.1.10    worker  search                       port=7030 serf=8331
+# name    lan_ip          kind     roles                        options
+infra     192.168.1.10    infra    -                            data
+w1        192.168.1.10    worker   ingestion,indexing,search    data port=7010 serf=8311 mongo=27018
+w2        192.168.1.10    worker   ingestion,indexing,search    data port=7020 serf=8321 mongo=27019
+w3        192.168.1.10    worker   ingestion,indexing,search    port=7030 serf=8331
+w4        192.168.1.10    worker   ingestion,indexing,search    port=7040 serf=8341
+lg        192.168.1.10    loadgen  -                            serf=8351

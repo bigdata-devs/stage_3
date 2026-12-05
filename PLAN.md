@@ -106,6 +106,13 @@ abajo, y el resto atiende una máquina cada uno.
   - Entra si: E2 y E3 están hechas.
   - Hecha si: el ensayo completo de la S3 termina sin fallos abiertos.
   - Pasa a: Alejandro y Carlos (S3).
+  - En tres pasos:
+    - [x] E4a, `node.sh pause`/`resume`, para bajar de configuración sin apagar el MongoDB de la
+      máquina, y los ficheros de una sola máquina con el sexto ordenador (2026-12-05, #28
+      "Implementación, E4a");
+    - [ ] E4b, la sección de la S3 en `RUNBOOK.md`;
+    - [ ] E4c, el ensayo de los dos diseños en el portátil siguiendo esa sección, con un PR por
+      cada arreglo.
 
 **Laboratorio y arreglos, en este orden:**
 
@@ -259,7 +266,7 @@ abajo, y el resto atiende una máquina cada uno.
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento, E2, sus herramientas, y E3, el sexto ordenador: hechos
    (2026-12-04 y 05, #28, #22).** Ahora: E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños
-   en el portátil (Tomás). Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
+   en el portátil (Tomás; hecho E4a, `pause`/`resume`; sigue E4b, la sección del RUNBOOK). Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
    el sexto y su IP, y se pone su línea `loadgen` en `lab.hosts` y `lab-b.hosts`, quitando su
    `MIRROR_URL`. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
@@ -268,7 +275,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-05.
-**Último commit (asunto):** `feat: carry the book mirror and loadgen images in the lab bundle`
+**Último commit (asunto):** `feat: pause and resume one worker between scaling configurations`
 
 ---
 

@@ -11,12 +11,19 @@
 #                                                     Design B adds shards, zones and index placement
 #   scripts/node.sh env     <machine> [cluster-file]   print the resolved settings
 #   scripts/node.sh control <machine> [cluster-file] -- <control flags>   (infra or loadgen machine)
+#   scripts/node.sh pause   <machine> [cluster-file]   stop only its worker, keep MongoDB, Consul
+#                                                      and the sampler; wait until Consul drops it
+#   scripts/node.sh resume  <machine> [cluster-file]   start its worker again; wait until every
+#                                                      Consul check of the machine passes
 #
 # A new cluster starts in this order: data on every data machine, init once, then up everywhere,
 # infra first. init does nothing if the replica set already exists.
 # control also saves its output in dist/control/control-<UTC time>.txt, which scripts/collect.sh
 # send takes off the lab with the rest of the run (DECISIONS.md #24), unless CONTROL_SAVE=no
 # (scripts/block.sh saves it in the run folder itself).
+# pause and resume take a worker out of the cluster and back between the scaling configurations
+# of the experiment (DECISIONS.md #28) without touching its MongoDB member; they wait at most
+# PAUSE_TIMEOUT_S seconds (default 120).
 # The cluster file defaults to $CLUSTER_FILE or deploy/cluster/lab.hosts. Format, one machine per
 # line, plus KEY=VALUE lines for cluster-wide settings (MIRROR_URL). DESIGN=a or DESIGN=b loads the
 # settings of that design from deploy/design-<x>/design.env, for every key the cluster file does
@@ -472,6 +479,42 @@ run_control() {
   return "$status"
 }
 
+agent_json() {
+  compose exec -T consul wget -qO- "http://127.0.0.1:8500/v1/agent/$1" 2>/dev/null | tr -d ' \n\r'
+}
+
+has_no_services() {
+  [[ "$(agent_json services)" == "{}" ]]
+}
+
+has_all_checks_passing() {
+  local checks
+  checks="$(agent_json checks)"
+  [[ "$checks" == *'"Status":"passing"'* && "$checks" != *'"Status":"critical"'* && "$checks" != *'"Status":"warning"'* ]]
+}
+
+wait_until() {
+  local condition="$1" description="$2" deadline
+  deadline=$(($(date -u +%s) + ${PAUSE_TIMEOUT_S:-120}))
+  until "$condition"; do
+    [[ "$(date -u +%s)" -lt "$deadline" ]] || die "$NODE: $description not reached after ${PAUSE_TIMEOUT_S:-120}s"
+    sleep 1
+  done
+  echo "node.sh: $NODE: $description ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+}
+
+pause_worker() {
+  [[ "$KIND" == worker ]] || die "pause stops a worker; '$NODE' is $KIND"
+  compose stop worker
+  wait_until has_no_services "worker stopped and out of Consul"
+}
+
+resume_worker() {
+  [[ "$KIND" == worker ]] || die "resume starts a worker; '$NODE' is $KIND"
+  compose up -d --wait worker
+  wait_until has_all_checks_passing "worker back, every Consul check passing"
+}
+
 main() {
   [[ $# -ge 2 ]] || usage
   local command="$1" machine="$2"
@@ -491,6 +534,8 @@ main() {
     status)  show_status ;;
     env)     show_env ;;
     control) run_control "$@" ;;
+    pause)   pause_worker ;;
+    resume)  resume_worker ;;
     *)       usage ;;
   esac
 }
