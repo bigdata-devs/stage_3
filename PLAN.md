@@ -90,7 +90,7 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] 5c, en `cmd/runreport`: el resumen de escala (media de las 3 repeticiones con su intervalo,
       capacidad con garantía, coste por capacidad, ley de Little) y los recursos por ventana
       (2026-12-04, #28 "Implementación, PR 5c").
-- [ ] **E3. Sexto ordenador** (#22). Lo hace Tomás, en el repo.
+- [x] **E3. Sexto ordenador** (#22; 2026-12-05). Lo hace Tomás, en el repo.
   - Entra si: nada.
   - Hecha si: el fichero de clúster tiene su tipo de máquina, y el paquete le lleva los libros y
     los sirve sin Go, probado en el portátil.
@@ -98,8 +98,9 @@ abajo, y el resto atiende una máquina cada uno.
   - Va en 2 PR:
     - [x] 3a, el tipo de máquina `loadgen`, con el espejo en contenedor, Consul, `control` y el
       `sampler` (2026-12-04, #22 "Implementación, PR 3a");
-    - [ ] 3b, el paquete le lleva los libros (`mirror.tar.gz`) y sus imágenes (`corpus`, `control`,
-      `consul`, `sampler`, `grafana/k6:2.4.0`), y `fetch.sh` acepta `loadgen`.
+    - [x] 3b, el paquete le lleva los libros (`mirror.tar.gz`) y sus imágenes (`corpus`, `control`,
+      `consul`, `sampler`, `grafana/k6:2.4.0`), y `fetch.sh` acepta `loadgen` (2026-12-05, #22
+      "Implementación, PR 3b").
 - [ ] **E4. Sección de la S3 en `RUNBOOK.md` y ensayo de los dos diseños en el portátil.** Lo hace
   Tomás.
   - Entra si: E2 y E3 están hechas.
@@ -256,16 +257,18 @@ abajo, y el resto atiende una máquina cada uno.
    leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
    tras la S1, va la S2 (B).
-4. **E1, el diseño del experimento, y E2, sus herramientas: hechos (2026-12-04, #28).** Ahora: E3,
-   el sexto ordenador (Tomás; hecho el PR 3a, el tipo `loadgen`; sigue el 3b, el paquete), y después
-   E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
+4. **E1, el diseño del experimento, E2, sus herramientas, y E3, el sexto ordenador: hechos
+   (2026-12-04 y 05, #28, #22).** Ahora: E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños
+   en el portátil (Tomás). Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
+   el sexto y su IP, y se pone su línea `loadgen` en `lab.hosts` y `lab-b.hosts`, quitando su
+   `MIRROR_URL`. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-04.
-**Último commit (asunto):** `feat: add the loadgen machine kind with the book mirror`
+**Última actualización:** 2026-12-05.
+**Último commit (asunto):** `feat: carry the book mirror and loadgen images in the lab bundle`
 
 ---
 

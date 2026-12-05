@@ -8,10 +8,13 @@
 #   scripts/bundle.sh stop           stop serving
 #
 # dist/<ref>/ holds source.tar.gz (git archive of the ref), one images/<name>.tar.gz per image,
+# mirror.tar.gz (the book mirror, corpus/mirror, for the loadgen machine, DECISIONS.md #22),
 # fetch.sh (the only command a lab machine runs) and manifest.txt: the commit, and the kinds of
-# machine that need each file with its SHA-256. The images are built from the archived source,
-# never from the working tree, so the bundle is exactly the ref. Copy dist/<ref>/ to a USB stick
-# as the fallback when the network between the laptop and the lab fails.
+# machine that need each file with its SHA-256. The mirror is checked first against the ref's
+# corpus/manifest.csv (corpus verify, in the corpus image): an incomplete mirror stops the build.
+# The images are built from the archived source, never from the working tree, so the bundle is
+# exactly the ref. Copy dist/<ref>/ to a USB stick as the fallback when the network between the
+# laptop and the lab fails.
 # While serving, the same server receives the results the lab machines send with
 # scripts/collect.sh send (PUT under /upload/) into dist/incoming/ (DECISIONS.md #24).
 set -euo pipefail
@@ -22,16 +25,17 @@ platform="linux/amd64"
 server="boogle-bundle"
 
 THIRD_PARTY_IMAGES=(
-  "data mongo mongo:7"
+  "data,loadgen mongo mongo:7"
   "infra garage dxflrs/garage:v2.5.0"
-  "infra,worker consul hashicorp/consul:2.0.4"
-  "infra,worker sampler docker:29-cli"
+  "infra,worker,loadgen consul hashicorp/consul:2.0.4"
+  "infra,worker,loadgen sampler docker:29-cli"
+  "loadgen k6 grafana/k6:2.4.0"
 )
 
 die() { echo "bundle.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^# scripts\/collect.sh send/p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -54,12 +58,14 @@ build_own_images() {
   local source="$1"
   docker build --platform "$platform" --build-arg SERVICE=worker -t boogle-engine/worker:latest "$source"
   docker build --platform "$platform" --build-arg SERVICE=control -t boogle-engine/control:latest "$source"
+  docker build --platform "$platform" --build-arg SERVICE=corpus -t boogle-engine/corpus:latest "$source"
   docker build --platform "$platform" -t boogle-engine/gateway:latest "$source/deploy/gateway"
 }
 
 all_images() {
   printf '%s\n' "worker worker boogle-engine/worker:latest" \
-    "infra control boogle-engine/control:latest" \
+    "infra,loadgen control boogle-engine/control:latest" \
+    "loadgen corpus boogle-engine/corpus:latest" \
     "infra gateway boogle-engine/gateway:latest" \
     "${THIRD_PARTY_IMAGES[@]}"
 }
@@ -90,12 +96,31 @@ build() {
     echo "ref $ref"
     echo "commit $commit"
     echo "built $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    echo "source none,infra,worker source.tar.gz $(checksum "$dist/source.tar.gz")"
+    echo "source none,infra,worker,loadgen source.tar.gz $(checksum "$dist/source.tar.gz")"
   } > "$dist/manifest.txt"
   save_images "$dist"
+  pack_mirror "$dist" "$build_dir/boogle/corpus"
   cp "$repo/scripts/fetch.sh" "$dist/fetch.sh"
   publish_hosts "$dist"
   echo "bundle ready: $dist ($(du -sh "$dist" | cut -f1)), commit $commit"
+}
+
+verify_mirror() {
+  local manifest_dir="$1"
+  [[ -d "$repo/corpus/mirror" ]] || die "no book mirror in corpus/mirror: run go run ./cmd/corpus fetch first"
+  echo "checking the book mirror against the ref's corpus/manifest.csv"
+  MSYS_NO_PATHCONV=1 docker run --rm --platform "$platform" \
+    -v "$(host_path "$repo/corpus/mirror"):/mirror:ro" -v "$(host_path "$manifest_dir"):/manifest:ro" \
+    boogle-engine/corpus:latest verify -mirror /mirror -manifest /manifest/manifest.csv ||
+    die "the book mirror does not match the ref's manifest: fix corpus/mirror (corpus fetch) and build again"
+}
+
+pack_mirror() {
+  local dist="$1" manifest_dir="$2"
+  verify_mirror "$manifest_dir"
+  echo "packing the book mirror"
+  tar -czf "$dist/mirror.tar.gz" -C "$repo/corpus" mirror
+  echo "mirror loadgen mirror.tar.gz $(checksum "$dist/mirror.tar.gz")" >> "$dist/manifest.txt"
 }
 
 publish_hosts() {
@@ -131,7 +156,7 @@ serve() {
     nginx:1.28-alpine >/dev/null
   echo "serving $dist on port $port. On each lab machine:"
   echo "  curl -fsSO http://<this laptop's LAN IP>:$port/fetch.sh"
-  echo "  bash fetch.sh http://<this laptop's LAN IP>:$port <none|infra|worker>"
+  echo "  bash fetch.sh http://<this laptop's LAN IP>:$port <none|infra|worker|loadgen>[,data]"
   echo "receiving results into $incoming: RESULTS_URL=http://<this laptop's LAN IP>:$port/upload in the cluster file"
 }
 

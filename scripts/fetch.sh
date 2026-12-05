@@ -2,12 +2,14 @@
 # Run on each lab machine to get its part of a lab bundle (DECISIONS.md #21), served by
 # scripts/bundle.sh from the load-generator laptop or copied to a USB stick:
 #   curl -fsSO http://<laptop>:8090/fetch.sh
-#   bash fetch.sh <http://<laptop>:8090 | /path/to/bundle-folder> <none|infra|worker>[,data] [destination]
+#   bash fetch.sh <http://<laptop>:8090 | /path/to/bundle-folder> <none|infra|worker|loadgen>[,data] [destination]
 # It checks every file against the bundle's manifest (SHA-256), unpacks the repository into the
 # destination (default ~/boogle), copies the lab cluster files the bundle lists in hosts.txt
 # (lab.hosts, lab-b.hosts), and loads the Docker images the machine kind needs (none: code only,
 # for the inventory before Docker is checked). Add ,data on the machines with a MongoDB member
 # (DECISIONS.md #26; in Design B also the rs1 machines, DECISIONS.md #3): infra,data or worker,data.
+# loadgen, the sixth computer (DECISIONS.md #22), also gets the book mirror: mirror.tar.gz is
+# unpacked into corpus/mirror, which its mirror container serves.
 # Running it again only fetches and loads what changed, such as a corrected cluster file.
 set -euo pipefail
 
@@ -18,8 +20,9 @@ cache="$destination/.bundle"
 
 die() { echo "fetch.sh: $*" >&2; exit 1; }
 
-[[ -n "$source_location" ]] || die "usage: bash fetch.sh <bundle URL or folder> <none|infra|worker>[,data] [destination]"
-[[ "$kind" =~ ^(none|infra|worker|infra,data|worker,data)$ ]] || die "kind must be none, infra, worker, infra,data or worker,data, not '$kind'"
+[[ -n "$source_location" ]] || die "usage: bash fetch.sh <bundle URL or folder> <none|infra|worker|loadgen>[,data] [destination]"
+[[ "$kind" =~ ^(none|infra|worker|loadgen|infra,data|worker,data)$ ]] ||
+  die "kind must be none, infra, worker, loadgen, infra,data or worker,data, not '$kind'"
 
 get() {
   local name="$1" target="$2"
@@ -105,12 +108,27 @@ load_images() {
   done < <(grep '^image ' "$cache/manifest.txt")
 }
 
+unpack_mirror() {
+  local kinds file sum marker
+  read -r _ kinds file sum < <(grep '^mirror ' "$cache/manifest.txt") || die "the bundle has no book mirror (mirror.tar.gz)"
+  marker="$cache/unpacked/$sum"
+  [[ -f "$marker" && -d "$destination/corpus/mirror" ]] && return 0
+  fetch_verified "$file" "$sum"
+  echo "unpacking the book mirror into $destination/corpus/mirror"
+  rm -rf "$destination/corpus/mirror"
+  mkdir -p "$destination/corpus"
+  tar -xzf "$cache/$file" -C "$destination/corpus"
+  mkdir -p "$cache/unpacked"
+  touch "$marker"
+}
+
 main() {
   mkdir -p "$cache"
   get manifest.txt "$cache/manifest.txt" || die "cannot read manifest.txt from $source_location"
   unpack_source
   echo "code of $(grep '^ref ' "$cache/manifest.txt" | cut -d' ' -f2) ($(grep '^commit ' "$cache/manifest.txt" | cut -d' ' -f2)) in $destination"
   [[ "$kind" == none ]] && return 0
+  if needs loadgen; then unpack_mirror; fi
   if ! docker_usable; then
     echo "fetch.sh: docker is missing or needs sudo here; the code is unpacked, the images are not loaded" >&2
     echo "fetch.sh: run $destination/scripts/lab_inventory.sh and note it in the inventory" >&2

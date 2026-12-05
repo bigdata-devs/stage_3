@@ -287,13 +287,15 @@ scripts/bundle.sh serve lab-2026-11-18
 - `build` creates `dist/lab-2026-11-18/`:
   - `source.tar.gz`, the repository;
   - one `images/<name>.tar.gz` per image;
+  - `mirror.tar.gz`, the book mirror (`corpus/mirror`) for the `loadgen` machine. `build` first
+    checks it against the ref's `corpus/manifest.csv` and stops if a book is missing or differs;
   - `fetch.sh`;
   - `manifest.txt`, with the commit and, for each file, the kinds of machine that need it and its
     SHA-256.
 
   A worker machine downloads about 105 MB, plus about 300 MB of MongoDB on a `data` machine; the
-  infra machine, also `data`, about 450 MB. On a `data` machine, run `fetch.sh` with
-  `infra,data` or `worker,data`.
+  infra machine, also `data`, about 450 MB; the `loadgen` machine about 680 MB, books included. On
+  a `data` machine, run `fetch.sh` with `infra,data` or `worker,data`.
 - `serve` publishes the folder on port 8090 (`BUNDLE_PORT`) with an nginx container
   (`deploy/bundle/default.conf`). While it runs, the same server receives the results that
   `collect.sh send` uploads into `dist/incoming/` ([section 7](#7-take-the-results-off-the-lab)).
@@ -312,13 +314,15 @@ curl -fsSO http://<laptop-ip>:8090/fetch.sh
 bash fetch.sh http://<laptop-ip>:8090 worker
 ```
 
-The last argument is the machine's kind: `none`, `infra` or `worker`. `none` only unpacks the code.
+The last argument is the machine's kind: `none`, `infra`, `worker` or `loadgen` (the sixth
+computer, `DECISIONS.md` #22). `none` only unpacks the code. `loadgen` also unpacks the book
+mirror into `~/boogle/corpus/mirror`, which its mirror container serves.
 
 `fetch.sh` does four things:
 1. It checks every file against the manifest.
 2. It unpacks the repository into `~/boogle`.
 3. It copies the lab cluster files the bundle has (`lab.hosts`, and `lab-b.hosts` for Design B).
-4. It loads only the images the machine's kind needs.
+4. It loads only the images the machine's kind needs and, on `loadgen`, unpacks the book mirror.
 
 Running it again fetches only what changed. If Docker is missing or needs `sudo`, it still unpacks
 the code and exits with status 3.

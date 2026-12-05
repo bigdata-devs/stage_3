@@ -1062,7 +1062,7 @@ descarga solo las de su tipo.)*
 - **Pendiente:**
   - qué ordenador es, cada sesión, en el inventario, con la velocidad de su enlace de red;
   - ~~cómo se sirven los libros allí sin Go~~: PR 3a, abajo;
-  - cómo llegan los libros a ese ordenador cada sesión: PR 3b, el paquete.
+  - ~~cómo llegan los libros a ese ordenador cada sesión~~: PR 3b, abajo.
 - **Implementación, PR 3a de E3 (2026-12-04): el tipo de máquina `loadgen`.** Propuesta aprobada
   por Tomás el 2026-12-04. E3 va en dos PR: 3a (esto) y 3b (el paquete le lleva los libros y las
   imágenes).
@@ -1095,6 +1095,31 @@ descarga solo las de su tipo.)*
   - **Sin probar hasta el ensayo de E4:** `node.sh up` entero, con el agente de Consul uniéndose a
     un servidor y `control` lanzado desde esta máquina. En el portátil no hay servidor de Consul en
     la red al que unirse.
+- **Implementación, PR 3b de E3 (2026-12-05): el paquete equipa al `loadgen`.** Con él, E3 queda
+  hecha.
+  - **`bundle.sh build`:**
+    - comprueba primero el espejo del portátil contra el `corpus/manifest.csv` de la referencia,
+      con `corpus verify` en la imagen `corpus`, así que no hace falta Go. Si falta o difiere un
+      libro, no construye;
+    - lo empaqueta en `mirror.tar.gz` (unos 180 MB, de 485 MB de libros), con su línea `mirror` y
+      su SHA-256 en `manifest.txt`;
+    - añade la imagen `corpus` y `grafana/k6:2.4.0`, y marca para `loadgen` las de `control`,
+      `consul`, `sampler` y `mongo:7` (esta, para el `mongos` del B).
+  - **`fetch.sh … loadgen`** carga solo esas seis imágenes y descomprime los libros en
+    `corpus/mirror`. Como con las imágenes, guarda una marca por SHA-256 y no repite nada al
+    volver a ejecutarlo. Las demás máquinas no descargan ni los libros ni k6.
+  - **Lo que descarga el `loadgen`:** unos 680 MB, de los que 300 son `mongo:7`, que solo usa el
+    B. El paquete entero pasa de unos 500 MB a 718 MB.
+  - **Probado en el portátil:**
+    - un paquete de `main` construido en 1 min 45 s: el espejo pasó la comprobación (1.220
+      libros);
+    - instalado con `fetch.sh` desde la carpeta (como con el USB) en una carpeta temporal, como
+      `loadgen`: cargó las seis imágenes y no las del trabajador, la pasarela ni Garage, en 57 s;
+    - los libros descomprimidos pasan `corpus verify`, y el espejo levantado desde esa carpeta sirve
+      un libro con su SHA-256;
+    - una segunda ejecución no descarga nada, `worker` no recibe los libros, y `loadgen,data` se
+      rechaza;
+    - después se borraron el paquete de prueba y las carpetas.
 
 ---
 
