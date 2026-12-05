@@ -101,10 +101,11 @@ func TestParseK6RawKeepsSearchesOutsideSetupAndClientCounts(t *testing.T) {
 }
 
 func TestParseGatewayReadsSecondAndMillisecondStamps(t *testing.T) {
-	changes, err := ParseGateway(strings.NewReader("nginx: started\n" +
+	gateway, err := ParseGateway(strings.NewReader("nginx: started\n" +
 		"2026-12-02T12:55:41Z [GATEWAY] routing membership search_replicas=[]\n" +
 		"2026-12-04T22:54:00.984Z [GATEWAY] routing membership search_replicas=[10.0.0.1:7000 10.0.0.2:7000]\n"))
 
+	changes := gateway.Membership
 	if err != nil {
 		t.Fatal(err)
 	}

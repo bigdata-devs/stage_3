@@ -34,7 +34,8 @@ func loadRun(runFolder string) (runreport.Run, error) {
 		return runreport.Run{}, err
 	}
 	run := runreport.Run{ID: filepath.Base(filepath.Clean(runFolder)), Controls: map[string]runreport.ControlLog{},
-		Faults: []runreport.Fault{}, Membership: []runreport.MembershipChange{}, Offsets: map[string]time.Duration{},
+		Faults: []runreport.Fault{}, Membership: []runreport.MembershipChange{}, GatewayAnswers: []runreport.GatewayAnswer{},
+		Offsets: map[string]time.Duration{},
 		Reports: []runreport.K6Report{}, Samples: []runreport.Sample{}, Threads: []runreport.WorkerThreads{}}
 	if run.Block, err = readWith(filepath.Join(driver.path, "block.txt"), runreport.ParseBlock); err != nil {
 		return run, err
@@ -192,11 +193,11 @@ func loadGateway(run *runreport.Run, folders []machineFolder) error {
 		if len(paths) == 0 {
 			continue
 		}
-		changes, err := readWith(paths[0], runreport.ParseGateway)
+		gateway, err := readWith(paths[0], runreport.ParseGateway)
 		if err != nil {
 			return err
 		}
-		run.Membership, run.GatewayMachine = changes, folder.machine
+		run.Membership, run.GatewayAnswers, run.GatewayMachine = gateway.Membership, gateway.Answers, folder.machine
 		if folder.machine == "" {
 			run.GatewayMachine = run.Block.Settings["machine"]
 		}
