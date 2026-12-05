@@ -367,7 +367,8 @@ stage_3/
 ├── cmd/
 │   ├── worker/                  # NEW: one binary, role(s) chosen by config/flags
 │   ├── corpus/                  # corpus tool: select / fetch / verify / serve the mirror / expect
-│   └── control/                 # submits ingest tasks to the shared task list and watches them (DECISIONS #16)
+│   ├── control/                 # submits ingest tasks to the shared task list and watches them (DECISIONS #16)
+│   └── runreport/               # on the laptop: one experiment block's results → timeline.csv, summary.md, resources.csv (DECISIONS #28)
 ├── internal/
 │   ├── ingestion/ ├── indexing/ ├── search/ ├── control/      # cores, as in Stage 2
 │   ├── tasks/                   # NEW: shared task queue, lease + fencing token
@@ -382,11 +383,15 @@ stage_3/
 │   ├── crawler/ ├── indexer/ ├── models/                       # unchanged domain/adapters
 │   ├── corpus/ ├── bookmirror/  # corpus manifest + selection; on-disk mirror and its HTTP server
 │   ├── oracle/                  # expected query answers computed from the mirror, not the cluster (DECISIONS #23)
+│   ├── runreport/               # parses k6, control, fault, gateway and sampler outputs; availability, scaling and resource summaries (DECISIONS #28)
 │   └── api/<service>api/
 ├── deploy/
 │   ├── design-a/ ├── design-b/  # compose/manifests specific to each design
 │   ├── compose.infra.yml        # common base, one machine: MongoDB, Garage, Consul server, gateway (DECISIONS #20; storage replicated per #26)
 │   ├── compose.worker.yml       # common base, every other machine: Consul client agent + worker (DECISIONS #20)
+│   ├── compose.data.yml         # the MongoDB member of a `data` machine (DECISIONS #26)
+│   ├── compose.loadgen.yml      # the sixth computer: book mirror, Consul client, control, sampler (DECISIONS #22)
+│   ├── sampler/                 # per-machine and per-container resource sampler (DECISIONS #28)
 │   ├── cluster/                 # cluster files: one line per machine (name, LAN IP, kind, roles); lab.hosts per lab session
 │   ├── bundle/                  # nginx of the lab bundle server: serves dist/<ref>/, receives results into dist/incoming/ (DECISIONS #24)
 │   ├── garage/                  # configuration of the shared book store (DECISIONS #14)
