@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -158,6 +159,19 @@ func TestFiltersFailureReturnsInternalError(t *testing.T) {
 	apitest.AssertStatus(t, recorder, http.StatusInternalServerError)
 	if response := apitest.DecodeBody[api.ErrorResponse](t, recorder); response.Error != api.InternalErrorCode {
 		t.Errorf("error = %+v, want %s", response, api.InternalErrorCode)
+	}
+}
+
+func TestCatalogBeforeIndexIsLoadedReturnsServiceUnavailable(t *testing.T) {
+	notLoaded := fmt.Errorf("%w: no index snapshot loaded yet", search.ErrIndexNotLoaded)
+	catalog := &fakeCatalog{bookErr: notLoaded, valuesErr: notLoaded}
+	for _, target := range []string{"/books/1342", "/search/filters"} {
+		recorder := sendCatalog(t, catalog, http.MethodGet, target)
+
+		apitest.AssertStatus(t, recorder, http.StatusServiceUnavailable)
+		if response := apitest.DecodeBody[api.ErrorResponse](t, recorder); response.Error != indexNotLoadedCode {
+			t.Errorf("%s: error = %+v, want %s", target, response, indexNotLoadedCode)
+		}
 	}
 }
 

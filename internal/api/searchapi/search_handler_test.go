@@ -213,6 +213,19 @@ func TestSearchIndexFailureReturnsInternalError(t *testing.T) {
 	}
 }
 
+func TestSearchBeforeIndexIsLoadedReturnsServiceUnavailable(t *testing.T) {
+	index := &recordingIndex{err: fmt.Errorf("%w: no index snapshot loaded yet", search.ErrIndexNotLoaded)}
+	recorder := performSearch(t, index, "q=whale")
+
+	apitest.AssertStatus(t, recorder, http.StatusServiceUnavailable)
+	if response := apitest.DecodeBody[api.ErrorResponse](t, recorder); response.Error != indexNotLoadedCode {
+		t.Errorf("error = %+v, want %s", response, indexNotLoadedCode)
+	}
+	if retry := recorder.Header().Get("Retry-After"); retry != "1" {
+		t.Errorf("Retry-After = %q, want 1", retry)
+	}
+}
+
 func TestNewSearchHandlerRejectsMissingSearcher(t *testing.T) {
 	if _, err := NewSearchHandler(nil); !errors.Is(err, ErrMissingSearcher) {
 		t.Errorf("NewSearchHandler(nil) error = %v, want ErrMissingSearcher", err)

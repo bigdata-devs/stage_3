@@ -10,6 +10,10 @@ import (
 
 var ErrMissingIndex = errors.New("search service needs a search index")
 
+// ErrIndexNotLoaded means an index has no version to answer from yet: the instance is still
+// starting, and another instance can answer the same request.
+var ErrIndexNotLoaded = errors.New("index not loaded")
+
 var _ Searcher = (*Service)(nil)
 
 type Service struct {

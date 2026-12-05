@@ -153,6 +153,11 @@ paths:
           description: 'internal_error: the datamart could not be read'
           schema:
             $ref: '#/definitions/api.ErrorResponse'
+        "503":
+          description: 'index_not_loaded: this instance is starting and has no index
+            version yet; retry, another instance can answer (the gateway does it)'
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
       summary: Get one book by ID
       tags:
       - search
@@ -241,6 +246,11 @@ paths:
           description: The search engine failed (internal_error)
           schema:
             $ref: '#/definitions/api.ErrorResponse'
+        "503":
+          description: 'index_not_loaded: this instance is starting and has no index
+            version yet; retry, another instance can answer (the gateway does it)'
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
       summary: Search books by keywords
       tags:
       - search
@@ -280,6 +290,11 @@ paths:
             $ref: '#/definitions/searchapi.FilterValuesResponse'
         "500":
           description: 'internal_error: the datamart could not be read'
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "503":
+          description: 'index_not_loaded: this instance is starting and has no index
+            version yet; retry, another instance can answer (the gateway does it)'
           schema:
             $ref: '#/definitions/api.ErrorResponse'
       summary: List the available search filters
