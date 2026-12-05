@@ -276,6 +276,14 @@ Between the scaling configurations of the experiment (`DECISIONS.md` #28), `node
 Consul agent and sampler stay), and `node.sh resume <machine>` starts it again and waits until
 every check of the machine passes, the loaded index included in Design A.
 
+All the machines of a rehearsal share one `results/<run_id>/`. `scripts/collect.sh send` takes from
+it only what belongs to the machine that sends: `fault-<machine>.txt` only from that machine, and
+the block's files (`block.txt`, `k6-*`, `control-*`) only from the machine named in `block.txt`. So
+the six sends of [the fifth session](#sending-the-results-of-a-run) work unchanged, and `runreport`
+finds one `block.txt`. The single-host sums of CPU and memory count the same computer once per
+machine, and a few searches fail with `dial: i/o timeout` from Docker Desktop: neither happens in
+the lab.
+
 Design B has its own file, `deploy/cluster/single-host-b.example.hosts` (copied to the ignored
 `single-host-b.hosts`): the lab layout of its two shards and config servers on one computer, with
 machines named `b-infra`, `b-w1`…`b-w4` and `b-lg` so that they never reuse the volumes of the
@@ -1292,7 +1300,7 @@ What is left goes to the reserve session on Friday 11.
    scripts/block.sh scaling lab-2026-12-10-a-c4 $LG scaling-1 $F
    ```
 
-   It ends by sending the sixth computer's results. [Send the other five](#sending-the-results-of-a-run).
+   It ends by sending the sixth computer's results. Then [send from all six](#sending-the-results-of-a-run).
 5. **C3, C2 and the base.** Before each block, pause one worker **on that worker**:
    `scripts/node.sh pause $M $F`. It stops only the worker; its MongoDB member stays. It returns
    once Consul has dropped it. Then run the block on the sixth computer, and send:
@@ -1363,8 +1371,9 @@ The same steps as Design A, with `b` in the run IDs and these differences:
 ### Sending the results of a run
 
 When a block ends, **wait one minute**: the sampler sends only closed minutes, and the last minute
-of the block must be closed. Then send on the five cluster machines. After a block, the sixth
-computer has already sent its own; after the `load` run, it sends too:
+of the block must be closed. Then send on **all six** machines. The sixth computer sends again
+although `block.sh` already sent its files: that first send left out the minute that was still
+open, and the second one adds its samples to the same folder:
 
 ```bash
 scripts/collect.sh send <run_id> $M $F
@@ -1411,4 +1420,9 @@ laptop.
   the bundle as `loadgen` on another lab computer, put its name and IP in the cluster files'
   `loadgen` line on the laptop, `bundle.sh hosts`, `fetch.sh` again everywhere, and restart from
   the current step.
+- **`k6 update` ends with exit `103`** in `block.txt` and in the summary of a scaling block: that is
+  expected. `block.sh` stops k6 through its API as soon as the batch is visible everywhere.
+- **`block.sh` seems stuck after the fault window, or after the batch:** k6 is writing its reports.
+  With many requests that takes minutes (up to 4 min in the rehearsal on one laptop). Wait; do
+  not stop it.
 - **The tag `lab-2026-12-10` is never moved or deleted**, and run IDs carry the real date.

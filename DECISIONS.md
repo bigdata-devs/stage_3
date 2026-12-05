@@ -2418,6 +2418,22 @@ descarga solo las de su tipo.)*
   perdido). Hallazgos, uno por PR:
   - **la vuelta de una máquina en el Diseño A** daba unos segundos de `500`: arreglado en #18
     ("Ampliación").
+  - **las muestras del sexto ordenador:** `block.sh` envía sus resultados en cuanto acaba el bloque,
+    con el último minuto aún abierto, así que sus muestras de ese minuto se quedaban atrás. El
+    RUNBOOK manda enviar desde los seis tras esperar el minuto; el segundo envío del sexto añade
+    esas muestras a la misma carpeta (comprobado);
+  - **una sola carpeta `results/` para todas las máquinas** en el ensayo de un ordenador: cada una
+    enviaba también los ficheros de las demás y `runreport` encontraba varios `block.txt`.
+    `collect.sh send` envía ahora solo lo suyo: `fault-<máquina>.txt` desde esa máquina, y los del
+    bloque (`block.txt`, `k6-*`, `control-*`) desde la que nombra `block.txt`. En el laboratorio
+    no cambia nada;
+  - **avisos en el RUNBOOK:** el `Exit 103` del paso `k6 update` es normal (`block.sh` para k6 por
+    su API), y k6 puede tardar minutos en escribir sus informes al acabar (hasta 4 min en el
+    portátil, con 1,5 millones de búsquedas).
+
+  Lo propio de un solo ordenador no se arregla: las sumas de CPU y memoria cuentan el mismo
+  ordenador una vez por máquina, y unas pocas búsquedas fallan con `dial: i/o timeout` de Docker
+  Desktop. Los resultados del ensayo no se suben: no cuentan como hosts distintos (§2.1).
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
