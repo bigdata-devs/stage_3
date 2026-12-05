@@ -8,7 +8,10 @@
 #
 # send gathers into dist/outbox/<run_id>/<machine>/ the docker logs of every container of the
 # machine, scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
-# scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh), on the infra
+# scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh), except those of
+# another machine: fault-<other>.txt, and the block's files (block.txt, k6-*, control-*) when
+# block.txt names another machine, so machines sharing one computer in a rehearsal (RUNBOOK.md,
+# "Rehearsing on one computer") each send only their own. On the infra
 # and loadgen machines the control outputs scripts/node.sh control saved since the last send, and the resource
 # samples (deploy/sampler/sample.sh): the minutes closed since the last send, joined in samples.csv
 # and taken out of dist/samples/, and the sampler's sampler-meta.txt. It writes
@@ -70,13 +73,31 @@ save_container_logs() {
   done < <(docker ps -a --filter "label=com.docker.compose.project=boogle-${machine,,}" --format '{{.Names}}')
 }
 
+block_machine() {
+  local block="$repo/results/$1/block.txt"
+  [[ -f "$block" ]] && awk '$1 == "machine" { print $2; exit }' "$block"
+  return 0
+}
+
+owned_by() {
+  local name="$1" machine="$2" block_owner="$3"
+  case "$name" in
+    fault-*.txt)                 [[ "$name" == "fault-$machine.txt" ]] ;;
+    block.txt|k6-*|control-*)    [[ -z "$block_owner" || "$block_owner" == "$machine" ]] ;;
+    *)                           return 0 ;;
+  esac
+}
+
 copy_local_results() {
-  local out="$1" saved
-  for saved in "$repo/results/$2"/*; do
+  local out="$1" run_id="$2" machine="$3" saved name block_owner
+  block_owner="$(block_machine "$run_id")"
+  for saved in "$repo/results/$run_id"/*; do
     [[ -e "$saved" ]] || continue
-    case "${saved##*/}" in
+    name="${saved##*/}"
+    case "$name" in
       collect.txt|status.txt|SHA256SUMS) die "$saved: that name is reserved for the files collect.sh writes" ;;
     esac
+    owned_by "$name" "$machine" "$block_owner" || continue
     if [[ -f "$saved" ]]; then cp "$saved" "$out/"; else echo "collect.sh: $saved is not a file and is not sent" >&2; fi
   done
   return 0
@@ -120,7 +141,7 @@ write_checksums() {
 gather() {
   local out="$1" run_id="$2" machine="$3" file="$4" kind="$5"
   mkdir -p "$out"
-  copy_local_results "$out" "$run_id"
+  copy_local_results "$out" "$run_id" "$machine"
   {
     echo "run $run_id"
     echo "machine $machine"

@@ -72,7 +72,7 @@ abajo, y el resto atiende una máquina cada uno.
     restauración.
   - Pasa a: Tomás (E2), y Alejandro y Carlos (guion del vídeo).
 - [x] **E2. Herramientas del experimento** (2026-12-04; probadas en el portátil con la base común,
-  la búsqueda leyendo de MongoDB; la prueba contra A y B va en el ensayo de E4). Lo hace Tomás.
+  la búsqueda leyendo de MongoDB; probadas contra A y B en el ensayo E4c, 2026-12-05). Lo hace Tomás.
   Son cinco: la carga de búsquedas, el muestreo por máquina, la sonda de frescura, el lanzador
   de caídas con su línea de tiempo y la conciliación de integridad.
   - Entra si: E1 está hecha.
@@ -101,8 +101,8 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] 3b, el paquete le lleva los libros (`mirror.tar.gz`) y sus imágenes (`corpus`, `control`,
       `consul`, `sampler`, `grafana/k6:2.4.0`), y `fetch.sh` acepta `loadgen` (2026-12-05, #22
       "Implementación, PR 3b").
-- [ ] **E4. Sección de la S3 en `RUNBOOK.md` y ensayo de los dos diseños en el portátil.** Lo hace
-  Tomás.
+- [x] **E4. Sección de la S3 en `RUNBOOK.md` y ensayo de los dos diseños en el portátil**
+  (2026-12-05). Lo hace Tomás.
   - Entra si: E2 y E3 están hechas.
   - Hecha si: el ensayo completo de la S3 termina sin fallos abiertos.
   - Pasa a: Alejandro y Carlos (S3).
@@ -111,10 +111,10 @@ abajo, y el resto atiende una máquina cada uno.
       máquina, y los ficheros de una sola máquina con el sexto ordenador (2026-12-05, #28
       "Implementación, E4a");
     - [x] E4b, la sección de la S3 en `RUNBOOK.md` (2026-12-05, #28 "Implementación, E4b");
-    - [ ] E4c, el ensayo de los dos diseños en el portátil siguiendo esa sección, con un PR por
-      cada arreglo. Ensayo hecho el 2026-12-05 (#28 "Implementación, E4c"). Arreglos:
+    - [x] E4c, el ensayo de los dos diseños en el portátil siguiendo esa sección, con un PR por
+      cada arreglo (2026-12-05, #28 "Implementación, E4c"). Arreglos:
       - [x] el `503 index_not_loaded` que el gateway reintenta (#18 "Ampliación");
-      - [ ] `collect.sh` envía solo lo de cada máquina, y en `RUNBOOK.md` se envía también desde
+      - [x] `collect.sh` envía solo lo de cada máquina, y en `RUNBOOK.md` se envía también desde
         el sexto ordenador y se explican el `Exit 103` de k6 y su tiempo de cierre.
 
 **Laboratorio y arreglos, en este orden:**
@@ -267,10 +267,9 @@ abajo, y el resto atiende una máquina cada uno.
    leaving home" (puntos 4 y 5), el paso 6 (los relojes, para el B), "After the session" e "If
    something fails". Tomás se la pasa el domingo 6 y el Claude de Javier la lee de ahí. El lunes,
    tras la S1, va la S2 (B).
-4. **E1, el diseño del experimento, E2, sus herramientas, y E3, el sexto ordenador: hechos
-   (2026-12-04 y 05, #28, #22).** Ahora: E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños
-   en el portátil (Tomás; hechos E4a, `pause`/`resume`, y E4b, la sección del RUNBOOK; E4c, el
-   ensayo, hecho; faltan sus arreglos). Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
+4. **E1, el diseño del experimento, E2, sus herramientas, E3, el sexto ordenador, y E4, la S3 en
+   `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
+   Lo siguiente es el laboratorio: L1 y L2 el lunes 7, y luego L3. Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
    el sexto y su IP, y se pone su línea `loadgen` en `lab.hosts` y `lab-b.hosts`, quitando su
    `MIRROR_URL`. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
@@ -279,7 +278,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-05.
-**Último commit (asunto):** `fix: let the gateway retry searches on an instance still loading its index`
+**Último commit (asunto):** `fix: send only each machine's own results and finish the experiment runbook`
 
 ---
 
