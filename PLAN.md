@@ -110,7 +110,7 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] E4a, `node.sh pause`/`resume`, para bajar de configuración sin apagar el MongoDB de la
       máquina, y los ficheros de una sola máquina con el sexto ordenador (2026-12-05, #28
       "Implementación, E4a");
-    - [ ] E4b, la sección de la S3 en `RUNBOOK.md`;
+    - [x] E4b, la sección de la S3 en `RUNBOOK.md` (2026-12-05, #28 "Implementación, E4b");
     - [ ] E4c, el ensayo de los dos diseños en el portátil siguiendo esa sección, con un PR por
       cada arreglo.
 
@@ -266,7 +266,8 @@ abajo, y el resto atiende una máquina cada uno.
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento, E2, sus herramientas, y E3, el sexto ordenador: hechos
    (2026-12-04 y 05, #28, #22).** Ahora: E4, la S3 en `RUNBOOK.md` y el ensayo de los dos diseños
-   en el portátil (Tomás; hecho E4a, `pause`/`resume`; sigue E4b, la sección del RUNBOOK). Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
+   en el portátil (Tomás; hechos E4a, `pause`/`resume`, y E4b, la sección del RUNBOOK; sigue E4c, el
+   ensayo). Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
    el sexto y su IP, y se pone su línea `loadgen` en `lab.hosts` y `lab-b.hosts`, quitando su
    `MIRROR_URL`. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
@@ -275,7 +276,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-05.
-**Último commit (asunto):** `feat: pause and resume one worker between scaling configurations`
+**Último commit (asunto):** `docs: add the fifth lab session with the experiments to the runbook`
 
 ---
 

@@ -9,8 +9,9 @@ The lab machines start empty and cannot clone the private repository. They get t
 images from the **lab bundle** ([The lab bundle](#the-lab-bundle), `DECISIONS.md` #21). The first
 session follows [First lab session](#first-lab-session), the second
 [Second lab session](#second-lab-session-2026-12-02), the third
-[Third lab session](#third-lab-session-2026-12-07-design-a). Benchmark and chaos commands are added
-here in Phase 4.
+[Third lab session](#third-lab-session-2026-12-07-design-a), the fourth
+[Fourth lab session](#fourth-lab-session-2026-12-07-after-the-third-design-b), and the experiments
+[Fifth lab session](#fifth-lab-session-2026-12-10-the-experiments).
 
 ## 1. The machines
 
@@ -1152,3 +1153,262 @@ primary of `boogle-rs1`.
 
 `node.sh down` on the four workers and then on `pc-1427`, after the last `accept`. Then
 `scripts/bundle.sh stop` on the laptop.
+
+## Fifth lab session (2026-12-10): the experiments
+
+Thursday 2026-12-10, 14:30–18:30 (and 19:30–21:30 if needed). Alejandro and Carlos run it. The goal
+is the paired comparison of `DECISIONS.md` #28 in both designs, plus the video (P4 in `PLAN.md`):
+- the base load and its check;
+- four scaling configurations, from C4 down to the base;
+- the faults F1, F2 and F3;
+- the integrity reconciliations.
+
+Each block is **one command on the sixth computer**, the load generator (`loadgen`,
+`DECISIONS.md` #22). It runs k6, `control` and the probe, and serves the book mirror. Its results
+leave the lab as soon as the block ends.
+
+| Machine | Design A (`lab.hosts`) | Design B (`lab-b.hosts`) | `fetch.sh` kind |
+|---|---|---|---|
+| `pc-1427` | infra, `data` | infra, `data`, `rs1` | `infra,data` |
+| `pc-1424` | worker, `data` | worker, `data` | `worker,data` |
+| `pc-1423` | worker, `data` | worker, `data` | `worker,data` |
+| `pc-1415` | worker | worker, `rs1` | `worker,data` |
+| `pc-1416` | worker | worker, `rs1` | `worker,data` |
+| sixth computer | `loadgen` | `loadgen` | `loadgen` |
+
+`pc-1415` and `pc-1416` fetch `worker,data` so that the MongoDB image is already there for Design
+B.
+
+| Configuration | Workers | Paused before it | Update batch |
+|---|---|---|---|
+| C4 | `pc-1424`, `pc-1423`, `pc-1415`, `pc-1416` | — | `scaling-1` |
+| C3 | `pc-1423`, `pc-1415`, `pc-1416` | `pc-1424` | `scaling-2` |
+| C2 | `pc-1415`, `pc-1416` | `pc-1423` | `scaling-3` |
+| Base | `pc-1416` | `pc-1415` | `scaling-4` |
+
+| Fault | Machines killed together | Update batch | A (limit 3) | B (limit 2) |
+|---|---|---|---|---|
+| F1 | `pc-1424` | `fault-1` | within | within |
+| F2 | `pc-1424`, `pc-1416` | `fault-2` | within | at the limit |
+| F3 | `pc-1424`, `pc-1415`, `pc-1416` | `fault-3` | within | limit test: `boogle-rs1` loses its majority |
+
+Run IDs: `lab-2026-12-10-<design>-<step>`, with step `load`, `c4`, `c3`, `c2`, `base`, `f1`, `f2` or
+`f3`. Example: `lab-2026-12-10-a-c3`. A rerun adds `-2`.
+
+**Time budget** (#28): about 12 min to deploy and load, about 12 min per configuration, and about
+24 min of faults. That is about 85 min per design, and 3 h for both with the switch. If time runs
+short, this order:
+1. C2 and C4 of both designs;
+2. F1;
+3. the base and C3;
+4. F2;
+5. F3.
+
+What is left goes to the reserve session on Friday 11.
+
+### Before leaving home
+
+1. The Integrador has tagged the commit to deploy as `lab-2026-12-10` (L5 in `PLAN.md`). The tag
+   includes the cluster files with the sixth computer's `loadgen` line and no `MIRROR_URL`. The
+   client levels come from the Wednesday check (#28). If they are not `1,25,100,200`, the
+   Integrador gives the new `LEVELS`.
+2. On the laptop that goes to the lab, build the bundle. It checks the book mirror first and stops
+   if a book is missing (`corpus/README.md`), then copy `dist/lab-2026-12-10/` to a USB stick:
+
+   ```bash
+   git fetch --tags && scripts/bundle.sh build lab-2026-12-10
+   ```
+
+3. Docker Desktop running on the laptop. Its Windows firewall open on 8090 (the bundle and the
+   results). The laptop no longer serves the mirror: the sixth computer does.
+4. Agree who sits at which machine. During F2 and F3, one person per failed machine runs the
+   command `block.sh` prints. The others watch the loadgen terminal.
+
+### 1. Set up (once, for both designs)
+
+1. On the laptop, check the IP. It must be the one in `RESULTS_URL` in `lab.hosts` and
+   `lab-b.hosts`; if not, fix both and `bundle.sh hosts`. Then serve:
+
+   ```bash
+   scripts/bundle.sh serve lab-2026-12-10 && scripts/bundle.sh hosts lab-2026-12-10
+   ```
+
+2. On every machine, the sixth computer included, remove the previous session's Boogle containers,
+   volumes and networks ([section 4](#4-bring-the-cluster-up)). Then fetch the bundle with the kind
+   in the first table:
+
+   ```bash
+   cd ~ && curl -fsSO http://<laptop-ip>:8090/fetch.sh && bash fetch.sh http://<laptop-ip>:8090 worker,data
+   ```
+
+3. In **every terminal** of every machine, set the three names once. `M` is that machine's own
+   name; `LG` is the sixth computer's name, as in the cluster file:
+
+   ```bash
+   cd ~/boogle && export M=pc-1424 LG=<sixth computer> F=deploy/cluster/lab.hosts
+   ```
+
+4. On each of the six machines, the clock, for `clocks.txt` later. Copy the six outputs into
+   `docs/cluster/inventory.md`:
+
+   ```bash
+   hostname; date -u +%T.%N; chronyc tracking | grep -E 'Reference ID|System time|Leap status'
+   ```
+
+### 2. Design A
+
+1. **Start it.** On `pc-1427`, `pc-1424` and `pc-1423`: `scripts/node.sh data $M $F`. Then on
+   `pc-1427`: `scripts/node.sh init $M $F`, which ends with `primary: 10.22.146.91:27017`. Then
+   `scripts/node.sh up $M $F` on `pc-1427`, the four workers and the sixth computer, in that
+   order.
+2. **Check it.** On the sixth computer, `scripts/net_check.sh $F`: every port `open`. Then
+   `scripts/node.sh status $M $F`: six Consul members `alive`.
+3. **`lab-2026-12-10-a-load`, the base load.** On the sixth computer, load the smoke set, then the
+   base set. Its `run finished` line gives the ingestion rate (`books_per_second`):
+
+   ```bash
+   scripts/node.sh control $LG $F -- -ids "$(awk -F, 'NR > 1 && $1 == "smoke" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+   ```bash
+   scripts/node.sh control $LG $F -- -ids "$(awk -F, 'NR > 1 && $1 == "base" { print $2 }' corpus/manifest.csv | paste -sd, -)"
+   ```
+
+   About 40 s after the base load ends, every worker loads snapshot 2 with 1020 books (`docker logs
+   boogle-$M-worker-1 2>&1 | grep "index snapshot loaded"` on each worker). Then the check: 29 of
+   29, every line with `index_version=2`. **If it is not 29 of 29, stop: the run is not valid** (#28,
+   phase 2). Tell the Integrador.
+
+   ```bash
+   scripts/node.sh control $LG $F -- -check-queries /usr/share/boogle/expected/smoke+base.json
+   ```
+
+   Then [send the results](#sending-the-results-of-a-run) as `lab-2026-12-10-a-load`.
+4. **`lab-2026-12-10-a-c4`.** On the sixth computer (add `LEVELS=...` in front if the Integrador
+   gave other levels). It runs 20 s of warm-up, 3 repetitions of the levels, then the batch
+   `scaling-1` at 25 clients, about 12 min:
+
+   ```bash
+   scripts/block.sh scaling lab-2026-12-10-a-c4 $LG scaling-1 $F
+   ```
+
+   It ends by sending the sixth computer's results. [Send the other five](#sending-the-results-of-a-run).
+5. **C3, C2 and the base.** Before each block, pause one worker **on that worker**:
+   `scripts/node.sh pause $M $F`. It stops only the worker; its MongoDB member stays. It returns
+   once Consul has dropped it. Then run the block on the sixth computer, and send:
+
+   | Pause, on that machine | Then, on the sixth computer |
+   |---|---|
+   | `pc-1424` | `scripts/block.sh scaling lab-2026-12-10-a-c3 $LG scaling-2 $F` |
+   | `pc-1423` | `scripts/block.sh scaling lab-2026-12-10-a-c2 $LG scaling-3 $F` |
+   | `pc-1415` | `scripts/block.sh scaling lab-2026-12-10-a-base $LG scaling-4 $F` |
+
+6. **Bring the three back** for the faults: `scripts/node.sh resume $M $F` on `pc-1415`, `pc-1423`
+   and `pc-1424`. Each one returns once its worker serves the current snapshot.
+7. **The faults.** On the sixth computer:
+
+   ```bash
+   scripts/block.sh fault lab-2026-12-10-a-f1 $LG fault-1 pc-1424 $F
+   ```
+
+   - It prints second 0, two minutes ahead, and, for each failed machine, the exact command to run
+     there. Run it on that machine at once: it waits for its seconds by itself, kills at second
+     60 and restores at second 180, and waits until the machine is healthy.
+   - The block keeps 25 clients searching, sends the batch `fault-1` at second 0, and reconciles at
+     second 150 (machines down) and after the window. It lasts about 10 min.
+   - Then [send](#sending-the-results-of-a-run) from all six.
+   - Before the next fault, `scripts/node.sh status pc-1427 $F` on `pc-1427` must show four workers
+     in the routing pool.
+
+   Then F2 and F3 the same way:
+
+   ```bash
+   scripts/block.sh fault lab-2026-12-10-a-f2 $LG fault-2 pc-1424,pc-1416 $F
+   ```
+
+   ```bash
+   scripts/block.sh fault lab-2026-12-10-a-f3 $LG fault-3 pc-1424,pc-1415,pc-1416 $F
+   ```
+
+### 3. Switch to Design B
+
+On every machine: `scripts/node.sh down $M $F`, then remove the containers, volumes and networks
+([section 4](#4-bring-the-cluster-up)). The bundle has `lab-b.hosts`, so nothing needs to be
+fetched. In every terminal: `export F=deploy/cluster/lab-b.hosts`.
+
+### 4. Design B
+
+The same steps as Design A, with `b` in the run IDs and these differences:
+
+1. **Start it.** `scripts/node.sh data $M $F` on **all five** cluster machines, at the same time if
+   possible. Then on `pc-1427`, `scripts/node.sh init $M $F`, which ends with `balancer enabled:
+   false`. Then `up` on `pc-1427`, the four workers and the sixth computer.
+2. **Check it.** `scripts/node.sh status pc-1427 $F` on `pc-1427` shows three replica sets with a
+   primary, the two shards with their zones, and the clocks. Write the largest `offset_ms` down.
+3. **`lab-2026-12-10-b-load`.** The same two loads. There is no snapshot to wait for. Then the
+   check, 29 of 29.
+4. **C4, C3, C2 and the base**, with the same pauses and batches, and run IDs `lab-2026-12-10-b-c4`
+   … `-b-base`. Every worker of Design B has a MongoDB member: `pause` keeps it running, so the
+   data layer stays the same in every configuration.
+5. **Resume** the three, then **F1, F2 and F3** with `-b-f1`, `-b-f2`, `-b-f3`.
+   - F2 sits at Design B's declared limit.
+   - F3 is a **limit test**: `boogle-rs1` loses its majority, and searches that need the upper
+     shard fail while it lasts. That is the expected result, not an error of the session.
+   - After F3, `node.sh status pc-1427 $F` must show `boogle-rs1` with a primary again.
+6. **Optional, only if time is left** (#28): the limit test with `pc-1424` and `pc-1423` down, which
+   leaves the config servers without a majority, as `lab-2026-12-10-b-f4`, with the batch
+   `fault-3` again. All 200 update books are in by then, so its batch step is refused: the
+   block still measures the searches and reconciles.
+
+### Sending the results of a run
+
+When a block ends, **wait one minute**: the sampler sends only closed minutes, and the last minute
+of the block must be closed. Then send on the five cluster machines. After a block, the sixth
+computer has already sent its own; after the `load` run, it sends too:
+
+```bash
+scripts/collect.sh send <run_id> $M $F
+```
+
+On the laptop, once the six have sent:
+
+```bash
+scripts/collect.sh accept <run_id>
+```
+
+Do not start the next block before `accept` worked. If the upload fails, use the USB stick
+([section 7](#7-take-the-results-off-the-lab)).
+
+### Before leaving
+
+`node.sh down` on every machine, after the last `accept`. Then `scripts/bundle.sh stop` on the
+laptop.
+
+### After the session
+
+1. For each run, on the laptop:
+   - write `results/<run_id>/clocks.txt`, one `<machine> <offset_ms>` line per machine: how many
+     ms the machine's clock is ahead of the sixth computer's. From the `System time` lines of step
+     1.4, count `fast` as positive and `slow` as negative, and subtract the sixth computer's value
+     from the machine's;
+   - then `go run ./cmd/runreport results/<run_id>`, which writes `timeline.csv`, `summary.md`
+     and `resources.csv`;
+   - then write `results/<run_id>/README.md`: what ran, the tag and commit, the faults with their
+     times, and anything unusual.
+2. `git pull`, then commit the new `results/` folders and `docs/cluster/inventory.md` straight to
+   `main` (`CLAUDE.md` §6).
+3. Anything that failed goes to the Inbox of `PLAN.md`: the date, who, which step and the exact
+   error. Tell the Integrador which runs are missing, for Friday.
+
+### If something fails
+
+- **A block stops halfway:** do not reuse its run ID. Send what it left, note it in the Inbox, and
+  run it again as `<run_id>-2`.
+- **A fault machine does not come back** (`fault.sh restore` fails after 3 min): on that machine,
+  `scripts/node.sh up $M $F`. Before the next block, `node.sh status pc-1427 $F` must show every
+  member and four workers.
+- **The sixth computer fails:** it runs no service of the cluster, so the cluster is fine. Fetch
+  the bundle as `loadgen` on another lab computer, put its name and IP in the cluster files'
+  `loadgen` line on the laptop, `bundle.sh hosts`, `fetch.sh` again everywhere, and restart from
+  the current step.
+- **The tag `lab-2026-12-10` is never moved or deleted**, and run IDs carry the real date.
