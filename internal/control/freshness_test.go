@@ -195,6 +195,40 @@ func TestFreshnessProbeSettlesFailedBooks(t *testing.T) {
 	}
 }
 
+func TestFreshnessProbeSubmitsAtItsSubmissionMoment(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		delay   time.Duration
+		atLeast time.Duration
+	}{
+		{"moment ahead", 30 * time.Millisecond, 30 * time.Millisecond},
+		{"moment already passed", -time.Second, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			board := newFakeBoard(map[models.BookID]tasks.Pipeline{})
+			board.onRead = indexEverySubmittedBook
+			searcher := newFakeSearcher()
+			searcher.show("http://a", 3)
+			started := time.Now()
+			probe, err := NewFreshnessProbe(board, &fakeInstances{instances: []SearchInstance{instanceA}}, searcher,
+				FreshnessSettings{Interval: time.Millisecond, QueriesPerInstance: 4, ResultLimit: 100,
+					SubmitAt: started.Add(test.delay)})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			report, err := probe.Run(context.Background(), "fault-1", probeBooks(3))
+
+			if err != nil || len(board.submitted) != 1 {
+				t.Fatalf("Run: %v, submitted %v; want book 3 submitted", err, board.submitted)
+			}
+			if waited := report.StartedAt.Sub(started); waited < test.atLeast || waited > test.atLeast+time.Second {
+				t.Fatalf("submitted %s after the start, want about %s", waited, test.atLeast)
+			}
+		})
+	}
+}
+
 func TestFreshnessProbeKeepsWatchingForItsHoldOnceEveryBookIsVisible(t *testing.T) {
 	board := newFakeBoard(map[models.BookID]tasks.Pipeline{})
 	rounds := 0

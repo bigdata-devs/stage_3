@@ -1322,8 +1322,12 @@ What is left goes to the reserve session on Friday 11.
    - It prints second 0, two minutes ahead, and, for each failed machine, the exact command to run
      there. Run it on that machine at once: it waits for its seconds by itself, kills at second
      60 and restores at second 180, and waits until the machine is healthy.
-   - The block keeps 25 clients searching, sends the batch `fault-1` at second 0, and reconciles at
+   - The block keeps 25 clients searching, sends the batch `fault-1` at second 59, one second
+     before the kill, so that the failed machine still has tasks in flight, and reconciles at
      second 150 (machines down) and after the window. It lasts about 10 min.
+   - If it ends with `WARNING: no task was in flight on the failed machines`, no task was taken
+     over: run the same fault again as `<run_id>-2`
+     (see [If something fails](#if-something-fails-1)).
    - Then [send](#sending-the-results-of-a-run) from all six.
    - Before the next fault, `scripts/node.sh status pc-1427 $F` on `pc-1427` must show four workers
      in the routing pool.
@@ -1413,6 +1417,10 @@ laptop.
 
 - **A block stops halfway:** do not reuse its run ID. Send what it left, note it in the Inbox, and
   run it again as `<run_id>-2`.
+- **A fault block ends with `WARNING: no task was in flight on the failed machines`:** the failed
+  machines had no unfinished task, so no takeover was seen (§4.2, §5.3). Send it as usual, then
+  run the same fault again as `<run_id>-2`, once. If the rerun warns too, keep both and note it in
+  the Inbox.
 - **A fault machine does not come back** (`fault.sh restore` fails after 3 min): on that machine,
   `scripts/node.sh up $M $F`. Before the next block, `node.sh status pc-1427 $F` must show every
   member and four workers.

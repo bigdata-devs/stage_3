@@ -42,6 +42,16 @@ func TestParseConfigKeepsTheHoldOfABatchShorterThanTheWait(t *testing.T) {
 	}
 }
 
+func TestParseConfigReadsTheSubmissionMomentOfABatch(t *testing.T) {
+	config, err := parseConfig([]string{"-batch", "fault-1", "-consul", "http://consul:8500", "-submit-at", "2026-12-10T09:01:59.000Z"})
+	if err != nil || !config.submitTime.Equal(time.Date(2026, 12, 10, 9, 1, 59, 0, time.UTC)) {
+		t.Fatalf("parseConfig = %+v, %v; want the batch submitted at 09:01:59 UTC", config, err)
+	}
+	if _, err := parseConfig([]string{"-batch", "fault-1", "-consul", "http://consul:8500", "-submit-at", "09:01:59"}); err == nil {
+		t.Fatal("a submission moment without a date was accepted")
+	}
+}
+
 func TestReadBatchTakesTheBooksAndProbeWordsOfTheCommittedWorkload(t *testing.T) {
 	plan, err := readBatch("../../corpus/workload.json", "scaling-1")
 

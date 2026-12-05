@@ -129,6 +129,35 @@ func TestWriteSummaryReportsTheFaultSections(t *testing.T) {
 	}
 }
 
+func TestWriteSummaryWarnsWhenAFaultRunRetriedNoTask(t *testing.T) {
+	warning := "no task was in flight on the failed machines: takeover not observed"
+	for _, test := range []struct {
+		name       string
+		block      string
+		reconciled map[string]string
+		warns      bool
+	}{
+		{"fault run without retried tasks", "fault", map[string]string{"books": "20", "retried_tasks": "0"}, true},
+		{"fault run with retried tasks", "fault", map[string]string{"books": "20", "retried_tasks": "2"}, false},
+		{"fault run whose count is missing", "fault", map[string]string{"books": "20"}, true},
+		{"scaling run", "scaling", map[string]string{"books": "20", "retried_tasks": "0"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			run := faultRun()
+			run.Block.Settings["block"] = test.block
+			run.Controls["reconcile-after"] = ControlLog{Step: "reconcile-after", Reconciled: test.reconciled}
+			output := &bytes.Buffer{}
+
+			if err := WriteSummary(output, run, BuildTimeline(run)); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(output.String(), warning) != test.warns {
+				t.Fatalf("warning shown %v, want %v:\n%s", !test.warns, test.warns, output.String())
+			}
+		})
+	}
+}
+
 func TestWriteTimelineLeavesUnknownCellsEmpty(t *testing.T) {
 	output := &bytes.Buffer{}
 	seconds := []Second{{Offset: -1, Start: second(-1), Clients: unknown, Ready: unknown, Routing: 2, Events: []string{}}}

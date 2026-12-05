@@ -13,9 +13,12 @@
 #   CLIENTS clients, and k6 stops once every book is visible on every ready search instance.
 # fault: picks second 0, LEAD_S seconds ahead, and prints the command each failed machine runs:
 #   scripts/fault.sh kill at second KILL_AT_S, then restore at RESTORE_AT_S. k6 holds CLIENTS
-#   clients from K6_LEAD_S seconds before second 0 to WINDOW_S; the batch is submitted at second 0
-#   and its probe logs every change of the ready instances until WINDOW_S; control -reconcile runs
-#   at DURING_AT_S, with the machines down, and again once the window ends.
+#   clients from K6_LEAD_S seconds before second 0 to WINDOW_S; until the kill only searches run
+#   (the healthy baseline). control -batch starts at second 0 and submits the batch BATCH_LEAD_S
+#   seconds before the kill (-submit-at), so its ingest and index tasks are still in flight when
+#   the machines fail; its probe logs every change of the ready instances until WINDOW_S.
+#   control -reconcile runs at DURING_AT_S, with the machines down, and again once the window
+#   ends; if it found no retried task, the block warns that the takeover was not observed.
 # Everything goes to results/<run_id>/, which must not hold a block yet: block.txt (settings, the
 # machine's kind and the design as scripts/node.sh env reports them, and the UTC time of every
 # step), k6-<step>.txt/.json/.csv/_shards.csv, k6-<step>-raw.csv.gz (the
@@ -24,10 +27,11 @@
 # Then scripts/collect.sh send takes it off the lab with the machine's logs and samples.
 # Settings from the environment, with their defaults: GATEWAY_URL (http://<infra ip>:7003),
 # CLIENTS (25), LEVELS (1,25,100,200), REPETITIONS (3), RAMP_S (10), HOLD_S (30), WARMUP_S (20),
-# UPDATE_MAX_S (900), LEAD_S (120), K6_LEAD_S (30), KILL_AT_S (60), DURING_AT_S (150),
-# RESTORE_AT_S (180), WINDOW_S (480), K6_API_PORT (6565), K6_IMAGE (grafana/k6:2.4.0, used when
-# k6 is not installed), SEND (yes; no skips collect.sh send) and CONTROL_CMD, the command that
-# runs control (default: scripts/node.sh control <machine> <cluster-file> --).
+# UPDATE_MAX_S (900), LEAD_S (120), K6_LEAD_S (30), KILL_AT_S (60), BATCH_LEAD_S (1),
+# DURING_AT_S (150), RESTORE_AT_S (180), WINDOW_S (480), K6_API_PORT (6565), K6_IMAGE
+# (grafana/k6:2.4.0, used when k6 is not installed), SEND (yes; no skips collect.sh send) and
+# CONTROL_CMD, the command that runs control (default: scripts/node.sh control <machine>
+# <cluster-file> --).
 # Works unchanged in Git Bash on Windows and in bash on Linux.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -43,6 +47,7 @@ UPDATE_MAX_S="${UPDATE_MAX_S:-900}"
 LEAD_S="${LEAD_S:-120}"
 K6_LEAD_S="${K6_LEAD_S:-30}"
 KILL_AT_S="${KILL_AT_S:-60}"
+BATCH_LEAD_S="${BATCH_LEAD_S:-1}"
 DURING_AT_S="${DURING_AT_S:-150}"
 RESTORE_AT_S="${RESTORE_AT_S:-180}"
 WINDOW_S="${WINDOW_S:-480}"
@@ -62,14 +67,15 @@ check_name() {
 
 check_settings() {
   local name
-  for name in CLIENTS REPETITIONS RAMP_S HOLD_S WARMUP_S UPDATE_MAX_S LEAD_S K6_LEAD_S KILL_AT_S DURING_AT_S \
-    RESTORE_AT_S WINDOW_S K6_API_PORT; do
+  for name in CLIENTS REPETITIONS RAMP_S HOLD_S WARMUP_S UPDATE_MAX_S LEAD_S K6_LEAD_S KILL_AT_S BATCH_LEAD_S \
+    DURING_AT_S RESTORE_AT_S WINDOW_S K6_API_PORT; do
     [[ "${!name}" =~ ^[0-9]+$ ]] || die "$name must be a whole number of seconds or clients, got '${!name}'"
   done
   [[ "$LEVELS" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "LEVELS must be a comma list of client counts, got '$LEVELS'"
   [[ "$K6_LEAD_S" -gt "$RAMP_S" && "$LEAD_S" -gt "$K6_LEAD_S" ]] || die "need RAMP_S < K6_LEAD_S < LEAD_S"
   [[ "$KILL_AT_S" -lt "$DURING_AT_S" && "$DURING_AT_S" -lt "$RESTORE_AT_S" && "$RESTORE_AT_S" -lt "$WINDOW_S" ]] ||
     die "need KILL_AT_S < DURING_AT_S < RESTORE_AT_S < WINDOW_S"
+  [[ "$BATCH_LEAD_S" -lt "$KILL_AT_S" ]] || die "need BATCH_LEAD_S < KILL_AT_S"
 }
 
 now() {
@@ -255,13 +261,28 @@ run_fault() {
   k6_run fault "$CLIENTS" $((WINDOW_S + K6_LEAD_S - RAMP_S)) raw &
   k6_pid=$!
   sleep_until "$second_0"
-  control_step batch -batch "$batch" -hold "${WINDOW_S}s" &
+  # control starts now and waits for the submission moment itself: its container takes a few
+  # seconds to start, which would otherwise push the batch past the kill.
+  control_step batch -batch "$batch" -submit-at "$(at_second $((second_0 + KILL_AT_S - BATCH_LEAD_S)))" \
+    -hold "$((WINDOW_S - KILL_AT_S + BATCH_LEAD_S))s" &
   batch_pid=$!
   sleep_until $((second_0 + DURING_AT_S))
   control_step reconcile-during -reconcile
   wait "$k6_pid" || true
   wait "$batch_pid" || true
   control_step reconcile-after -reconcile
+  check_takeover
+}
+
+# A fault run must catch tasks in flight on the failed machines (DECISIONS.md #28): when the last
+# reconciliation found no retried task, the takeover was not observed and the run is repeated.
+check_takeover() {
+  local retried
+  retried="$(sed -n 's/.*\[CONTROL\] reconcile finished.* retried_tasks=\([0-9]*\).*/\1/p' \
+    "$results/control-reconcile-after.txt" 2>/dev/null | tail -n 1 || true)"
+  [[ "$retried" == 0 ]] || return 0
+  echo "block.sh: WARNING: no task was in flight on the failed machines: takeover not observed." \
+    "Repeat this fault run as $run_id-2 (RUNBOOK.md)." >&2
 }
 
 start_block() {
@@ -280,7 +301,7 @@ start_block() {
     echo "k6 $(k6_version)"
     echo "clients $CLIENTS levels $LEVELS repetitions $REPETITIONS ramp_s $RAMP_S hold_s $HOLD_S warmup_s $WARMUP_S"
     [[ "$kind" != fault ]] ||
-      echo "lead_s $LEAD_S k6_lead_s $K6_LEAD_S kill_at_s $KILL_AT_S during_at_s $DURING_AT_S restore_at_s $RESTORE_AT_S window_s $WINDOW_S"
+      echo "lead_s $LEAD_S k6_lead_s $K6_LEAD_S kill_at_s $KILL_AT_S batch_lead_s $BATCH_LEAD_S during_at_s $DURING_AT_S restore_at_s $RESTORE_AT_S window_s $WINDOW_S"
   } > "$block_file"
   event block_started_at
 }
