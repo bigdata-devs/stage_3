@@ -68,7 +68,8 @@ func lastRequest(requests []Request) time.Time {
 	return last.Add(time.Millisecond)
 }
 
-// WriteSummary writes the summary of the run as Markdown: the block and its steps, the fault
+// WriteSummary writes the summary of the run as Markdown: the block and its steps, the thread
+// counts of every worker (§2.1), the fault
 // timings, availability per window and the periods without service (§5.2), how the ready
 // instances and the routing pool followed the fault (§3.3), the integrity reconciliations
 // (§5.3), the batch's freshness and, when the run has them, the scaling levels with their
@@ -77,6 +78,7 @@ func WriteSummary(writer io.Writer, run Run, seconds []Second) error {
 	report := &markdown{writer: writer}
 	report.header(run)
 	report.steps(run)
+	report.threads(run)
 	report.faults(run)
 	report.availability(run, seconds)
 	report.scaling(run)

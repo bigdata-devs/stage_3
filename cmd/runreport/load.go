@@ -35,7 +35,7 @@ func loadRun(runFolder string) (runreport.Run, error) {
 	}
 	run := runreport.Run{ID: filepath.Base(filepath.Clean(runFolder)), Controls: map[string]runreport.ControlLog{},
 		Faults: []runreport.Fault{}, Membership: []runreport.MembershipChange{}, Offsets: map[string]time.Duration{},
-		Reports: []runreport.K6Report{}, Samples: []runreport.Sample{}}
+		Reports: []runreport.K6Report{}, Samples: []runreport.Sample{}, Threads: []runreport.WorkerThreads{}}
 	if run.Block, err = readWith(filepath.Join(driver.path, "block.txt"), runreport.ParseBlock); err != nil {
 		return run, err
 	}
@@ -46,6 +46,7 @@ func loadRun(runFolder string) (runreport.Run, error) {
 		func(run *runreport.Run) error { return loadSamples(run, folders) },
 		func(run *runreport.Run) error { return loadFaults(run, folders) },
 		func(run *runreport.Run) error { return loadGateway(run, folders) },
+		func(run *runreport.Run) error { return loadThreads(run, folders) },
 		func(run *runreport.Run) error { return loadClocks(run, runFolder) },
 	} {
 		if err := load(&run); err != nil {
@@ -200,6 +201,28 @@ func loadGateway(run *runreport.Run, folders []machineFolder) error {
 			run.GatewayMachine = run.Block.Settings["machine"]
 		}
 		return nil
+	}
+	return nil
+}
+
+func loadThreads(run *runreport.Run, folders []machineFolder) error {
+	for _, folder := range folders {
+		paths, _ := filepath.Glob(filepath.Join(folder.path, "*worker*.txt"))
+		for _, path := range paths {
+			starts, err := readWith(path, runreport.ParseWorkerThreads)
+			if err != nil {
+				return err
+			}
+			if len(starts) == 0 {
+				continue
+			}
+			last := starts[len(starts)-1]
+			last.Machine = folder.machine
+			if folder.machine == "" {
+				last.Machine = run.Block.Settings["machine"]
+			}
+			run.Threads = append(run.Threads, last)
+		}
 	}
 	return nil
 }

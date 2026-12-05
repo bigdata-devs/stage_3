@@ -36,6 +36,7 @@ func run(arguments []string) error {
 	if config.snapshot.exportFile != "" {
 		return exportSnapshot(config.snapshot.exportFile)
 	}
+	logConcurrency(context.Background(), config)
 	datamart, err := openDatamart()
 	if err != nil {
 		return err

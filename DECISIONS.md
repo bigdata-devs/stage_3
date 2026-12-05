@@ -126,7 +126,8 @@ que una entrada nueva de este fichero diga lo contrario.
      búsquedas, se reparten las lecturas entre las copias.
   10. **Diferencias inevitables con el Diseño A** (§4.1), que van al informe: en el B todo MongoDB
       pasa por `mongos`, también la lista de tareas, y hay más procesos de MongoDB en las máquinas
-      medidas.
+      medidas. Como ningún contenedor tiene límites de CPU, las trabajadoras del B comparten la
+      CPU con más procesos que las del A (#28, "Implementación, hilos y CPU de cada ejecución").
 - **Comparación de dónde vive el índice:**
 
   | | Diseño A (#25) | Diseño B |
@@ -1955,7 +1956,9 @@ descarga solo las de su tipo.)*
   - cada búsqueda lleva una etiqueta con el trozo de B que toca: el de abajo, el de arriba o los
     dos (el corte está en `lentement`, #3). En A sirve de control.
 - **3. Las configuraciones.** Base y 3 configuraciones, iguales en A y B (§4.1). Una instancia de
-  cada oficio por trabajadora y los mismos límites de CPU en los dos diseños.
+  cada oficio por trabajadora. Ningún diseño pone límites de CPU ni de memoria a sus
+  contenedores; lo que eso cambia entre A y B está en "Implementación, hilos y CPU de cada
+  ejecución", abajo.
 
   | Config. | Trabajadoras | Instancias por oficio |
   |---|---|---|
@@ -2515,6 +2518,35 @@ descarga solo las de su tipo.)*
       `in_progress`, 0 `duplicated`. Después, 1.040 de 1.040 intactos y 5 tareas retomadas;
     - en los dos, los 20 libros de la tanda tienen en MongoDB exactamente los postings que da el
       corpus: el recuento esperado y el del indexador cuadran.
+- **Implementación, hilos y CPU de cada ejecución (2026-12-05).** Sale de la revisión completa del
+  2026-12-05, puntos 6 y 7.
+  - **Hilos (§2.1).** El enunciado pide dar por separado las máquinas, las instancias y los
+    hilos internos. Hasta ahora los hilos solo estaban en el README y no quedaban apuntados en
+    cada ejecución.
+    - Cada trabajadora escribe al arrancar una línea `[WORKER] concurrency` con:
+      - `node` y `roles`;
+      - `ingest_workers` (`-workers`, bucles que reclaman tareas de ingesta, 8 por defecto);
+      - `max_concurrent_updates` (libros indexados a la vez, 8 por defecto);
+      - `gomaxprocs` y `num_cpu`, leídos del runtime de Go en esa máquina.
+    - `collect.sh send` ya se lleva los logs de cada contenedor. `runreport` lee la última línea de
+      cada trabajadora y añade a `summary.md` la tabla "Threads per worker (§2.1)". Si no la
+      encuentra, dice "Not recorded" y no inventa nada.
+    - Las búsquedas no tienen un número fijo de hilos: cada petición va en su goroutine.
+  - **CPU (§4.1).** El punto 3 decía "los mismos límites de CPU en los dos diseños", pero ningún
+    compose pone límites. Se corrige: ningún diseño los tiene. Cada proceso usa la máquina entera,
+    como en el Stage 2.
+    - Eso deja una diferencia inevitable entre A y B, que va al informe. En el laboratorio
+      (`lab.hosts`, `lab-b.hosts`) cada máquina de trabajadora corre, además de la trabajadora y
+      su agente de Consul:
+
+      | Máquina | Diseño A | Diseño B |
+      |---|---|---|
+      | `pc-1424`, `pc-1423` | `mongod` de `rs0` | `mongod` de `rs0`, config server, `mongos` |
+      | `pc-1415`, `pc-1416` | nada más | `mongod` de `rs1`, `mongos` |
+
+    - No se iguala poniendo límites: el reparto de CPU entre la trabajadora y MongoDB es parte de
+      lo que cuesta cada diseño (§4.2, "including the cost of data replicas and supporting
+      processes"). Se mide con el muestreo por contenedor (PR 3) y se cuenta en el informe.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
