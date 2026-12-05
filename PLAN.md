@@ -191,7 +191,10 @@ abajo, y el resto atiende una máquina cada uno.
     - la recomendación incluye sus límites y lo que la cambiaría;
     - la revisión de fin de la Fase 4 está hecha.
   - Pasa a: todos (informe).
-- [ ] **A2. Informe PDF y `README.md`.** Lo hace Tomás, con los borradores del equipo.
+- [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
+  viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
+  antes de la entrega (decidido por Tomás el 2026-12-05: el informe va al final, sin borradores
+  previos del equipo).
   - Entra si: A1 está hecha.
   - Hecha si:
     - la matriz de requisitos está en verde;
@@ -220,11 +223,6 @@ abajo, y el resto atiende una máquina cada uno.
   - Entra si: es el ensayo del miércoles o la S3.
   - Hecha si: su `results/` está en `main`.
   - Pasa a: Tomás.
-- [ ] **P3. Borradores de las partes del informe que no necesitan resultados**: objetivos, cambios
-  desde el Stage 2 y método. Los hacen Javier, Alejandro, Carlos y Aythami, fuera del repo.
-  - Entra si: nada; el método, cuando E1 esté hecha.
-  - Hecha si: el texto está en manos de Tomás.
-  - Pasa a: Tomás (A2).
 - [ ] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos.
   - Entra si: E1 está hecha (el guion) y L6 está hecha (subirlo).
   - Hecha si:
@@ -278,7 +276,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-05.
-**Último commit (asunto):** `docs: list the run report, loadgen and sampler files in the repository tree`
+**Último commit (asunto):** `docs: leave the whole report to the integrator after the experiments`
 
 ---
 
