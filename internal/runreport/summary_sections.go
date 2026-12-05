@@ -138,6 +138,11 @@ func (report *markdown) integrity(run Run) {
 			"The batch must be submitted just before the kill (DECISIONS.md #28); repeat the run (RUNBOOK.md).")
 		report.line("")
 	}
+	if last.Step == "reconcile-after" && last.Reconciled["stale"] != "" && last.Reconciled["stale"] != "0" {
+		report.line("**Warning:** %s books are still stale after the restoration: the instances have not loaded the latest "+
+			"snapshot yet. Stale is not lost, but the run did not settle before reconcile-after.", last.Reconciled["stale"])
+		report.line("")
+	}
 	report.listed("Books not intact ("+last.Step+")", last.NotIntact, []string{"book_id", "class", "details", "ingest", "index"})
 }
 

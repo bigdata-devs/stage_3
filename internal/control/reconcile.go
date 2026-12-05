@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"sync"
 
+	"boogle-engine/internal/indexpublisher"
 	"boogle-engine/internal/models"
 	"boogle-engine/internal/tasks"
 )
@@ -16,27 +18,42 @@ import (
 const (
 	ClassLost         = "lost"
 	ClassCorrupt      = "corrupt"
+	ClassDuplicated   = "duplicated"
 	ClassUnpublished  = "unpublished"
 	ClassNotVisible   = "not_visible"
 	ClassInaccessible = "inaccessible"
+	ClassStale        = "stale"
 	ClassFailed       = "failed"
 	ClassInProgress   = "in_progress"
 	ClassIntact       = "intact"
 )
 
 // IntegrityClasses lists the classes from the most to the least severe.
-var IntegrityClasses = []string{ClassLost, ClassCorrupt, ClassUnpublished, ClassNotVisible, ClassInaccessible,
-	ClassFailed, ClassInProgress, ClassIntact}
+var IntegrityClasses = []string{ClassLost, ClassCorrupt, ClassDuplicated, ClassUnpublished, ClassNotVisible,
+	ClassInaccessible, ClassStale, ClassFailed, ClassInProgress, ClassIntact}
 
 // ErrIntegrityBreach marks a reconciliation that found acknowledged work lost, corrupt,
-// unpublished or not visible.
-var ErrIntegrityBreach = errors.New("acknowledged work is lost, corrupt, unpublished or not visible")
+// duplicated, unpublished or not visible.
+var ErrIntegrityBreach = errors.New("acknowledged work is lost, corrupt, duplicated, unpublished or not visible")
 
 // ReconcileExpectations is what the corpus says the cluster must hold: the digest of every book
-// and the probe word of the books of the update batches.
+// and the probe word and posting count of the books of the update batches.
 type ReconcileExpectations struct {
 	Digests map[models.BookID]models.BookDigest
 	Probes  map[models.BookID]ProbeBook
+}
+
+// ReconcilePorts are what the reconciliation reads: the task list, the object store, the search
+// API, the ready search instances and each one's own answers, the postings the datamart holds per
+// book and the Design A snapshot pointer (a zero Published in a design without snapshots).
+type ReconcilePorts struct {
+	Ledger    TaskLedger
+	Store     StoredBookReader
+	Search    SearchService
+	Instances ReadyInstanceLister
+	Searcher  InstanceSearcher
+	Postings  PostingCounter
+	Snapshots SnapshotReader
 }
 
 // ReconcileSettings tunes the reconciliation: how many books are checked at once and the result
@@ -67,64 +84,66 @@ func (check *BookCheck) raise(class string, detail string) {
 // ReconcileReport is the outcome of one reconciliation: a check per book of the task list in ID
 // order, how many books fell in each class, the tasks that needed more than one attempt, the
 // stored books missing from the task list, the books with no expected digest, the ready search
-// instances and the index versions each of them answered with (Design A snapshots; none in a
-// design that does not name one).
+// instances, the index versions each of them answered with and the snapshot published when the
+// reconciliation started (Design A; none and 0 in a design without snapshots).
 type ReconcileReport struct {
-	Books            []BookCheck
-	Counts           map[string]int
-	Retried          []TaskRecord
-	StoredBooks      int
-	Unlisted         []models.BookID
-	UncheckedDigests []models.BookID
-	Instances        []SearchInstance
-	IndexVersions    map[string][]string
+	Books             []BookCheck
+	Counts            map[string]int
+	Retried           []TaskRecord
+	StoredBooks       int
+	Unlisted          []models.BookID
+	UncheckedDigests  []models.BookID
+	Instances         []SearchInstance
+	IndexVersions     map[string][]string
+	PublishedSnapshot int
 }
 
-// Breached reports whether any acknowledged work is lost, corrupt, unpublished or not visible.
+// Breached reports whether any acknowledged work is lost, corrupt, duplicated, unpublished or not
+// visible.
 func (report ReconcileReport) Breached() bool {
-	return report.Counts[ClassLost]+report.Counts[ClassCorrupt]+report.Counts[ClassUnpublished]+
-		report.Counts[ClassNotVisible] > 0
+	return report.Counts[ClassLost]+report.Counts[ClassCorrupt]+report.Counts[ClassDuplicated]+
+		report.Counts[ClassUnpublished]+report.Counts[ClassNotVisible] > 0
 }
 
 // Reconciler checks, book by book, that the work the task list acknowledges survived (statement
 // §5.3): every book whose ingestion is done is in the object store, intact and equal to the
 // corpus; every book whose indexing is done is published, and every ready search instance returns
-// it for its probe word. A check that cannot reach the store or search makes the book
-// inaccessible rather than lost.
+// it once for its probe word; a probed book holds in the datamart exactly the postings the corpus
+// gives it, no fewer (corrupt) and no more (duplicated). A check that cannot reach a service makes
+// the book inaccessible rather than lost. In Design A a book search does not show yet is stale,
+// not unpublished or not visible, when it was indexed after the published snapshot was exported or
+// the instance answered with an older snapshot: it is waiting for publication, not lost.
 type Reconciler struct {
-	ledger    TaskLedger
-	store     StoredBookReader
-	search    SearchService
-	instances ReadyInstanceLister
-	searcher  InstanceSearcher
-	settings  ReconcileSettings
+	ports    ReconcilePorts
+	settings ReconcileSettings
 }
 
-func NewReconciler(ledger TaskLedger, store StoredBookReader, search SearchService, instances ReadyInstanceLister,
-	searcher InstanceSearcher, settings ReconcileSettings) (Reconciler, error) {
-	if ledger == nil || store == nil || search == nil || instances == nil || searcher == nil {
+func NewReconciler(ports ReconcilePorts, settings ReconcileSettings) (Reconciler, error) {
+	if ports.Ledger == nil || ports.Store == nil || ports.Search == nil || ports.Instances == nil || ports.Searcher == nil ||
+		ports.Postings == nil || ports.Snapshots == nil {
 		return Reconciler{}, ErrMissingDependency
 	}
 	if settings.Workers < 1 || settings.ResultLimit < 1 {
 		return Reconciler{}, fmt.Errorf("invalid reconcile settings: %d workers, limit %d", settings.Workers, settings.ResultLimit)
 	}
-	return Reconciler{ledger: ledger, store: store, search: search, instances: instances, searcher: searcher,
-		settings: settings}, nil
+	return Reconciler{ports: ports, settings: settings}, nil
 }
 
 // Reconcile checks every book of the task list. It returns ErrIntegrityBreach with the report when
-// acknowledged work is lost, corrupt, unpublished or not visible, and an error alone when the task
-// list cannot be read. A store listing or instance list that fails is reported in the report's
-// checks rather than stopping the reconciliation.
+// acknowledged work is lost, corrupt, duplicated, unpublished or not visible, and an error alone
+// when the task list cannot be read. A store listing, instance list or snapshot pointer that fails
+// is reported in the report's checks rather than stopping the reconciliation.
 func (reconciler Reconciler) Reconcile(ctx context.Context, expected ReconcileExpectations) (ReconcileReport, error) {
-	records, err := reconciler.ledger.BookTasks(ctx)
+	records, err := reconciler.ports.Ledger.BookTasks(ctx)
 	if err != nil {
 		return ReconcileReport{}, fmt.Errorf("read the task list: %w", err)
 	}
 	books := tasksByBook(records)
 	run := reconcileRun{reconciler: reconciler, expected: expected}
+	run.readPublished(ctx)
 	run.listInstances(ctx)
-	report := ReconcileReport{Books: run.checkAll(ctx, books), Retried: retried(records), Instances: run.instances}
+	report := ReconcileReport{Books: run.checkAll(ctx, books), Retried: retried(records), Instances: run.instances,
+		PublishedSnapshot: run.published.Sequence}
 	run.addStoredBooks(ctx, &report, books)
 	report.summarize(expected)
 	if report.Breached() {
@@ -178,10 +197,19 @@ type reconcileRun struct {
 	expected     ReconcileExpectations
 	instances    []SearchInstance
 	instancesErr error
+	published    indexpublisher.Published
+	publishedErr error
+}
+
+func (run *reconcileRun) readPublished(ctx context.Context) {
+	run.published, run.publishedErr = run.reconciler.ports.Snapshots.PublishedSnapshot(ctx)
+	if run.publishedErr != nil {
+		run.published = indexpublisher.Published{}
+	}
 }
 
 func (run *reconcileRun) listInstances(ctx context.Context) {
-	instances, err := run.reconciler.instances.ReadySearchInstances(ctx)
+	instances, err := run.reconciler.ports.Instances.ReadySearchInstances(ctx)
 	run.instances, run.instancesErr = instances, err
 	if err != nil {
 		run.instances = []SearchInstance{}
@@ -217,6 +245,7 @@ func (run *reconcileRun) check(ctx context.Context, book bookTasks) BookCheck {
 	}
 	if book.index.State == tasks.StateDone {
 		run.checkPublished(ctx, &check)
+		run.checkPostings(ctx, &check)
 		run.checkVisible(ctx, &check)
 		return check
 	}
@@ -229,7 +258,7 @@ func (run *reconcileRun) check(ctx context.Context, book bookTasks) BookCheck {
 }
 
 func (run *reconcileRun) checkStored(ctx context.Context, check *BookCheck) {
-	book, err := run.reconciler.store.ReadBook(ctx, check.BookID)
+	book, err := run.reconciler.ports.Store.ReadBook(ctx, check.BookID)
 	switch {
 	case errors.Is(err, models.ErrBookNotFound):
 		check.raise(ClassLost, "ingestion acknowledged, but the object store does not hold it")
@@ -256,12 +285,29 @@ func (run *reconcileRun) compareDigest(check *BookCheck, stored models.BookDiges
 }
 
 func (run *reconcileRun) checkPublished(ctx context.Context, check *BookCheck) {
-	published, err := run.reconciler.search.IsPublished(ctx, check.BookID)
+	published, err := run.reconciler.ports.Search.IsPublished(ctx, check.BookID)
 	switch {
 	case err != nil:
 		check.raise(ClassInaccessible, "search: "+err.Error())
 	case !published:
-		check.raise(ClassUnpublished, "indexing acknowledged, but search does not publish it")
+		run.raiseMissing(check, ClassUnpublished, "indexing acknowledged, but search does not publish it", "")
+	}
+}
+
+func (run *reconcileRun) checkPostings(ctx context.Context, check *BookCheck) {
+	probe, probed := run.expected.Probes[check.BookID]
+	if !probed || probe.Postings < 1 {
+		return
+	}
+	stored, err := run.reconciler.ports.Postings.CountBookPostings(ctx, check.BookID)
+	switch {
+	case err != nil:
+		check.raise(ClassInaccessible, "datamart: "+err.Error())
+	case stored > probe.Postings:
+		check.raise(ClassDuplicated, fmt.Sprintf("the datamart holds %d postings of it, the corpus gives %d", stored, probe.Postings))
+	case stored < probe.Postings:
+		check.raise(ClassCorrupt, fmt.Sprintf("index incomplete: the datamart holds %d postings of it, the corpus gives %d",
+			stored, probe.Postings))
 	}
 }
 
@@ -275,7 +321,7 @@ func (run *reconcileRun) checkVisible(ctx context.Context, check *BookCheck) {
 		return
 	}
 	for _, instance := range run.instances {
-		answer, err := run.reconciler.searcher.SearchInstance(ctx, instance.BaseURL, probe.Word, run.reconciler.settings.ResultLimit)
+		answer, err := run.reconciler.ports.Searcher.SearchInstance(ctx, instance.BaseURL, probe.Word, run.reconciler.settings.ResultLimit)
 		if err != nil {
 			check.raise(ClassInaccessible, fmt.Sprintf("instance %s: %v", instance.ID, err))
 			continue
@@ -283,15 +329,57 @@ func (run *reconcileRun) checkVisible(ctx context.Context, check *BookCheck) {
 		if answer.IndexVersion != "" {
 			check.versions[instance.ID] = answer.IndexVersion
 		}
-		if !slices.Contains(answer.BookIDs, check.BookID) {
-			check.raise(ClassNotVisible, fmt.Sprintf("instance %s on %s does not return it for %q", instance.ID, instance.Node, probe.Word))
+		run.compareAnswer(check, instance, probe.Word, answer)
+	}
+}
+
+func (run *reconcileRun) compareAnswer(check *BookCheck, instance SearchInstance, word string, answer QueryAnswer) {
+	copies := 0
+	for _, bookID := range answer.BookIDs {
+		if bookID == check.BookID {
+			copies++
 		}
 	}
+	switch {
+	case copies > 1:
+		check.raise(ClassDuplicated, fmt.Sprintf("instance %s on %s returns it %d times for %q", instance.ID, instance.Node, copies, word))
+	case copies == 0:
+		run.raiseMissing(check, ClassNotVisible,
+			fmt.Sprintf("instance %s on %s does not return it for %q", instance.ID, instance.Node, word), answer.IndexVersion)
+	}
+}
+
+// raiseMissing classes a book search does not show: stale when it only waits for a newer Design A
+// snapshot, inaccessible when the snapshot pointer could not be read to tell, class otherwise.
+func (run *reconcileRun) raiseMissing(check *BookCheck, class string, detail string, answeredVersion string) {
+	if run.publishedErr != nil {
+		check.raise(ClassInaccessible, detail+"; snapshot pointer unreadable: "+run.publishedErr.Error())
+		return
+	}
+	if reason := run.lagBehind(check, answeredVersion); reason != "" {
+		check.raise(ClassStale, detail+": "+reason)
+		return
+	}
+	check.raise(class, detail)
+}
+
+func (run *reconcileRun) lagBehind(check *BookCheck, answeredVersion string) string {
+	published := run.published
+	if published.Sequence == 0 {
+		return ""
+	}
+	if !published.ExportedFrom.IsZero() && !check.Index.CompletedAt.Before(published.ExportedFrom) {
+		return fmt.Sprintf("indexed after the export of snapshot %d began", published.Sequence)
+	}
+	if answered, err := strconv.Atoi(answeredVersion); err == nil && answered < published.Sequence {
+		return fmt.Sprintf("answered with snapshot %d while %d is published", answered, published.Sequence)
+	}
+	return ""
 }
 
 func (run *reconcileRun) addStoredBooks(ctx context.Context, report *ReconcileReport, books []bookTasks) {
 	report.Unlisted = []models.BookID{}
-	stored, err := run.reconciler.store.ListBookIDs(ctx)
+	stored, err := run.reconciler.ports.Store.ListBookIDs(ctx)
 	if err != nil {
 		report.StoredBooks = -1
 		return

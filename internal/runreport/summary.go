@@ -11,7 +11,8 @@ import (
 
 const listedRowsLimit = 30
 
-var integrityClasses = []string{"lost", "corrupt", "unpublished", "not_visible", "inaccessible", "failed", "in_progress", "intact"}
+var integrityClasses = []string{"lost", "corrupt", "duplicated", "unpublished", "not_visible", "inaccessible", "stale", "failed",
+	"in_progress", "intact"}
 
 // Window is a period of the block the summary condenses on its own.
 type Window struct {

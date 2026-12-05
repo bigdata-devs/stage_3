@@ -31,12 +31,12 @@ func (workload workloadFile) expectations() control.ReconcileExpectations {
 	return expected
 }
 
-func runReconcile(ctx context.Context, config controlConfig, board mongodb.TaskQueue) error {
+func runReconcile(ctx context.Context, config controlConfig, client mongodb.Client, board mongodb.TaskQueue) error {
 	workload, err := readWorkload(config.workloadPath)
 	if err != nil {
 		return err
 	}
-	reconciler, err := newReconciler(config, board, workload.ProbeLimit)
+	reconciler, err := newReconciler(config, client, board, workload.ProbeLimit)
 	if err != nil {
 		return err
 	}
@@ -51,7 +51,7 @@ func runReconcile(ctx context.Context, config controlConfig, board mongodb.TaskQ
 	return err
 }
 
-func newReconciler(config controlConfig, board mongodb.TaskQueue, resultLimit int) (control.Reconciler, error) {
+func newReconciler(config controlConfig, client mongodb.Client, board mongodb.TaskQueue, resultLimit int) (control.Reconciler, error) {
 	store, err := objectstore.New(objectstore.ConfigFromEnvironment(config.objectStoreURL))
 	if err != nil {
 		return control.Reconciler{}, fmt.Errorf("configure object store: %w", err)
@@ -60,8 +60,10 @@ func newReconciler(config controlConfig, board mongodb.TaskQueue, resultLimit in
 	if err != nil {
 		return control.Reconciler{}, err
 	}
-	return control.NewReconciler(board, store, httpclient.NewSearchClient(config.searchURL, config.requestTimeout),
-		consulSearchInstances{agent: agent}, httpclient.NewInstanceSearchClient(config.requestTimeout),
+	return control.NewReconciler(control.ReconcilePorts{Ledger: board, Store: store,
+		Search: httpclient.NewSearchClient(config.searchURL, config.requestTimeout), Instances: consulSearchInstances{agent: agent},
+		Searcher: httpclient.NewInstanceSearchClient(config.requestTimeout), Postings: mongodb.NewBookPostingCounter(client),
+		Snapshots: mongodb.NewSnapshotPointer(client)},
 		control.ReconcileSettings{Workers: reconcileWorkers, ResultLimit: resultLimit})
 }
 
@@ -84,7 +86,7 @@ func logReconcileReport(report control.ReconcileReport, elapsed time.Duration) {
 	}
 	attributes = append(attributes, "retried_tasks", len(report.Retried), "stored_books", report.StoredBooks,
 		"unlisted", report.Unlisted, "unchecked_digests", report.UncheckedDigests, "instances", instanceIDs(report.Instances),
-		"index_versions", report.IndexVersions, "elapsed", elapsed.Round(time.Millisecond))
+		"index_versions", report.IndexVersions, "published_snapshot", report.PublishedSnapshot, "elapsed", elapsed.Round(time.Millisecond))
 	slog.Info("[CONTROL] reconcile finished", attributes...)
 }
 

@@ -169,3 +169,33 @@ func TestWriteTimelineLeavesUnknownCellsEmpty(t *testing.T) {
 		t.Fatalf("row = %q", lines[1])
 	}
 }
+
+func TestWriteSummaryWarnsWhenBooksAreStillStaleAfterTheRestoration(t *testing.T) {
+	warning := "books are still stale after the restoration"
+	for _, test := range []struct {
+		name  string
+		stale string
+		warns bool
+	}{
+		{"stale books", "3", true},
+		{"no stale book", "0", false},
+		{"a reconciliation without the class", "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			run := faultRun()
+			reconciled := map[string]string{"books": "20", "retried_tasks": "1", "duplicated": "0"}
+			if test.stale != "" {
+				reconciled["stale"] = test.stale
+			}
+			run.Controls["reconcile-after"] = ControlLog{Step: "reconcile-after", Reconciled: reconciled}
+			output := &bytes.Buffer{}
+
+			if err := WriteSummary(output, run, BuildTimeline(run)); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(output.String(), warning) != test.warns || !strings.Contains(output.String(), "| duplicated | 0 |") {
+				t.Fatalf("warning shown %v, want %v, or the duplicated row is missing:\n%s", !test.warns, test.warns, output.String())
+			}
+		})
+	}
+}

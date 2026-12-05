@@ -305,17 +305,21 @@ eight at a time:
   header and body have the SHA-256 that `corpus workload` computed from the mirror
   (`workload.json`, `digests`);
 - **indexing done** → `GET /books/{id}` through `-search-url` publishes it, and, for the books of
-  the update set, every search instance Consul reports passing returns it for its probe word.
+  the update set, every search instance Consul reports passing returns it once for its probe word,
+  and the published index version in MongoDB holds exactly as many postings of the book as the
+  corpus gives it (`workload.json`, `probes[].postings`).
 
 Each book gets the most severe class its checks found:
 
 | Class | Meaning |
 |---|---|
 | `lost` | Ingestion acknowledged, but the object store does not hold the book |
-| `corrupt` | Stored, but different from its marker or from the corpus |
+| `corrupt` | Stored, but different from its marker or from the corpus; or indexed with fewer postings than the corpus gives it |
+| `duplicated` | Indexed with more postings than the corpus gives it, or returned more than once in one answer |
 | `unpublished` | Indexing acknowledged, but search does not publish the book |
 | `not_visible` | Published, but a ready instance does not return it for its probe word |
-| `inaccessible` | A check could not reach the object store, search or Consul: nothing is concluded |
+| `inaccessible` | A check could not reach the object store, search, Consul or MongoDB: nothing is concluded |
+| `stale` | Design A only: search does not show the book yet because it was indexed after the published snapshot's export began, or the instance answered with an older snapshot than the published one |
 | `failed` | A task failed after every attempt |
 | `in_progress` | Not acknowledged yet |
 | `intact` | Every check passed |
@@ -325,16 +329,20 @@ The log has one `[CONTROL] book not intact` line per book that is not intact, on
 worker that took it over), and the summary:
 
 ```
-[CONTROL] reconcile finished books=... lost=0 corrupt=0 unpublished=0 not_visible=0 inaccessible=0
-         failed=0 in_progress=0 intact=... retried_tasks=... stored_books=... unlisted=[...]
-         unchecked_digests=[...] instances=[...] index_versions=map[...] elapsed=...
+[CONTROL] reconcile finished books=... lost=0 corrupt=0 duplicated=0 unpublished=0 not_visible=0
+         inaccessible=0 stale=0 failed=0 in_progress=0 intact=... retried_tasks=... stored_books=...
+         unlisted=[...] unchecked_digests=[...] instances=[...] index_versions=map[...]
+         published_snapshot=... elapsed=...
 ```
 
 `unlisted` names the stored books that are not on the task list, `unchecked_digests` the
-acknowledged books the workload has no digest for, and `index_versions` the snapshot versions each
-instance answered with (Design A). The run exits non-zero when any book is lost, corrupt,
-unpublished or not visible. Run during a fault, it tells what is only inaccessible; run after the
-restoration, what was really lost.
+acknowledged books the workload has no digest for, `index_versions` the snapshot versions each
+instance answered with and `published_snapshot` the snapshot the pointer named when the
+reconciliation started (Design A; 0 in Design B, which has no snapshots and so never reports
+`stale`). The run exits non-zero when any book is lost, corrupt, duplicated, unpublished or not
+visible. Run during a fault, it tells what is only inaccessible or stale; run after the
+restoration, what was really lost. A `stale` book in the reconciliation after the restoration
+means the run did not settle: the run summary warns about it.
 
 ```bash
 docker compose --profile tools run --rm control -reconcile
