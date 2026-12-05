@@ -2208,6 +2208,8 @@ descarga solo las de su tipo.)*
     - `failed`: la tarea falló en todos sus intentos;
     - `in_progress`: aún no confirmado;
     - `intact`.
+    - Desde el 2026-12-05 hay dos más, `duplicated` y `stale`: ver "Implementación, trabajo
+      duplicado y obsoleto" abajo.
   - **Inaccesible o perdido.** Lanzada durante la caída dice qué está inaccesible; lanzada tras la
     restauración, qué se perdió de verdad (§5.3).
   - **Además lista:**
@@ -2465,6 +2467,54 @@ descarga solo las de su tipo.)*
     - La tabla de tareas reintentadas ya muestra su dueña final.
   - **Límite:** la máquina restaurada en el segundo 180 no vuelve a recibir tareas, porque la
     tanda ya ha acabado. Su vuelta se mide en las búsquedas (readiness y lista de la pasarela).
+- **Implementación, trabajo duplicado y obsoleto (2026-12-05).** Sale de la revisión completa del
+  2026-12-05: §5.3 pide "identify missing, duplicated, or stale work", y la conciliación solo
+  contaba lo perdido.
+  - **El problema con lo obsoleto:** en el Diseño A un libro indexado después de exportar el
+    último snapshot no sale en la búsqueda hasta el siguiente. La conciliación lo contaba como
+    `unpublished` o `not_visible`, que son fallos. En el ensayo con la tanda justo antes de la
+    caída, la conciliación durante la caída dio 17 `unpublished` en A. No estaban perdidos, solo
+    esperaban snapshot: así no se distingue "va con retraso" de "se ha perdido".
+  - **`duplicated`** (cuenta como fallo, entre `corrupt` y `unpublished`):
+    - para los libros de la actualización, `workload.json` ya trae cuántos postings da el corpus
+      a cada uno (`probes[].postings`, del índice de referencia). La conciliación cuenta los del
+      libro en la `postings_v<n>` publicada de MongoDB (puerto nuevo `PostingCounter`,
+      `mongodb.BookPostingCounter`). Vale igual para A y B: los dos indexan en MongoDB;
+    - más postings de los esperados → `duplicated`; menos → `corrupt` ("index incomplete");
+    - una instancia que devuelve el mismo libro dos veces en una respuesta → `duplicated`;
+    - por diseño no debería salir nunca: el índice único `(term, book_id)` y el borrar y
+      reescribir del indexador lo impiden. Ahora se mide tras cada caída en vez de suponerlo.
+  - **`stale`** (no cuenta como fallo, entre `inaccessible` y `failed`):
+    - la conciliación lee al empezar el puntero de snapshots (`index_snapshots`);
+    - un libro que la búsqueda no publica o que una instancia no devuelve es `stale`, y no
+      `unpublished` o `not_visible`, si su indexado acabó después de empezar la exportación del
+      snapshot publicado (las dos horas son de MongoDB, `$$NOW`), o si la instancia respondió con
+      un snapshot más viejo que el publicado (`X-Index-Version`);
+    - si no se puede leer el puntero, el libro queda `inaccessible`: no se concluye nada;
+    - solo aplica al A. El B lee MongoDB en vivo, no tiene snapshots (puntero vacío) y nunca da
+      `stale`. Es una diferencia real entre diseños, no un hueco de la medida;
+    - un `stale` en `reconcile-after` significa que la ejecución no se asentó: el `summary.md`
+      lo avisa.
+  - **La salida:** dos columnas más en el log (`duplicated`, `stale`) y `published_snapshot`, y dos
+    filas más en la tabla de integridad de `runreport`.
+  - **Límites:**
+    - el recuento de postings solo cubre los libros de la actualización, los únicos con un
+      número esperado en `workload.json`. Son los que se escriben durante las caídas;
+    - `GET /books/{id}` pasa por la pasarela y de su respuesta no se lee la versión. Si la
+      contesta una instancia con un snapshot viejo, el libro solo sale `stale` por la regla de la
+      hora de exportación;
+    - las respuestas obsoletas que ve k6 (§5.2) no se cuentan aquí: k6 no guarda la versión de
+      cada respuesta.
+  - **Probado en el portátil** con un F1 corto en una sola máquina (`KILL_AT_S=20`, `DURING_AT_S=50`,
+    `RESTORE_AT_S=70`, `WINDOW_S=150`), despliegue nuevo con smoke y base:
+    - **A** (`test-a-f1-dupstale`): durante la caída, 16 `stale` (indexados después de empezar la
+      exportación del snapshot 2), 4 `in_progress`, 0 `duplicated` y ningún fallo. Antes esos 16
+      habrían salido `unpublished`. Tras la restauración, 1.040 de 1.040 intactos con el snapshot
+      4 y 6 tareas de indexado retomadas;
+    - **B** (`test-b-f1-dupstale`): durante la caída, 0 `stale` (`published_snapshot=0`), 2
+      `in_progress`, 0 `duplicated`. Después, 1.040 de 1.040 intactos y 5 tareas retomadas;
+    - en los dos, los 20 libros de la tanda tienen en MongoDB exactamente los postings que da el
+      corpus: el recuento esperado y el del indexador cuadran.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

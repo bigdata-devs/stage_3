@@ -92,3 +92,8 @@ type StoredBookReader interface {
 	ListBookIDs(ctx context.Context) ([]models.BookID, error)
 	ReadBook(ctx context.Context, bookID models.BookID) (models.Book, error)
 }
+
+// PostingCounter counts the postings the published index version holds for one book.
+type PostingCounter interface {
+	CountBookPostings(ctx context.Context, bookID models.BookID) (int, error)
+}
