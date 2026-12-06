@@ -730,7 +730,17 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- (vacío)
+- **2026-12-06, Aythami (Auditoría): Hecho: P1.** `docs/requirements_matrix.md` creado (26 filas:
+  12 ✅, 11 🔶, 3 ❌). Evidencia en el propio fichero, fila a fila.
+  - Las 11 🔶 son todas ejecuciones pendientes de **L1/L2** (`lab-2026-12-07-*`: A1, A3c, A5, A8c)
+    y de **L6** (`lab-2026-12-10-*`: B2–B4, C2–C4, D1b) — ya tienen tarea, no hace falta procesar nada nuevo.
+  - Las 3 ❌ son B5/D2/D3 → A1, A2 y P4, ya asignadas.
+  - **Un hueco para A2 (Tomás):** `README.md` sigue con el aviso *"Status: work in progress"* y
+    describe solo el baseline del Stage 2; falta reescribirlo con el despliegue de cada diseño en el
+    laboratorio, la configuración de las herramientas y el enlace al vídeo (§6.2). Lo cubre el
+    "Hecha si" de A2, se anota aquí para no perderlo.
+  - Próximo barrido de la matriz: tras L1/L2 (lunes 7) y tras L6 (jueves 10); barrido final el
+    viernes 11 antes del informe.
 
 ## Historial comprimido
 
