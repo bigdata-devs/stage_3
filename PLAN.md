@@ -222,6 +222,13 @@ abajo, y el resto atiende una máquina cada uno.
   - Pasa a: Tomás.
   - Sigue: Aythami la repasa tras L1/L2 (lunes 7) y tras L6 (jueves 10), y hace el barrido final
     el viernes 11, antes del informe (A2).
+  - Observaciones del Integrador para el próximo repaso (2026-12-06). Son del revisado: Auditoría
+    las comprueba por su cuenta y decide si cambia algo.
+    - Fila A7b: el ensayo `fault-b` del portátil (27 tareas con `attempts: 2`) está en
+      `DECISIONS.md` #3, no en #28.
+    - Fila A7b: dice "`results/lab-2026-12-02-base/` shows no takeover (`retried_tasks=0` in
+      E4c…)". Son dos fuentes distintas: esa carpeta del laboratorio no muestra traspasos, y el
+      `retried_tasks=0` es de los ensayos E4c del portátil.
 - [ ] **P2. Reproducir una ejecución de cada tipo desde `RUNBOOK.md`.** Lo hace Aythami; es el
   "Hecho cuando" de la Fase 4.
   - Entra si: es el ensayo del miércoles o la S3.
@@ -280,7 +287,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-06.
-**Último commit (asunto):** `docs: mark the requirements matrix task done`
+**Último commit (asunto):** `docs: note two integrator observations for the next matrix sweep`
 
 ---
 
