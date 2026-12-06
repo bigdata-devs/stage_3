@@ -730,17 +730,26 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- **2026-12-06, Aythami (Auditoría): Hecho: P1.** `docs/requirements_matrix.md` creado (26 filas:
-  12 ✅, 11 🔶, 3 ❌). Evidencia en el propio fichero, fila a fila.
-  - Las 11 🔶 son todas ejecuciones pendientes de **L1/L2** (`lab-2026-12-07-*`: A1, A3c, A5, A8c)
-    y de **L6** (`lab-2026-12-10-*`: B2–B4, C2–C4, D1b) — ya tienen tarea, no hace falta procesar nada nuevo.
-  - Las 3 ❌ son B5/D2/D3 → A1, A2 y P4, ya asignadas.
-  - **Un hueco para A2 (Tomás):** `README.md` sigue con el aviso *"Status: work in progress"* y
-    describe solo el baseline del Stage 2; falta reescribirlo con el despliegue de cada diseño en el
-    laboratorio, la configuración de las herramientas y el enlace al vídeo (§6.2). Lo cubre el
-    "Hecha si" de A2, se anota aquí para no perderlo.
-  - Próximo barrido de la matriz: tras L1/L2 (lunes 7) y tras L6 (jueves 10); barrido final el
-    viernes 11 antes del informe.
+- **2026-12-06, Aythami (Auditoría): Hecho: P1 (revisada tras las observaciones del Integrador).**
+  `docs/requirements_matrix.md` — recuentos reales: **28 filas: 12 ✅, 13 🔶, 3 ❌** (la entrada
+  anterior decía 26/12/11/3: error mío, corregido; A7b baja de ✅ a 🔶 tras la obs. 1).
+  - **Obs. 1 (A7b, takeover) — aceptada:** el README de `lab-2026-12-02-base` no muestra ningún
+    traspaso de tareas y E4c dio `retried_tasks=0` (de ahí el PR #60); A7b queda 🔶 con el test
+    `TestExpiredLeaseLetsAnotherWorkerTakeOverAndFencesTheOldOne` (`internal/mongodb/task_queue_test.go`)
+    como prueba del mecanismo y el ensayo `fault-b` del portátil (`DECISIONS.md` #28, 27 tareas
+    con `attempts: 2`) como ensayo; el traspaso **en laboratorio** queda pendiente de F1–F3 (S3).
+  - **Obs. 2 (recuentos) — aceptada:** 28 filas, no 26 (13/12/3, no 12/11/3).
+  - **Obs. 3 (B3) — aceptada:** los niveles 1/25/100/200 son provisionales y se fijan en la prueba
+    corta de L4 (`DECISIONS.md` #28.5, `PLAN.md` L4); la fila ahora lo dice.
+  - **Obs. 4 (C2) — aceptada:** `RUNBOOK.md` "Fifth lab session" incluye la prueba de límite
+    opcional `lab-2026-12-10-b-f4`; añadida a C2.
+  - **Obs. 5 (A6) — aceptada:** `docs/design_b.md` no tiene "How the index is published and
+    replicated"; el "idem" se sustituye por las secciones reales de B (split, escritura,
+    visibilidad, dependencias).
+  - **Otros cambios:** ninguno más; el hueco de **A2** sobre el `README.md` (*"work in progress"*,
+    §6.2) sigue vigente.
+  - **Próximo repaso de la matriz:** tras **L1/L2** (lunes 7) y tras **L6** (jueves 10); barrido
+    final el viernes 11 antes del informe.
 
 ## Historial comprimido
 
