@@ -213,11 +213,15 @@ abajo, y el resto atiende una máquina cada uno.
 
 **En paralelo, desde ya:**
 
-- [ ] **P1. `docs/requirements_matrix.md`.** Lo hace Aythami.
+- [x] **P1. `docs/requirements_matrix.md`.** Lo hace Aythami. Hecha el 2026-12-06 (`5f9a4eb`,
+  revisada en `2e3ec77` tras las observaciones del Integrador): 28 filas, 12 ✅, 13 🔶 y 3 ❌.
+  Las 🔶 y ❌ ya tienen tarea (L1/L2, L6, A1, A2, P4).
   - Entra si: nada.
   - Hecha si: cada punto de `CLAUDE.md` §3.2 tiene su evidencia, o su hueco anotado en el Inbox.
     Tiene que estar en verde antes del sábado 12.
   - Pasa a: Tomás.
+  - Sigue: Aythami la repasa tras L1/L2 (lunes 7) y tras L6 (jueves 10), y hace el barrido final
+    el viernes 11, antes del informe (A2).
 - [ ] **P2. Reproducir una ejecución de cada tipo desde `RUNBOOK.md`.** Lo hace Aythami; es el
   "Hecho cuando" de la Fase 4.
   - Entra si: es el ensayo del miércoles o la S3.
@@ -275,8 +279,8 @@ abajo, y el resto atiende una máquina cada uno.
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-05.
-**Último commit (asunto):** `feat: count gateway retries and stale answers in the run report`
+**Última actualización:** 2026-12-06.
+**Último commit (asunto):** `docs: mark the requirements matrix task done`
 
 ---
 
@@ -730,26 +734,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- **2026-12-06, Aythami (Auditoría): Hecho: P1 (revisada tras las observaciones del Integrador).**
-  `docs/requirements_matrix.md` — recuentos reales: **28 filas: 12 ✅, 13 🔶, 3 ❌** (la entrada
-  anterior decía 26/12/11/3: error mío, corregido; A7b baja de ✅ a 🔶 tras la obs. 1).
-  - **Obs. 1 (A7b, takeover) — aceptada:** el README de `lab-2026-12-02-base` no muestra ningún
-    traspaso de tareas y E4c dio `retried_tasks=0` (de ahí el PR #60); A7b queda 🔶 con el test
-    `TestExpiredLeaseLetsAnotherWorkerTakeOverAndFencesTheOldOne` (`internal/mongodb/task_queue_test.go`)
-    como prueba del mecanismo y el ensayo `fault-b` del portátil (`DECISIONS.md` #28, 27 tareas
-    con `attempts: 2`) como ensayo; el traspaso **en laboratorio** queda pendiente de F1–F3 (S3).
-  - **Obs. 2 (recuentos) — aceptada:** 28 filas, no 26 (13/12/3, no 12/11/3).
-  - **Obs. 3 (B3) — aceptada:** los niveles 1/25/100/200 son provisionales y se fijan en la prueba
-    corta de L4 (`DECISIONS.md` #28.5, `PLAN.md` L4); la fila ahora lo dice.
-  - **Obs. 4 (C2) — aceptada:** `RUNBOOK.md` "Fifth lab session" incluye la prueba de límite
-    opcional `lab-2026-12-10-b-f4`; añadida a C2.
-  - **Obs. 5 (A6) — aceptada:** `docs/design_b.md` no tiene "How the index is published and
-    replicated"; el "idem" se sustituye por las secciones reales de B (split, escritura,
-    visibilidad, dependencias).
-  - **Otros cambios:** ninguno más; el hueco de **A2** sobre el `README.md` (*"work in progress"*,
-    §6.2) sigue vigente.
-  - **Próximo repaso de la matriz:** tras **L1/L2** (lunes 7) y tras **L6** (jueves 10); barrido
-    final el viernes 11 antes del informe.
+- (vacío)
 
 ## Historial comprimido
 
