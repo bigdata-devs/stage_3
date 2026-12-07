@@ -808,7 +808,31 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- (vacío)
+- **2026-12-07, Aythami (Auditoría): Repaso de la matriz tras L1/L2.** `docs/requirements_matrix.md`
+  — 28 filas: **15 ✅, 10 🔶, 3 ❌** (antes 12/13/3).
+  - **Suben a ✅ con los `results/` de hoy:** **A3c** (29/29 con 1.020 libros en cada diseño:
+    `results/lab-2026-12-07-design-a/pc-1427/control-20261207T092434Z.txt` y
+    `results/lab-2026-12-07-design-b/pc-1427/control-20261207T111119Z.txt`, ambos
+    `checked=29 mismatched=0`); **A5** (matriz nodo×tarea de A y B en el README de cada `design-*`,
+    con IDs de tarea y de petición y la infraestructura aparte); **A8c** (trazas `discovery-a` y
+    `discovery-b`: entrada, salida y vuelta de `pc-1416`, 0 peticiones fallidas en 144 y 125).
+  - **A7b sigue 🔶**, aunque `fault-b` ya muestra el traspaso en laboratorio (las 8 tareas que
+    `pc-1415` tenía al morir se reclamaron con `attempt=2` al caducar su lease): el escenario con
+    carga está probado en el B, el A no (`fault-a` corrió sin carga) y queda para L4 (L3.4).
+  - **A1 sigue 🔶 por un motivo propio, no de las observaciones:** ningún bundle desplegado registra
+    los hilos. `93f3915` (A) y `d8c60a0` (B) son anteriores a `31d007e` y en todo `results/` no hay
+    una sola línea `[WORKER] concurrency`. Para el Integrador en L3.6: que la etiqueta
+    `lab-2026-12-09` salga de un `main` posterior a `31d007e` y que las ejecuciones de S3 traigan
+    esa línea; si no, §2.1 se queda sin evidencia de thread counts.
+  - **Las dos observaciones del Integrador sobre A7b (2026-12-06) son ciertas y corregidas:** el
+    ensayo `fault-b` del portátil está en `DECISIONS.md` #3 (no #28), y el `retried_tasks=0` es de
+    los ensayos E4c del portátil, no de `results/lab-2026-12-02-base/` — en la fila ya se
+    distinguen las dos fuentes.
+  - **Otros cambios:** C1, C2 y C3 actualizados con las primeras caídas de laboratorio
+    (`fault-a` y `fault-b`; `fault-a` no cuenta como escenario §5.1 porque iba sin carga), D1b con
+    los seis runs de hoy y A7a con la carga del snapshot en el laboratorio.
+  - Las 10 🔶 y las 3 ❌ restantes ya tienen tarea (L4, L6, A1, A2, P4).
+  - **Próximo repaso:** tras **L6** (jueves 10); barrido final el viernes 11 antes del informe (A2).
 
 ## Historial comprimido
 
