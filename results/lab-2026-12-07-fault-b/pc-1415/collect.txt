@@ -1,0 +1,8 @@
+run lab-2026-12-07-fault-b
+machine pc-1415
+kind worker
+hostname pc-1415
+collected 2026-12-07T11:51:03Z
+ref lab-2026-12-07-2
+commit d8c60a00332adf5c08d5896012753dc2c6a79d4f
+built 2026-12-04T18:42:50Z

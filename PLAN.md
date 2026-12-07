@@ -125,8 +125,10 @@ abajo, y el resto atiende una máquina cada uno.
   - Hecha si: la etiqueta está subida y `dist/lab-2026-12-07-2/` construido en su portátil y
     copiado a un USB.
   - Pasa a: Tomás (L2).
-- [ ] **L1. S1, lunes 7 por la mañana: Diseño A.** La dirige Javier; el paquete sale de su
-  portátil.
+- [x] **L1. S1, lunes 7 por la mañana: Diseño A.** La dirige Javier; el paquete sale de su
+  portátil. Hecha el 2026-12-07 (`0299c3c`): las tres ejecuciones con su README, los relojes en el
+  inventario y los fallos en el Inbox. `fault-a` quedó sin carga: la caída con ingesta e indexación
+  en marcha queda pendiente para el A (Inbox).
   - Entra si: se cumple la lista "Before leaving home" de `RUNBOOK.md`, "Third lab session".
   - Hecha si:
     - los tres `results/lab-2026-12-07-*-a` están en el portátil de Javier, aceptados, con su
@@ -136,8 +138,9 @@ abajo, y el resto atiende una máquina cada uno.
 
     Los sube a `main` esa misma tarde.
   - Pasa a: Tomás (L2), en el momento, en el aula.
-- [ ] **L2. S2, lunes 7, justo después de la S1: Diseño B.** La dirige Tomás; el paquete sale de su
-  portátil.
+- [x] **L2. S2, lunes 7, justo después de la S1: Diseño B.** La dirige Tomás; el paquete sale de su
+  portátil. Hecha el 2026-12-07: `results/lab-2026-12-07-design-b/`, `-discovery-b/` y `-fault-b/`,
+  con su README; los hallazgos, en el Inbox.
   - Entra si:
     - la S1 hizo su último `accept`;
     - L0 está hecha;
@@ -278,7 +281,8 @@ abajo, y el resto atiende una máquina cada uno.
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento, E2, sus herramientas, E3, el sexto ordenador, y E4, la S3 en
    `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
-   Lo siguiente es el laboratorio: L1 y L2 el lunes 7, y luego L3. Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
+   L1 y L2 hechas el lunes 7 (S1 y S2). Lo siguiente es L3: procesar el Inbox de las dos
+   sesiones, los arreglos y la etiqueta `lab-2026-12-09`. Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
    el sexto y su IP, y se pone su línea `loadgen` en `lab.hosts` y `lab-b.hosts`, quitando su
    `MIRROR_URL`. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
 
@@ -286,8 +290,8 @@ abajo, y el resto atiende una máquina cada uno.
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-06.
-**Último commit (asunto):** `docs: note two integrator observations for the next matrix sweep`
+**Última actualización:** 2026-12-07.
+**Último commit (asunto):** `docs: add the results of the 2026-12-07 design b lab session`
 
 ---
 
@@ -787,6 +791,41 @@ los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un 
   laboratorio, porque `~/boogle` es el paquete descomprimido y no un repositorio git. La etiqueta y
   el commit están en el `collect.txt` de cada máquina. Si se quiere arreglar, que lo lea del
   `manifest.txt` del paquete.
+- **2026-12-07, Tomás (Integrador). Hecho: L2.** El Diseño B completo en las cinco máquinas, con
+  el paquete correcto (`lab-2026-12-07-2`):
+  - `results/lab-2026-12-07-design-b/`: 29 de 29 con 20 libros y con 1020; la matriz nodo×tarea
+    completa (763 libros indexados en otra máquina); el índice partido al 50,02 % / 49,98 % en
+    `lentement`.
+  - `results/lab-2026-12-07-discovery-b/`: el *join*, el *leave* y el *recover* de `pc-1416`, sin
+    ninguna de las 125 peticiones fallida.
+  - `results/lab-2026-12-07-fault-b/`: `pc-1415` (trabajadora y primario de `boogle-rs1`) muerta en
+    mitad de la carga `update`: `indexed=200 failed=0`, 4848 búsquedas todas `200`, y 29 de 29 con
+    1220 libros con `pc-1415` todavía caída.
+  - La mayor diferencia de reloj entre miembros de los shards: 1 ms (inventario).
+- **2026-12-07, Tomás. En el B, la caída del primario de un shard para la indexación unos 10 s.**
+  - Cada libro escribe postings en las dos mitades, así que sin primario en `boogle-rs1` ninguna
+    tarea de indexación termina. MongoDB elige otro primario tras `electionTimeoutMillis` (10 s
+    por defecto): caída a las 11:35:16, elección a las 11:35:26,8.
+  - Las búsquedas no se cortan (`readPreference=primaryPreferred`, leen de un secundario).
+  - Es una diferencia entre diseños para el informe (§4.3) y para lo que se espera ver en las
+    caídas de la S3. Si se quiere acortar, bajar `electionTimeoutMillis` en `boogle-rs1` y `boogle`
+    (decisión de #3).
+- **2026-12-07, Tomás. Dos tareas fallaron por la elección y se retomaron 17 s después, no 2 s.**
+  `index:5593` y `index:56520` fallaron en `pc-1423` (`Write results unavailable from
+  10.22.146.79:27018`) con `retry_in=2s`, y se reclamaron a las 11:35:34. Lo más probable: las
+  trabajadoras estaban ocupadas con tareas bloqueadas por la elección. No es un error, pero
+  conviene confirmarlo antes de la S3.
+- **2026-12-07, Tomás. `pc-1415` entró y salió del reparto en el mismo segundo al volver
+  (11:45:41).** Consul la dio un instante por `passing` antes de que su trabajadora escuchara, y la
+  pasarela reintentó la única petición que le llegó. No falló nada; queda anotado en el README de
+  `fault-b`.
+- **2026-12-07, Tomás. `collect.sh send` con nombres de máquina equivocados en dos ordenadores.**
+  `pc-1423` envió como `pc-1427` y le pisó `collect.txt`, `status.txt` y `SHA256SUMS`; se arregló
+  reenviando desde `pc-1427`. Propuesta para L3: que `collect.sh send` rechace un nombre de máquina
+  distinto del `hostname`.
+- **2026-12-07, Tomás. El vigilante de búsquedas de las caídas se escribió a mano en el
+  laboratorio** (el bucle de `curl` está en el README de `fault-b`, igual que el de `fault-a`).
+  Para la S3 lo hace k6, pero si se repite una caída a mano, conviene tenerlo en `RUNBOOK.md`.
 
 ## Historial comprimido
 

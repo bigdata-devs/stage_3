@@ -1,0 +1,31 @@
+# scripts/node.sh control pc-1427 -- -ids 75941,55234,75152,43880,27167,20550,1384,2571,8035,1990,30592,59308,58675,78786,25234,66861,43537,11446,4322,20575,58044,11465,22372,45231,16937,31158,56520,23542,39372,60698,43853,55573,54695,17608,24002,23494,11150,71758,61919,30361,60911,11970,77673,29012,14024,30319,41579,30209,51175,19240,79060,49502,21027,48273,56838,67724,21206,18765,25139,50851,7473,59357,67870,74416,2398,78705,66400,25605,65442,12556,67192,58226,50604,61499,5593,68891,75548,60024,71285,26788,72309,22701,32767,75634,64991,3161,46679,44840,46840,26636,13312,53776,17741,27537,53078,68314,34365,15281,16757,2428,55590,79806,53914,55173,20381,10426,59622,66680,11255,77768,56663,48893,46565,33205,77382,63778,66288,8002,30231,64984,22228,27399,25346,31936,16188,39697,72966,46147,41543,4065,48770,25228,78657,48063,26757,77020,23886,2185,31043,61743,8253,28227,24967,48769,21553,9840,60108,45075,64224,56441,62312,70643,72715,68633,17198,12780,30436,43179,45021,2387,78894,54514,25582,56300,34133,23578,66342,21096,44354,5314,23193,54188,70843,50877,42962,69727,68315,33672,59870,55937,62905,62364,62137,39259,11357,23833,14540,53048,62964,59143,49816,67338,39866,73953,73490,8106,61933,69303,70731,53263 (started 2026-12-07T11:35:08Z)
+ Container boogle-pc-1427-control-run-505c1c4d799d Creating 
+ Container boogle-pc-1427-control-run-505c1c4d799d Created 
+time=2026-12-07T11:35:08.226Z level=INFO msg="[CONTROL] task list connected" datamart="mongodb database \"boogle\""
+time=2026-12-07T11:35:08.226Z level=INFO msg="[CONTROL] starting run" books=200 wait_timeout=30m0s
+time=2026-12-07T11:35:08.250Z level=INFO msg="[CONTROL] ingest tasks submitted" new=200 already_listed=0 already_indexed=0
+time=2026-12-07T11:35:09.259Z level=INFO msg="[CONTROL] progress" indexed=5 failed=0 in_progress=195
+time=2026-12-07T11:35:10.268Z level=INFO msg="[CONTROL] progress" indexed=16 failed=0 in_progress=184
+time=2026-12-07T11:35:11.281Z level=INFO msg="[CONTROL] progress" indexed=27 failed=0 in_progress=173
+time=2026-12-07T11:35:12.287Z level=INFO msg="[CONTROL] progress" indexed=38 failed=0 in_progress=162
+time=2026-12-07T11:35:13.291Z level=INFO msg="[CONTROL] progress" indexed=43 failed=0 in_progress=157
+time=2026-12-07T11:35:14.297Z level=INFO msg="[CONTROL] progress" indexed=52 failed=0 in_progress=148
+time=2026-12-07T11:35:15.301Z level=INFO msg="[CONTROL] progress" indexed=65 failed=0 in_progress=135
+time=2026-12-07T11:35:16.306Z level=INFO msg="[CONTROL] progress" indexed=78 failed=0 in_progress=122
+time=2026-12-07T11:35:17.310Z level=INFO msg="[CONTROL] progress" indexed=82 failed=0 in_progress=118
+time=2026-12-07T11:35:27.360Z level=INFO msg="[CONTROL] progress" indexed=96 failed=0 in_progress=104
+time=2026-12-07T11:35:28.368Z level=INFO msg="[CONTROL] progress" indexed=112 failed=0 in_progress=88
+time=2026-12-07T11:35:29.378Z level=INFO msg="[CONTROL] progress" indexed=121 failed=0 in_progress=79
+time=2026-12-07T11:35:30.386Z level=INFO msg="[CONTROL] progress" indexed=128 failed=0 in_progress=72
+time=2026-12-07T11:35:31.395Z level=INFO msg="[CONTROL] progress" indexed=144 failed=0 in_progress=56
+time=2026-12-07T11:35:32.407Z level=INFO msg="[CONTROL] progress" indexed=155 failed=0 in_progress=45
+time=2026-12-07T11:35:33.419Z level=INFO msg="[CONTROL] progress" indexed=161 failed=0 in_progress=39
+time=2026-12-07T11:35:34.425Z level=INFO msg="[CONTROL] progress" indexed=170 failed=0 in_progress=30
+time=2026-12-07T11:35:35.432Z level=INFO msg="[CONTROL] progress" indexed=182 failed=0 in_progress=18
+time=2026-12-07T11:35:36.436Z level=INFO msg="[CONTROL] progress" indexed=191 failed=0 in_progress=9
+time=2026-12-07T11:35:37.440Z level=INFO msg="[CONTROL] progress" indexed=192 failed=0 in_progress=8
+time=2026-12-07T11:35:42.461Z level=INFO msg="[CONTROL] progress" indexed=193 failed=0 in_progress=7
+time=2026-12-07T11:35:43.465Z level=INFO msg="[CONTROL] progress" indexed=194 failed=0 in_progress=6
+time=2026-12-07T11:35:46.475Z level=INFO msg="[CONTROL] progress" indexed=197 failed=0 in_progress=3
+time=2026-12-07T11:35:47.479Z level=INFO msg="[CONTROL] progress" indexed=200 failed=0 in_progress=0
+time=2026-12-07T11:35:47.479Z level=INFO msg="[CONTROL] run finished" indexed=200 skipped=0 failed=0 pending=0 elapsed=39.253s books_per_second=5.10 ingest_step_total=1m25.553s ingest_step_avg=428ms index_step_total=11m17.679s index_step_avg=3.388s books=200

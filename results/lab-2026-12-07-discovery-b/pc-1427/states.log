@@ -1,0 +1,4 @@
+1796642768063 join pc-1416 consul=critical routing=out pool=[pc-1415 pc-1423 pc-1424 ]
+1796642770567 join pc-1416 consul=passing routing=in pool=[pc-1415 pc-1416 pc-1423 pc-1424 ]
+1796642776592 leave pc-1416 consul=critical routing=out pool=[pc-1415 pc-1423 pc-1424 ]
+1796642780627 recover pc-1416 consul=passing routing=in pool=[pc-1415 pc-1416 pc-1423 pc-1424 ]

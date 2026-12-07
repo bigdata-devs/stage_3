@@ -1,0 +1,8 @@
+run lab-2026-12-07-design-b
+machine pc-1427
+kind infra
+hostname pc-1427
+collected 2026-12-07T11:20:21Z
+ref lab-2026-12-07-2
+commit d8c60a00332adf5c08d5896012753dc2c6a79d4f
+built 2026-12-04T18:42:50Z

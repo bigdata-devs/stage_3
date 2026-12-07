@@ -157,3 +157,38 @@ despreciable para los alquileres de 30 s y para comparar tiempos de logs de dist
     `python3 -m http.server 8765`, y `pc-1416` la añadió a `authorized_keys`.
   - El primer `curl` falló (`Failed to connect`) porque llegó antes de que el servidor escuchara.
   - El puerto 8765 no está bloqueado entre máquinas.
+
+## Sesión 2026-12-07 (S2, Diseño B)
+
+Paquete desplegado: el de `lab-2026-12-07-2` (`d8c60a0`), el que pedía el `RUNBOOK.md`; lo dicen
+los cinco `collect.txt`. Ejecuciones: `results/lab-2026-12-07-design-b/`, `-discovery-b/` y
+`-fault-b/`. Dirigió Tomás, con su portátil, justo después de la S1 y sin reiniciar las máquinas:
+antes de empezar se borraron en las cinco los contenedores, volúmenes y redes `boogle-`.
+
+Mismas máquinas, puestos e IPs que en la S1. Con `DESIGN=b` (`deploy/cluster/lab-b.hosts`):
+
+- `pc-1427` es la infraestructura y tiene tres miembros de MongoDB: `boogle`, `boogle-config` y
+  `boogle-rs1`;
+- `pc-1424` y `pc-1423` tienen `boogle` y `boogle-config`;
+- `pc-1415` y `pc-1416` tienen `boogle-rs1`; `pc-1415` es su primario preferido.
+
+Las cuatro trabajadoras tienen `ingestion,indexing,search`, y cada máquina tiene su `mongos`.
+
+`lab_inventory.sh` dio las mismas filas que en la S1, salvo el disco libre (82–83G en las
+trabajadoras, 79G en `pc-1427`).
+
+### Relojes
+
+`node.sh status` mide el desfase de cada miembro de los dos shards contra `pc-1427`: **1 ms como
+máximo** (`offset_ms`), antes y después de las pruebas. Es lo que cabe esperar con la resolución en
+milisegundos de MongoDB y los ~6 µs que midió `chronyc` en la S1.
+
+### Red
+
+- Entre las máquinas del laboratorio: `net_check.sh` desde `pc-1427` dio los 21 puertos `refused` y
+  ningún `timeout`, también `mongo:27017` y `mongo-config:27019` en las tres máquinas `data` y
+  `mongo-rs1:27018` en las tres `rs1`.
+- El portátil, en la wifi eduroam, tenía otra IP: `10.195.92.96`. Se corrigió `lab-b.hosts` antes de
+  que las máquinas descargaran el paquete. La copia usada está en
+  `results/lab-2026-12-07-design-b/lab.hosts`; el de `deploy/cluster/` queda como estaba.
+- SSH de `pc-1427` a `pc-1416`: sigue funcionando con la clave de la S1.

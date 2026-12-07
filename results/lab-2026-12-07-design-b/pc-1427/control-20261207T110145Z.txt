@@ -1,0 +1,11 @@
+# scripts/node.sh control pc-1427 -- -ids 11,26,43,46,74,76,84,98,201,521,844,1080,1260,1342,1355,1400,1661,17489,1952,2701 (started 2026-12-07T11:01:45Z)
+ Container boogle-pc-1427-control-run-4343476601db Creating 
+ Container boogle-pc-1427-control-run-4343476601db Created 
+time=2026-12-07T11:01:45.311Z level=INFO msg="[CONTROL] task list connected" datamart="mongodb database \"boogle\""
+time=2026-12-07T11:01:45.311Z level=INFO msg="[CONTROL] starting run" books=20 wait_timeout=30m0s
+time=2026-12-07T11:01:45.324Z level=INFO msg="[CONTROL] ingest tasks submitted" new=20 already_listed=0 already_indexed=0
+time=2026-12-07T11:01:46.329Z level=INFO msg="[CONTROL] progress" indexed=2 failed=0 in_progress=18
+time=2026-12-07T11:01:47.331Z level=INFO msg="[CONTROL] progress" indexed=9 failed=0 in_progress=11
+time=2026-12-07T11:01:48.333Z level=INFO msg="[CONTROL] progress" indexed=18 failed=0 in_progress=2
+time=2026-12-07T11:01:49.335Z level=INFO msg="[CONTROL] progress" indexed=20 failed=0 in_progress=0
+time=2026-12-07T11:01:49.335Z level=INFO msg="[CONTROL] run finished" indexed=20 skipped=0 failed=0 pending=0 elapsed=4.024s books_per_second=4.97 ingest_step_total=7.349s ingest_step_avg=367ms index_step_total=23.015s index_step_avg=1.151s books=20
