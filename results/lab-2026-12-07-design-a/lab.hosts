@@ -1,0 +1,19 @@
+# Cluster file of the lab session of 2026-12-03 (tag lab-2026-12-03; DECISIONS.md #20), written
+# before the session: Design A complete (DECISIONS.md #25) with the MongoDB replica set
+# (DECISIONS.md #26). In the lab, check every IP against scripts/lab_inventory.sh and the laptop's
+# ipconfig, fix them here and publish the file with scripts/bundle.sh hosts. The file committed
+# after the session is the record of what ran.
+# Machine names are the lab hostnames (docs/cluster/inventory.md). The infra machine is the one
+# with different hardware, so the four workers are identical.
+MIRROR_URL=http://10.195.92.55:8080
+RESULTS_URL=http://10.195.92.55:8090/upload
+# Design A: PUBLISH_QUIET, PUBLISH_MAX_WAIT and SEARCH_INDEX come from deploy/design-a/design.env.
+DESIGN=a
+
+# `data`: the three machines with a member of the MongoDB replica set (DECISIONS.md #26).
+# name     lan_ip          kind    roles                      options
+pc-1427    10.22.146.91    infra   -                          data
+pc-1424    10.22.146.88    worker  ingestion,indexing,search  data
+pc-1423    10.22.146.87    worker  ingestion,indexing,search  data
+pc-1415    10.22.146.79    worker  ingestion,indexing,search
+pc-1416    10.22.146.80    worker  ingestion,indexing,search

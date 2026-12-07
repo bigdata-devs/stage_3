@@ -105,3 +105,55 @@ de la sesión anterior. No van en `lab.hosts`.
   `~/boogle` y el volumen `boogle-pc-1415_consul-data` siguen ahí.
 - En total: las cinco máquinas en dos semanas, y dos reinicios comprobados (`pc-1416` el
   2026-11-18, `pc-1415` hoy), sin ningún borrado.
+
+## Sesión 2026-12-07 (S1, Diseño A)
+
+Paquete desplegado: el de `lab-2026-12-03` (`93f3915`), no el de `lab-2026-12-07` (`a94601c`) que
+pedía el `RUNBOOK.md`. Solo difieren en textos, así que el código y las imágenes son los mismos
+(detalle en `results/lab-2026-12-07-design-a/README.md`, "Deployed tag"). Ejecuciones:
+`results/lab-2026-12-07-design-a/`, `-discovery-a/` y `-fault-a/`. Dirigió Javier, con su portátil.
+Mismas máquinas y puestos que el 2026-12-02. Con `DESIGN=a`, `pc-1427` es la infraestructura, y
+`pc-1427`, `pc-1424` y `pc-1423` son las máquinas de datos (`data`). Las cuatro trabajadoras tienen
+`ingestion,indexing,search`.
+
+| hostname | IPv4 LAN | CPU | núcleos | RAM | disco libre | arquitectura | sistema | docker | compose | docker sin sudo |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pc-1424 | 10.22.146.88 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 83G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1423 | 10.22.146.87 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 83G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1415 | 10.22.146.79 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 84G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1416 | 10.22.146.80 | Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz | 8 | 15.5 GiB | 84G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+| pc-1427 | 10.22.146.91 | 12th Gen Intel(R) Core(TM) i5-12400F | 12 | 31.2 GiB | 79G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+
+Las IPs son las mismas que el 2026-11-18 y el 2026-12-02. La segunda IP del script, `172.17.0.1`, es
+la red interna de Docker y no va en `lab.hosts`.
+
+### Relojes (2026-12-07, hacia las 10:07 UTC)
+
+`chronyc tracking` en las cinco máquinas. Todas están sincronizadas con el mismo servidor NTP del
+laboratorio (`0A1693CA`, `atlante`), con `Leap status: Normal`.
+
+| hostname | hora UTC al mirar | `System time` (desfase con el NTP) |
+|---|---|---|
+| pc-1416 | 10:06:44.027 | 2,5 µs lento |
+| pc-1427 | 10:06:57.743 | 1,9 µs rápido |
+| pc-1423 | 10:06:55.762 | 0,6 µs rápido |
+| pc-1415 | 10:07:28.344 | 0,01 µs rápido |
+| pc-1424 | 10:07:42.645 | 3,5 µs rápido |
+
+La mayor diferencia entre dos máquinas es de unos 6 µs (`pc-1424` frente a `pc-1416`). Es
+despreciable para los alquileres de 30 s y para comparar tiempos de logs de distintas máquinas.
+
+### Red
+
+- Entre las máquinas del laboratorio: `net_check.sh` desde `pc-1427` dio todos los puertos
+  `refused` y ningún `timeout`, también `mongo:27017` en las tres máquinas de datos. Con el
+  clúster arrancado había cinco agentes de Consul `alive` y el replica set con primario en
+  `pc-1427` y dos secundarios.
+- El portátil, en la wifi eduroam, tenía otra IP: `10.195.92.55`. Se corrigió `lab.hosts` antes de
+  que las máquinas descargaran el paquete. La copia usada está en
+  `results/lab-2026-12-07-design-a/lab.hosts`.
+- **SSH de `pc-1427` a `pc-1416`, funciona.**
+  - Como `entrar` no tiene contraseña, la clave pública se copió a mano: `pc-1427` la sirvió con
+    `python3 -m http.server 8765`, y `pc-1416` la añadió a `authorized_keys`.
+  - El primer `curl` falló (`Failed to connect`) porque llegó antes de que el servidor escuchara.
+  - El puerto 8765 no está bloqueado entre máquinas.

@@ -1,0 +1,264 @@
+2026-12-07T09:02:42.480Z [INFO] consul-template v0.43.1 (8e6aee4)
+2026-12-07T09:02:42.480Z [INFO] (runner) creating new runner (dry: false, once: false)
+2026-12-07T09:02:42.480Z [INFO] (runner) creating watcher
+2026-12-07T09:02:42.480Z [INFO] (runner) starting
+2026-12-07T09:02:42.483Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:02:42.483Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:02:42.483Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:02:42Z [GATEWAY] routing membership search_replicas=[]
+2026-12-07T09:02:42.487Z [INFO] (child) spawning: nginx -g daemon off;
+2026/12/07 09:02:42 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+nginx: [warn] 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:07:36.200Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:36.200Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:36.200Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:07:36Z [GATEWAY] routing membership search_replicas=[10.22.146.87:7000]
+2026-12-07T09:07:36.201Z [INFO] (child) reloading process
+2026/12/07 09:07:36 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:07:37.763Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:37.763Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:37.763Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:07:37Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.87:7000]
+2026-12-07T09:07:37.764Z [INFO] (child) reloading process
+2026/12/07 09:07:37 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:07:38.088Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:38.088Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:38.088Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:07:38Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000]
+2026-12-07T09:07:38.089Z [INFO] (child) reloading process
+2026/12/07 09:07:38 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:07:38.382Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:38.382Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:07:38.382Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:07:38Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-07T09:07:38.383Z [INFO] (child) reloading process
+2026/12/07 09:07:38 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:17:06+00:00 request_id=6cb2e98574ce5e190e06d3cb088e4b25 "GET /search?limit=20&q=alice HTTP/1.1" 200 417 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=7d405d3f79031b42441feba0816ba24c "GET /search?limit=20&q=whale HTTP/1.1" 200 420 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=cd01ed344ef0408c13ced556dc750667 "GET /search?limit=20&q=frankenstein HTTP/1.1" 200 214 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=f980e764481f6d3ec0c2edcaa3394af1 "GET /search?limit=20&q=scrooge HTTP/1.1" 200 218 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=ba7dc5d091c90383147e117edb1da8a6 "GET /search?limit=20&q=holmes HTTP/1.1" 200 195 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=ccfcdc89b5e4398318e1474cef9d6e22 "GET /search?limit=20&q=monster HTTP/1.1" 200 1226 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=8778480d14cba6135e5f8005ece32a74 "GET /search?limit=20&q=island HTTP/1.1" 200 1665 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=384b87e182225df1a2fd811e34635e57 "GET /search?limit=20&q=ghost HTTP/1.1" 200 1229 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=8852f6c39a86104c4952eed08c794801 "GET /search?limit=20&q=love HTTP/1.1" 200 2161 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=a849c8c205fb5980711d49c02cb7aa63 "GET /search?limit=20&q=house HTTP/1.1" 200 2281 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=cfecb76882968e87335d3c55fcef577a "GET /search?limit=20&q=sherlock+holmes HTTP/1.1" 200 204 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=c357762ea083f19d4a9d3064491dc2b8 "GET /search?limit=20&q=captain+ahab HTTP/1.1" 200 301 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=c610aee21a482ddab60627ceff673601 "GET /search?limit=20&q=elizabeth+darcy HTTP/1.1" 200 183 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=aea1cdd50884bcf6531f82753dcec3ec "GET /search?limit=20&q=jane+rochester HTTP/1.1" 200 196 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=2c411ab6b75e7dede16713089b51b834 "GET /search?limit=20&q=ship+sea+captain HTTP/1.1" 200 1221 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=7925439af4b67bdbfab6272e0432d249 "GET /search?limit=20&q=christmas+spirit HTTP/1.1" 200 971 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=972b50c8d43d3d0f58c11a6fac97dab8 "GET /search?limit=20&q=river+raft HTTP/1.1" 200 553 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=2d0ac0fad97e9dd16e1e527bbaad5fd0 "GET /search?limit=20&q=dark+night+storm HTTP/1.1" 200 1681 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=38d149b800c965ed3d3d6966b7b374cc "GET /search?limit=20&q=king+queen HTTP/1.1" 200 1295 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=966140a05a8dcc782f4a113534b9cc94 "GET /search?limit=20&q=dimensions+square HTTP/1.1" 200 621 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=c1d047a4531a93fb068b7e48a543e062 "GET /search?limit=20&q=Moby-Dick HTTP/1.1" 200 186 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=6bf58e2420377d178b01edc51956ae90 "GET /search?limit=20&q=SHERLOCK+Holmes HTTP/1.1" 200 204 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=108f70360dac815053f9d99a013c8d98 "GET /search?limit=20&q=pride+1813+prejudice HTTP/1.1" 200 773 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=bc70a4ba4c7ec663360ff719ccbac84e "GET /search?limit=20&q=whale+whale+whale HTTP/1.1" 200 432 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=653c23d9063f3d736ba0d7a23c69f7fc "GET /search?limit=20&q=the+whale HTTP/1.1" 200 424 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.001 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=49c34491854ec0651268d628161ec76c "GET /search?limit=20&q=chapter+xii HTTP/1.1" 200 1571 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=e316cc01678f2cd935d4c5bcdd703b50 "GET /search?limit=20&q=zzzzqx HTTP/1.1" 200 77 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=1 request_time=0.001 upstream_time=0.001
+2026-12-07T09:17:06+00:00 request_id=ca952d619c57d67ea90f29340061802e "GET /search?limit=20&q=whale+zzzzqx HTTP/1.1" 200 83 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:17:06+00:00 request_id=e610bd2688dceb7755e44a2b3f163fd2 "GET /search?limit=20&q=the+and+of HTTP/1.1" 200 81 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=1 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=d7b1ae9efeb9eeaa4e040d7f1950fc78 "GET /search?limit=20&q=alice HTTP/1.1" 200 2436 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=2b910270693cbf16ee800625c1155ed0 "GET /search?limit=20&q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=a9d3917bdbbc790e68b95f4caf5aeee9 "GET /search?limit=20&q=frankenstein HTTP/1.1" 200 1845 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=c3a86fb87a98eb98c10c4e1f83626af0 "GET /search?limit=20&q=scrooge HTTP/1.1" 200 672 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=b7f9a35a0bbb631104126374e7565dcf "GET /search?limit=20&q=holmes HTTP/1.1" 200 2803 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=4a3ff8699f05efaea8da78bc1656dc19 "GET /search?limit=20&q=monster HTTP/1.1" 200 2607 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=af3c497c83ccb36c0c379ba9755d7ecb "GET /search?limit=20&q=island HTTP/1.1" 200 2709 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=0930fe51500f8f10ef907799d6835fc1 "GET /search?limit=20&q=ghost HTTP/1.1" 200 2638 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=1be13a610da2a14224ae8696c2b9d7b5 "GET /search?limit=20&q=love HTTP/1.1" 200 2591 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=91ffb481934bbe021ace7a61a4abbfae "GET /search?limit=20&q=house HTTP/1.1" 200 2526 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=ef6610cec64561de6bc29a0e09da5e6e "GET /search?limit=20&q=sherlock+holmes HTTP/1.1" 200 2394 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=28456f9e4523da7c3bccd5f5f2c5f59b "GET /search?limit=20&q=captain+ahab HTTP/1.1" 200 2759 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=979e4da50658fc30b65f891160e7c5a1 "GET /search?limit=20&q=elizabeth+darcy HTTP/1.1" 200 877 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=f88a0cf72154f94191c6aec921cb893e "GET /search?limit=20&q=jane+rochester HTTP/1.1" 200 2662 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=b5d1655e059020423face69c6c0f740f "GET /search?limit=20&q=ship+sea+captain HTTP/1.1" 200 2620 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=70b0a94b9ed38e0562b5a44a85159705 "GET /search?limit=20&q=christmas+spirit HTTP/1.1" 200 2704 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=70cefa46528c4bcd365870d747f5401f "GET /search?limit=20&q=river+raft HTTP/1.1" 200 3091 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=b01b7212fb6e0e7156f3da541a45054a "GET /search?limit=20&q=dark+night+storm HTTP/1.1" 200 2358 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=348257e9705ecd94811320b2d901b960 "GET /search?limit=20&q=king+queen HTTP/1.1" 200 2789 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=cdb648ebdcd45a2252f5bf240c62f984 "GET /search?limit=20&q=dimensions+square HTTP/1.1" 200 2739 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=bb710ca1acdcd381112edd8df9dcb5c5 "GET /search?limit=20&q=Moby-Dick HTTP/1.1" 200 282 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=a2aca05734c165a39801d2cd330de769 "GET /search?limit=20&q=SHERLOCK+Holmes HTTP/1.1" 200 2394 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=3f2187e8c22079c7f990b2372c4fe046 "GET /search?limit=20&q=pride+1813+prejudice HTTP/1.1" 200 2594 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=21a0339aec5bcb98beaf5e74d1d262eb "GET /search?limit=20&q=whale+whale+whale HTTP/1.1" 200 2656 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=e6472c40539b6f9ebd8155eb47389f6c "GET /search?limit=20&q=the+whale HTTP/1.1" 200 2641 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=0bb4f3f8990c2c05854fc1f080e23ea9 "GET /search?limit=20&q=chapter+xii HTTP/1.1" 200 2625 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:24:34+00:00 request_id=e615462bb095bb289cbb654224f15174 "GET /search?limit=20&q=zzzzqx HTTP/1.1" 200 77 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=566d5a5cd09137521d3b87212b3a2e73 "GET /search?limit=20&q=whale+zzzzqx HTTP/1.1" 200 83 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:24:34+00:00 request_id=c452138b0525467414e20157df7fd3fc "GET /search?limit=20&q=the+and+of HTTP/1.1" 200 81 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-07T09:37:18.565Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:37:18.565Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:37:18.565Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:37:18Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-07T09:37:18.566Z [INFO] (child) reloading process
+2026/12/07 09:37:18 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:40:13+00:00 request_id=72391e1bd923d8f06a047b611d84dedc "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=aae847e56823aa70b6852fe45a64eb69 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=266787d0b7f88d5ceda0f0732e110025 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=0f24ef178ba58f4bd22649b26c61e8c2 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=e94905195f4e39f9566a803148b7d89d "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=b1480ba8dc4f59a98b10f5977cf2cfc2 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=ec9cc047408b47902bb675d9a149444c "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=0df450a7622b9411e78350a5cfe7f1f6 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:13+00:00 request_id=24c7ff9b0660a329351d1091a1781e8a "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:14+00:00 request_id=49a79d7f116a428a8a1358867d0546d5 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:14+00:00 request_id=a066b10bbe46b63b99f9c20c1b93a33a "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:14+00:00 request_id=14014ad4ccecad7ad4ba92933375d26f "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:14+00:00 request_id=babeceb0703618a22034d0feb6df65c2 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:14+00:00 request_id=ecd11528a998f9413ed0705d7a5e1558 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:14+00:00 request_id=e72b8917d3eb6f668e2aadeaadd39677 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:14+00:00 request_id=111945f81031f9b9e0ddd5ac38c95ee2 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:14+00:00 request_id=766e2dc67b661e78d068caac7e0dc064 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:14+00:00 request_id=fa42a6a5eaab7d23e7d53f04a05484b3 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:15+00:00 request_id=b8fcdf249bdf5a4ddc6ea822ca4eddd6 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:15+00:00 request_id=d45313d8449ea91f6a55fb58bc8baf9f "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:15+00:00 request_id=abe93291082c213b3862643bc92901b6 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:15+00:00 request_id=15ab55b7d790c5e9b32303d5db456986 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:15+00:00 request_id=79550af9c48544ef6c3bed2b2be7e272 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:15+00:00 request_id=70acd2720871a55b77f0c899b9f1794d "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:15+00:00 request_id=910f4e2330c36edb603886c6cf353edc "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:15+00:00 request_id=fa99bbcb56c708fef2db2de7cda42a20 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:15+00:00 request_id=a10e04783baec0ed5f23129bad21ff1a "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=cf1620fc3b276bcb0b4f24a2ec4e64df "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:16+00:00 request_id=c4f48d7fb3b3dd9eb021f9d5529a05f1 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=8112ff1517541e3c9b9005ed540af7ef "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=4da0092f5246e15934d507e48e5228d3 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=779fad56c76839372037c9c12152ef72 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=ba7d76880aae7f468416a98ca5b3b81c "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=a5a505297d8260feb1e187685f6ab924 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:16+00:00 request_id=341b29267d3f10c9b2c7725d44e2b1d6 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:16+00:00 request_id=2726f4e10be242f1573734e9f221e1c1 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:16+00:00 request_id=c3d37b4cc4c61e043473e0f3a8b23d4e "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=0e2a928d5ebf0cfef3a094b4f303bcca "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=0a18ff3b1c150eea0469ba4af3f59bb8 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:17+00:00 request_id=86fe40de1a4905f9a629f28f526fd1bc "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=a4cf45e22fac8d657b56453f40e55061 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=2a47e94dd6779859ff0079308f4d0e5c "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=c9b3457c403ca9b2bd092c9927b43156 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=619695eb3a820d934e91a6121b3264cb "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:17+00:00 request_id=cf5198c90776cb36d8eaa76ec5852b5a "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:17+00:00 request_id=21254494b3461824f36c0b81fd98f691 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-07T09:40:18+00:00 request_id=56c6ac321f9a14cad5bfdfacb310e567 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:18+00:00 request_id=21a86826009d0d2ecbc31f697081ad82 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:18+00:00 request_id=74ef178493480a67b9f6eaaf50c2cabf "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:18+00:00 request_id=23ddbc43ad7f4d4d3aa30530a6f3e498 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:18+00:00 request_id=dd6b91cec1b2168b3a79d640fb89cc47 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:18.549Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:40:18.549Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:40:18.549Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:40:18Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-07T09:40:18.550Z [INFO] (child) reloading process
+2026/12/07 09:40:18 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:40:18+00:00 request_id=6ea12923afded6e61ca77f2e33909aee "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:18+00:00 request_id=41f4843db38a58988b9e523b63ea5fac "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:18+00:00 request_id=b6a24db69198648292444ba9f2c96969 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:18+00:00 request_id=3a46d4806757d4c799af08d66b1d5695 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=8385653244a341007b1e04df6c531a2e "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=a55a18ff745d10931516c86fca45d03c "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=05f8e90762e789016aa6f151e3ad9e7e "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=d1f3306e9ccd3c630b27e0d445385cfc "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.002 upstream_time=0.002
+2026-12-07T09:40:19+00:00 request_id=1998e86470e32e2208f534d1a3f0dc64 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=2f5bf525003ab5be7b98a649ced28456 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=7e96b1ff47bc506e988ac674f13905f5 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:19+00:00 request_id=a4ae65d466da7d284fa001f20c13db47 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:19+00:00 request_id=98a86237d1c2f142c299c477087d58a4 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=d8db3caac8f369cb8a7114e29a7117d8 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=52e84b596e8b77b4c7fc21bf5ec2c57b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=00a949be15e30803c98024bc97496da4 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=d07c01926a08af9a3ee21a05a6810bca "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=e1f9cf36163d7555eb5cccd9822b955b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=56577b19fade8247a2dc391e364f0074 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=81280813fcf0833060d9fc5d4cbfa6b0 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=0b26f1fc89f14a71b816ad872124a58b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:20+00:00 request_id=b82d3c6d36548b1b56219d9708fac9d7 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:20+00:00 request_id=6c6f20d46b4bba389d69c28da0d1d1e7 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=be59c0e1b9af28bdcb5abf609f238719 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=dba998a0ff7558112f8e70fcb79d129e "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:21+00:00 request_id=57213e3b393e54b228724cad5eae2e27 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:21+00:00 request_id=1d1779b1036b0cf94b0c56f91d1e6de3 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=5dcee48b797f57fc79740abf3197af6e "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=dbd6f9cb1d36300a70e34f78e2516e68 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=59fb402cff63a1e7c8ace8ca621c5cc1 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=0601a8e7fbf722ac9b58aa2c2834f8ba "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:21+00:00 request_id=d425ec3e33252b282d96c93f08e910c5 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:22+00:00 request_id=8c02fd77421a3a074376accf50dbe03b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:22+00:00 request_id=0179e785af22cac3c9b2187f08fc80aa "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026/12/07 09:40:22 [error] 2837#2837: *604 connect() failed (111: Connection refused) while connecting to upstream, client: 172.18.0.1, server: , request: "GET /search?q=whale HTTP/1.1", upstream: "http://10.22.146.80:7000/search?q=whale", host: "localhost:7003"
+2026-12-07T09:40:22+00:00 request_id=395c182e0c71d617157e0ef73d4d3e63 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.80:7000, 10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000, 0.000
+2026-12-07T09:40:22+00:00 request_id=187bb8549225be2cdc6c996d6db0133a "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:22+00:00 request_id=e0800033ed49dc0ae8e4a77ea55d22be "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:22.551Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:40:22.551Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:40:22.551Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:40:22Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-07T09:40:22.552Z [INFO] (child) reloading process
+2026/12/07 09:40:22 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:40:22+00:00 request_id=8c4728b9396ff8e0e0d0a381f2123e57 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:22+00:00 request_id=75b3e68b6e3ef0d7e94e18afaeef3611 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:22+00:00 request_id=6ac2123f0ecf8e3443c6c26e8665589f "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:22+00:00 request_id=735fab2008e37bfe20318c610dc57884 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=5b1809821b2ceac3f788aaf4baad75d1 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:23+00:00 request_id=717aff9bd48c9e07834ae774bf3fa24a "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=07e6901f78bad01df3876939f1129d95 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=3b5994f446e72e2915b898aea3b4822b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=b5b8e4c2b2a6cf9e20ddbecee6b503b6 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:23+00:00 request_id=587056946f49e07a6c67a525f1b65fb6 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=910bdc942479b169a6cd01b2c2100b01 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=0d32a9170b081fd503517186f4148463 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:23+00:00 request_id=d1c74f026477256628f479d1c38ea580 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:24+00:00 request_id=4ae6220045a6766dc78c56489c487e14 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:24+00:00 request_id=ef5c0ebfef5e36abc9cd2166af2e0d78 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:24+00:00 request_id=f4794a4dc6d279ba98e2adc5ca74b95b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:24+00:00 request_id=31d5341ee4df9d0e18254d2b08a490b1 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:24+00:00 request_id=c99572eb1c3282dc74fa4bd6af30f89b "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:24+00:00 request_id=c2090b7d7b02977a4519a4e514fe7ed0 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:24+00:00 request_id=3acdb2d23c87d6459bdad8d0516817e5 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:24+00:00 request_id=d0aed070e1bce0fccb5268297fc080e1 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:24+00:00 request_id=5b32585f5c12a605cfd133a1f78ce03d "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:24+00:00 request_id=f43894637e11d7f5aaab5e4d27bb75f8 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:25+00:00 request_id=63df82ba0f9ca4123df549caa60d2b99 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:25+00:00 request_id=16940f821ace18d1b5ea01b876672bf9 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:25+00:00 request_id=1ca26842cfb82ba4c13d33758a1bcca5 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:25+00:00 request_id=812cd346682db9ff582383a4fba4a930 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:25+00:00 request_id=8676b846a3758f06305e05dd7dcd844f "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:25+00:00 request_id=2d46957733ac1cc56b9b10852f68b5c8 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:25+00:00 request_id=40a0d13c4cddffbad04918ce64e8343c "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:25+00:00 request_id=b122aca8b2350adc36f0c3e6b1616a42 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:25+00:00 request_id=44ade0fa7bd74bdc5ef3013cd26d45bf "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:26+00:00 request_id=6c20f9a0cbb8feec4393e9a9cd97c677 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:26+00:00 request_id=d3f4e1baf3146df3202a2dc1f232be45 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:26+00:00 request_id=800fb31750c0e8361bcad542e3cb674d "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-07T09:40:26+00:00 request_id=9a21ae8ceefd743eae3f60441a621b0d "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:26+00:00 request_id=c39094673aa0b42af5e55bd4880c7433 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:26.554Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:40:26.554Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-07T09:40:26.554Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-07T09:40:26Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-07T09:40:26.555Z [INFO] (child) reloading process
+2026/12/07 09:40:26 [warn] 22#22: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-07T09:40:26+00:00 request_id=ea786c9407cbc4616cf7c75124b3f253 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:26+00:00 request_id=dc85a2b785c01a90e4c51907023021b2 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:26+00:00 request_id=176d1888a5536191ba968554d03af461 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:26+00:00 request_id=a8e25c7dcfd5e68a92fa8472cf9be822 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=4c80cfe9bb601f6825cd0bb01a463d40 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=eedda39c0f42b2e70a6dc537e6a0a768 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=99208aae46f9c8ea5a9207f5c94f4c3d "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=9fabd8e58c0180efda15c979abac48d7 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=89ef7614f25d6dfd4b896a7a72be3261 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.002
+2026-12-07T09:40:27+00:00 request_id=fa43d7abcb9b6b88759351d08b0ef675 "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=0a1363af172967ae6ff38bb7debe77ab "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=797bf9b0c43d0032b35c036d36a2e697 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:27+00:00 request_id=a4aa695425edd61f775d729cac7db353 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=ad7680b019888571ccd4e0c8088195f5 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-07T09:40:28+00:00 request_id=71cb110f0efd84306a13a3f96788e94c "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=3b6eefbdd5580dd68e591349a301cc0b "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=b1498f0e027f44ec659a8e44e2ba343f "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=443a706aa9c441f27cc560c3d9dbce78 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=978d02b7cd1816a71410ec72fa07acb5 "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=6ca9fbeb2209697d585122c793950c9f "GET /search?q=whale HTTP/1.1" 200 2644 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-07T09:40:28+00:00 request_id=70471c78c419974758148ad84a3158ec "GET /search?q=whale HTTP/1.1" 200 2637 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001

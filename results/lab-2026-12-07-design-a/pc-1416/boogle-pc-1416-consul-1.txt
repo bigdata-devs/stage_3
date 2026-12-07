@@ -1,0 +1,142 @@
+==> Starting Consul agent...
+               Version: '2.0.4'
+            Build Date: '2026-09-09 17:52:35 +0000 UTC'
+               Node ID: '861c7999-6067-72b9-b907-f72bae23940f'
+             Node name: 'pc-1416'
+            Datacenter: 'dc1' (Segment: '')
+                Server: false (Bootstrap: false)
+           Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: -1, DNS: 8600)
+          Cluster Addr: 10.22.146.80 (LAN: 8301, WAN: 8302)
+     Gossip Encryption: false
+      Auto-Encrypt-TLS: false
+           ACL Enabled: false
+    ACL Default Policy: allow
+             HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+              gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+      Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+
+==> Log data will now stream in as it occurs:
+
+2026-12-07T09:03:37.801Z [WARN]  agent.router.manager: No servers available
+2026-12-07T09:03:37.801Z [ERROR] agent.anti_entropy: failed to sync remote state: error="No known Consul servers"
+2026-12-07T09:03:40.107Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-ingestion-pc-1416 from=172.18.0.3:33476 error="unknown service ID: boogle-ingestion-pc-1416"
+2026-12-07T09:03:40.183Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-indexing-pc-1416 from=172.18.0.3:33476 error="unknown service ID: boogle-indexing-pc-1416"
+2026-12-07T09:03:40.196Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-search-pc-1416 from=172.18.0.3:33476 error="unknown service ID: boogle-search-pc-1416"
+2026-12-07T09:03:40.692Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:42.693Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:44.695Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:46.696Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:48.698Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:50.699Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:52.700Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:54.701Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:56.702Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:03:58.703Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:00.705Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:02.706Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:04.707Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:06.709Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:08.711Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:10.712Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:12.713Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:14.715Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:16.716Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:18.717Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:20.719Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:22.720Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:24.721Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:26.723Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:28.724Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:30.725Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:32.727Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:34.729Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:36.730Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:38.731Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:40.733Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:42.734Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:44.735Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:46.736Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:48.737Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:50.739Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:52.740Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:54.742Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:56.743Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:04:58.744Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:00.745Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:02.746Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:04.747Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:06.749Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:10.103Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-search-pc-1416 from=172.18.0.3:33476 error="unknown service ID: boogle-search-pc-1416"
+2026-12-07T09:05:11.132Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:13.133Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:15.134Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:17.136Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:19.137Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:21.138Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:23.140Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:25.141Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:27.142Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:29.143Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:31.144Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:33.145Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:35.146Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:37.147Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:39.148Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:41.149Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:43.150Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:45.151Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:47.152Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:49.154Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:51.155Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:53.157Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:55.158Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:57.159Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:05:59.160Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:01.161Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:03.163Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:05.164Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:07.166Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:09.167Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:11.168Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:13.170Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:15.171Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:17.173Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:19.174Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:21.175Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:23.176Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:25.177Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:27.179Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:29.181Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:31.182Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:33.183Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:35.185Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:37.186Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:40.104Z [ERROR] agent.http: Request error: method=GET url=/v1/agent/service/boogle-search-pc-1416 from=172.18.0.3:33476 error="unknown service ID: boogle-search-pc-1416"
+2026-12-07T09:06:42.045Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:44.045Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:46.047Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:48.048Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:50.049Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:52.051Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:54.052Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:56.053Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:06:58.055Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:00.056Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:02.058Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:04.058Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:06.060Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:08.061Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:10.062Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:12.063Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:14.065Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:16.067Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:18.068Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:20.069Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:22.070Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:24.071Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:26.072Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:28.074Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:30.075Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:32.076Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:34.078Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready
+2026-12-07T09:07:36.078Z [WARN]  agent: Check is now critical: check=boogle-search-pc-1416-ready

@@ -1,0 +1,5 @@
+run_id=lab-2026-12-07-discovery-a
+started_utc=2026-12-07T09:40:13Z
+commit=unknown
+tag=none
+consul=http://localhost:8500 routing=http://localhost:8081/routing gateway=http://localhost:7003 query=/search?q=whale

@@ -1,0 +1,10 @@
+phase,event,node,epoch_ms,ms_after_action
+join,registered,pc-1416,1796636416681,3480
+join,consul_passing,pc-1416,1796636418565,5364
+join,routing_in,pc-1416,1796636418568,5367
+join,first_request_served,pc-1416,1796636418805,5604
+leave,consul_critical,pc-1416,1796636422621,547
+leave,routing_out,pc-1416,1796636422624,550
+recover,consul_passing,pc-1416,1796636426645,2016
+recover,routing_in,pc-1416,1796636426648,2019
+recover,first_request_served,pc-1416,1796636426806,2177

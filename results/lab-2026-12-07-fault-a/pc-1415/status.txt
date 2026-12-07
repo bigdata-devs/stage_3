@@ -1,0 +1,3 @@
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+service "consul" is not running

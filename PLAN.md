@@ -741,7 +741,52 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- (vacío)
+- **2026-12-07, Javier (Laboratorio). Hecho: L1.** Lo cumple todo salvo un punto: las tres
+  ejecuciones están en `main` con su README y los relojes en el inventario, pero `fault-a` quedó
+  incompleta (último punto).
+  - `results/lab-2026-12-07-design-a/`:
+    - el Diseño A completo en las cinco máquinas, con el replica set;
+    - 29 de 29 con 20 libros y con 1020;
+    - la matriz nodo×tarea completa: cada trabajadora ingirió, indexó y sirvió búsquedas, ningún
+      libro repetido y 777 indexados en otra máquina.
+  - `results/lab-2026-12-07-discovery-a/`: el *join*, el *leave* y el *recover* de `pc-1416`, sin
+    ninguna de las 144 peticiones fallida. Consul y la pasarela van a 3 ms el uno del otro.
+- **2026-12-07, Javier. Paquete desplegado distinto del previsto.**
+  - Se usó el de `lab-2026-12-03` (`93f3915`), construido el 2026-12-02, y no el de
+    `lab-2026-12-07` (`a94601c`).
+  - Solo difieren en textos (`PLAN.md`, `RUNBOOK.md`, el comentario de `lab.hosts` y una línea de
+    `deploy/design-a/README.md`), así que el código y las imágenes son los mismos.
+  - Así que `lab-2026-12-03` sí la usan ahora tres ejecuciones. El texto de "Cerrar el Diseño A"
+    que dice que ninguna la usa queda desfasado.
+  - Explicado en el README de `design-a` ("Deployed tag") y en el inventario.
+- **2026-12-07, Javier. El replica set duplica el tiempo de indexación.** Carga de la base:
+  - 2026-12-02, con un solo `mongod`: 37,9 s (26,4 libros/s);
+  - hoy, con `w: majority`: 71,7 s (13,9 libros/s). El paso de indexar pasa de 1,16 s a 2,14 s.
+
+  La publicación apenas cambia: 24,1 s, y 35,4 s desde el último libro hasta la versión
+  publicada. Las SHA-256 de las versiones 1 y 2 son las mismas que el 2026-12-02. Es una
+  indicación, no una comparación emparejada: los paquetes de los dos días son distintos.
+- **2026-12-07, Javier. Una máquina tarda unos 5 s en salir del reparto si cae también su agente
+  de Consul.**
+  - En `fault-a` se mataron el trabajador y el agente de `pc-1415`: salió de la pasarela unos 5 s
+    después, cuando Consul la dio por caída a través del gossip.
+  - En `discovery-a`, matando solo el trabajador, tardó 0,55 s, porque su comprobación de
+    readiness falla al momento.
+  - Ninguna búsqueda falló en ese intervalo: la pasarela reintentó 3 peticiones en otra
+    trabajadora.
+  - Afecta a cómo se induce la caída en la Fase 4 (parar procesos o desconectar la máquina) y a lo
+    que se espera ver.
+- **2026-12-07, Javier. `fault-a` sin carga: la caída de una máquina con ingesta e indexación en
+  marcha (§5.1) sigue pendiente para el A.**
+  - El comando de la carga `update` falló antes de llegar al control: ninguna tarea nueva, y
+    ninguna salida guardada. Los errores no se copiaron.
+  - `pc-1415` se mató con solo búsquedas en marcha: 3284 búsquedas, todas `200`
+    (`results/lab-2026-12-07-fault-a/`).
+  - Para la próxima: lanzar las cargas sin `| grep`, para ver los errores.
+- **2026-12-07, Javier. `trace_discovery.sh` escribe `commit=unknown tag=none` en `run.txt`** en el
+  laboratorio, porque `~/boogle` es el paquete descomprimido y no un repositorio git. La etiqueta y
+  el commit están en el `collect.txt` de cada máquina. Si se quiere arreglar, que lo lea del
+  `manifest.txt` del paquete.
 
 ## Historial comprimido
 

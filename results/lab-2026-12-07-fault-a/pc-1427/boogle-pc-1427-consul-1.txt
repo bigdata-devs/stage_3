@@ -1,0 +1,29 @@
+==> Starting Consul agent...
+               Version: '2.0.4'
+            Build Date: '2026-09-09 17:52:35 +0000 UTC'
+               Node ID: '9e261fe5-969b-6d2f-7789-b5a676d26ad1'
+             Node name: 'pc-1427'
+            Datacenter: 'dc1' (Segment: '<all>')
+                Server: true (Bootstrap: true)
+           Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: 8503, DNS: 8600)
+          Cluster Addr: 10.22.146.91 (LAN: 8301, WAN: 8302)
+     Gossip Encryption: false
+      Auto-Encrypt-TLS: false
+           ACL Enabled: false
+     Reporting Enabled: false
+    ACL Default Policy: allow
+             HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+              gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+      Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+
+==> Log data will now stream in as it occurs:
+
+2026-12-07T09:02:31.974Z [WARN]  agent: BootstrapExpect is set to 1; this is the same as Bootstrap mode.
+2026-12-07T09:02:31.974Z [WARN]  agent: bootstrap = true: do not enable unless necessary
+2026-12-07T09:02:31.977Z [WARN]  agent.auto_config: BootstrapExpect is set to 1; this is the same as Bootstrap mode.
+2026-12-07T09:02:31.977Z [WARN]  agent.auto_config: bootstrap = true: do not enable unless necessary
+2026-12-07T09:02:41.503Z [WARN]  agent.server.raft: heartbeat timeout reached, starting election: last-leader-addr= last-leader-id=
+2026-12-07T09:02:41.990Z [ERROR] agent.server.autopilot: Failed to reconcile current state with the desired state
+2026-12-07T09:04:36.990Z [ERROR] agent.server.rpc: RPC error: conn=from=172.18.0.1:59650 error="rpc: server cannot decode request: i/o deadline reached"
+2026-12-07T09:12:29.856Z [ERROR] agent.server.rpc: RPC error: conn=from=10.22.146.79:36832 error="rpc: server cannot decode request: i/o deadline reached"
+2026-12-07T09:48:51.561Z [ERROR] agent.server.rpc: RPC error: conn=from=10.22.146.88:51048 error="rpc: server cannot decode request: i/o deadline reached"
