@@ -155,6 +155,7 @@ L).
 |---|---|---|
 | Both shards readable | yes | rehearsal, `RUNBOOK.md` S2 |
 | Empty index (nothing loaded yet) | yes: an empty version is valid | rehearsal: four instances in the pool before any load |
+| A shard has lost its primary, its majority is left | yes; that half cannot be written until a new primary is elected, after `electionTimeoutMillis` (10 s by default) | lab, `results/lab-2026-12-07-fault-b/`: no index task finished for 10 s, and 4,848 searches all answered |
 | One shard has lost its majority, a member is left | yes: reads go to that secondary (`primaryPreferred`); that half cannot be written, so indexing waits | `DECISIONS.md` #3, step 2 (limit test) |
 | One shard entirely unreachable | **no, on every instance**: the gateway answers `503` until the shard comes back | step 2: back in the pool 14 s after the shard restarted |
 | The machine's own `mongos` down | no, on that instance only | by construction (its readiness reads through it) |
@@ -193,7 +194,8 @@ machines** (Design A: 3). Beyond it, as limit tests:
 - **The clocks.** Through `mongos`, the leases of the task list (#16) may be timed by the clock of
   each machine's `mongos` rather than the primary's; MongoDB's documentation does not say. `node.sh
   status` measures the offset of every shard member against `pc-1427`. Offsets of milliseconds do
-  not matter for 30 s leases. The lab value is recorded in the S2 run folders.
+  not matter for 30 s leases. Measured in the lab on 2026-12-07: 1 ms at most
+  (`docs/cluster/inventory.md`).
 
 ## Cost
 

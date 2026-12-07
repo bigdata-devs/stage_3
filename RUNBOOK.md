@@ -199,6 +199,19 @@ Other flags of `control` (`-from/-to`, `-discover`, `-retry-failed`) are in
 Every `node.sh control` also saves its output in `dist/control/control-<UTC time>.txt` on the infra
 machine. `collect.sh send` takes it off the lab with the rest of the run (section 7).
 
+**Watching searches through a fault run by hand** (the experiment blocks use k6 instead). On the
+infra machine, in a terminal of its own, before the fault, with the run's ID. It writes one line per
+search (UTC start time, status, serving worker) into the run's folder, where `collect.sh send` takes
+it; a search slower than 3 s is written as `000`. Stop it with Ctrl+C before `send`:
+
+```bash
+mkdir -p ~/boogle/results/<run_id> && while true; do curl -s -m 3 -o /dev/null -w "$(date -u +%T.%3N) %{http_code} %header{x-served-by}
+" "http://localhost:7003/search?q=whale"; sleep 0.2; done | tee -a ~/boogle/results/<run_id>/searches.log
+```
+
+Launch every load of a fault run without `| grep`, so that an error shows on the screen
+(`results/lab-2026-12-07-fault-a/README.md`).
+
 ## 7. Take the results off the lab
 
 Do it at the end of every run, **before** `node.sh down`, which removes the containers and their

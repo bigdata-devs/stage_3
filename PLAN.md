@@ -162,11 +162,12 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] 1, dos arreglos de scripts del Inbox (2026-12-07): `collect.sh send` rechaza un nombre
       de máquina cuya IP no es de ese ordenador, y `trace_discovery.sh` toma la etiqueta y el
       commit del `manifest.txt` del paquete cuando no hay repositorio git;
-    - [ ] 2, comprobar en el código las dos explicaciones "probables" de `fault-b` (el reintento a
-      los 17 s y el `passing` de un instante);
-    - [ ] 3, decidir si se baja `electionTimeoutMillis` (#3);
-    - [ ] 4, procesar el resto del Inbox en `DECISIONS.md` y `RUNBOOK.md`, con los desfases de reloj
-      en #3 y `fault-a` con carga como tarea de L4;
+    - [x] 2, comprobar en el código las dos explicaciones "probables" de `fault-b` (2026-12-07): se
+      confirman las dos, sin cambios de código (#16 y #18, notas del laboratorio);
+    - [x] 3, decidir si se baja `electionTimeoutMillis` (2026-12-07): se queda en 10 s (#3);
+    - [x] 4, procesar el resto del Inbox (2026-12-07): las notas del laboratorio en #3, #16, #18,
+      #26 y #28, los desfases de reloj en #3, el vigilante de búsquedas en `RUNBOOK.md` §6 y
+      `fault-a` con carga en L4;
     - [ ] 5, las revisiones de fin de las Fases 2 y 3;
     - [ ] 6, la etiqueta `lab-2026-12-09` y su paquete, el martes 8.
 - [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
@@ -175,7 +176,10 @@ abajo, y el resto atiende una máquina cada uno.
     - montar el sexto ordenador;
     - probar las herramientas con un bloque de un diseño;
     - la prueba corta que fija los niveles de clientes (#28);
-    - repetir lo que haya fallado en la S1 o la S2.
+    - repetir lo que haya fallado en la S1 o la S2: **`fault-a` con carga**, la caída de una
+      máquina del A con ingesta e indexación en marcha (§5.1), que en la S1 se hizo solo con
+      búsquedas (`results/lab-2026-12-07-fault-a/`). Si el bloque F1 del A sale bien en el ensayo,
+      ya lo cubre.
   - Entra si: la etiqueta `lab-2026-12-09` existe y E3 está hecha.
   - Hecha si: sus `results/` están en `main`, los niveles de clientes están en #28 y los fallos en
     el Inbox.
@@ -270,11 +274,9 @@ abajo, y el resto atiende una máquina cada uno.
      matriz, traza de descubrimiento y caída de una trabajadora con datos, todo bien. Corrige dos
      fallos de la traza y la clave SSH de la S1 se copia a mano (`entrar` no tiene contraseña).
 
-     La etiqueta `lab-2026-12-03` (`93f3915`) se creó para la S1 del jueves, pero no se desplegó:
-     ninguna ejecución la usa y no se mueve. La S1 despliega `lab-2026-12-07`, puesta el
-     2026-12-03 en `a94601c`: el Diseño A tal como se ensayó, sin nada del B. Falta, antes del
-     lunes, el paquete `dist/lab-2026-12-07/`, que construye Javier en su portátil desde esa
-     etiqueta (nunca desde `main`, que ya irá recibiendo el B).
+     La etiqueta `lab-2026-12-03` (`93f3915`) se creó para la S1 del jueves, que no se hizo. La S1
+     del lunes 7 iba a desplegar `lab-2026-12-07` (`a94601c`), pero desplegó el paquete de
+     `lab-2026-12-03`: solo difieren en textos, y sus tres ejecuciones lo dicen en su README.
 
      Las ejecuciones de la S1 son `lab-2026-12-07-design-a`, `-discovery-a` y `-fault-a`
      (`RUNBOOK.md`, "Third lab session").
@@ -302,7 +304,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-07.
-**Último commit (asunto):** `fix: refuse another machine's name in collect.sh send`
+**Último commit (asunto):** `docs: process the inbox of the 2026-12-07 lab sessions`
 
 ---
 
@@ -756,79 +758,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- **2026-12-07, Javier (Laboratorio). Hecho: L1.** Lo cumple todo salvo un punto: las tres
-  ejecuciones están en `main` con su README y los relojes en el inventario, pero `fault-a` quedó
-  incompleta (último punto).
-  - `results/lab-2026-12-07-design-a/`:
-    - el Diseño A completo en las cinco máquinas, con el replica set;
-    - 29 de 29 con 20 libros y con 1020;
-    - la matriz nodo×tarea completa: cada trabajadora ingirió, indexó y sirvió búsquedas, ningún
-      libro repetido y 777 indexados en otra máquina.
-  - `results/lab-2026-12-07-discovery-a/`: el *join*, el *leave* y el *recover* de `pc-1416`, sin
-    ninguna de las 144 peticiones fallida. Consul y la pasarela van a 3 ms el uno del otro.
-- **2026-12-07, Javier. Paquete desplegado distinto del previsto.**
-  - Se usó el de `lab-2026-12-03` (`93f3915`), construido el 2026-12-02, y no el de
-    `lab-2026-12-07` (`a94601c`).
-  - Solo difieren en textos (`PLAN.md`, `RUNBOOK.md`, el comentario de `lab.hosts` y una línea de
-    `deploy/design-a/README.md`), así que el código y las imágenes son los mismos.
-  - Así que `lab-2026-12-03` sí la usan ahora tres ejecuciones. El texto de "Cerrar el Diseño A"
-    que dice que ninguna la usa queda desfasado.
-  - Explicado en el README de `design-a` ("Deployed tag") y en el inventario.
-- **2026-12-07, Javier. El replica set duplica el tiempo de indexación.** Carga de la base:
-  - 2026-12-02, con un solo `mongod`: 37,9 s (26,4 libros/s);
-  - hoy, con `w: majority`: 71,7 s (13,9 libros/s). El paso de indexar pasa de 1,16 s a 2,14 s.
-
-  La publicación apenas cambia: 24,1 s, y 35,4 s desde el último libro hasta la versión
-  publicada. Las SHA-256 de las versiones 1 y 2 son las mismas que el 2026-12-02. Es una
-  indicación, no una comparación emparejada: los paquetes de los dos días son distintos.
-- **2026-12-07, Javier. Una máquina tarda unos 5 s en salir del reparto si cae también su agente
-  de Consul.**
-  - En `fault-a` se mataron el trabajador y el agente de `pc-1415`: salió de la pasarela unos 5 s
-    después, cuando Consul la dio por caída a través del gossip.
-  - En `discovery-a`, matando solo el trabajador, tardó 0,55 s, porque su comprobación de
-    readiness falla al momento.
-  - Ninguna búsqueda falló en ese intervalo: la pasarela reintentó 3 peticiones en otra
-    trabajadora.
-  - Afecta a cómo se induce la caída en la Fase 4 (parar procesos o desconectar la máquina) y a lo
-    que se espera ver.
-- **2026-12-07, Javier. `fault-a` sin carga: la caída de una máquina con ingesta e indexación en
-  marcha (§5.1) sigue pendiente para el A.**
-  - El comando de la carga `update` falló antes de llegar al control: ninguna tarea nueva, y
-    ninguna salida guardada. Los errores no se copiaron.
-  - `pc-1415` se mató con solo búsquedas en marcha: 3284 búsquedas, todas `200`
-    (`results/lab-2026-12-07-fault-a/`).
-  - Para la próxima: lanzar las cargas sin `| grep`, para ver los errores.
-- **2026-12-07, Tomás (Integrador). Hecho: L2.** El Diseño B completo en las cinco máquinas, con
-  el paquete correcto (`lab-2026-12-07-2`):
-  - `results/lab-2026-12-07-design-b/`: 29 de 29 con 20 libros y con 1020; la matriz nodo×tarea
-    completa (763 libros indexados en otra máquina); el índice partido al 50,02 % / 49,98 % en
-    `lentement`.
-  - `results/lab-2026-12-07-discovery-b/`: el *join*, el *leave* y el *recover* de `pc-1416`, sin
-    ninguna de las 125 peticiones fallida.
-  - `results/lab-2026-12-07-fault-b/`: `pc-1415` (trabajadora y primario de `boogle-rs1`) muerta en
-    mitad de la carga `update`: `indexed=200 failed=0`, 4848 búsquedas todas `200`, y 29 de 29 con
-    1220 libros con `pc-1415` todavía caída.
-  - La mayor diferencia de reloj entre miembros de los shards: 1 ms (inventario).
-- **2026-12-07, Tomás. En el B, la caída del primario de un shard para la indexación unos 10 s.**
-  - Cada libro escribe postings en las dos mitades, así que sin primario en `boogle-rs1` ninguna
-    tarea de indexación termina. MongoDB elige otro primario tras `electionTimeoutMillis` (10 s
-    por defecto): caída a las 11:35:16, elección a las 11:35:26,8.
-  - Las búsquedas no se cortan (`readPreference=primaryPreferred`, leen de un secundario).
-  - Es una diferencia entre diseños para el informe (§4.3) y para lo que se espera ver en las
-    caídas de la S3. Si se quiere acortar, bajar `electionTimeoutMillis` en `boogle-rs1` y `boogle`
-    (decisión de #3).
-- **2026-12-07, Tomás. Dos tareas fallaron por la elección y se retomaron 17 s después, no 2 s.**
-  `index:5593` y `index:56520` fallaron en `pc-1423` (`Write results unavailable from
-  10.22.146.79:27018`) con `retry_in=2s`, y se reclamaron a las 11:35:34. Lo más probable: las
-  trabajadoras estaban ocupadas con tareas bloqueadas por la elección. No es un error, pero
-  conviene confirmarlo antes de la S3.
-- **2026-12-07, Tomás. `pc-1415` entró y salió del reparto en el mismo segundo al volver
-  (11:45:41).** Consul la dio un instante por `passing` antes de que su trabajadora escuchara, y la
-  pasarela reintentó la única petición que le llegó. No falló nada; queda anotado en el README de
-  `fault-b`.
-- **2026-12-07, Tomás. El vigilante de búsquedas de las caídas se escribió a mano en el
-  laboratorio** (el bucle de `curl` está en el README de `fault-b`, igual que el de `fault-a`).
-  Para la S3 lo hace k6, pero si se repite una caída a mano, conviene tenerlo en `RUNBOOK.md`.
+- (vacío)
 
 ## Historial comprimido
 
