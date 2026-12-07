@@ -1,0 +1,3 @@
+join    requests=55 failed=0 served_by_node=9
+leave   requests=34 failed=0 served_by_node=0
+recover requests=36 failed=0 served_by_node=5

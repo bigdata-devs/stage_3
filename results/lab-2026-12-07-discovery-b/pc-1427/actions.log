@@ -1,0 +1,27 @@
+machine=pc-1416 kind=worker ip=10.22.146.80 roles=ingestion,indexing,search worker_port=7000 serf_port=8301 data=no
+infra=10.22.146.91:8301 mirror=http://10.195.92.96:8080 ingestion_url=http://10.22.146.88:7000
+mongo_uri=mongodb://mongos:27017/?readPreference=primaryPreferred
+design=b publish_quiet=0s publish_max_wait=2m search_index=datamart
+sharded=yes rs1=yes mongo1_port=27018 config_port=27019 config_db=boogle-config/10.22.146.91:27019,10.22.146.88:27019,10.22.146.87:27019
+postings_split_term=lentement
+ Container boogle-pc-1416-mongos-1 Running 
+ Container boogle-pc-1416-mongo-rs1-1 Running 
+ Container boogle-pc-1416-consul-1 Running 
+ Container boogle-pc-1416-worker-1 Creating 
+ Container boogle-pc-1416-worker-1 Created 
+ Container boogle-pc-1416-mongos-1 Waiting 
+ Container boogle-pc-1416-consul-1 Waiting 
+ Container boogle-pc-1416-mongos-1 Healthy 
+ Container boogle-pc-1416-consul-1 Healthy 
+ Container boogle-pc-1416-worker-1 Starting 
+ Container boogle-pc-1416-worker-1 Started 
+ Container boogle-pc-1416-consul-1 Waiting 
+ Container boogle-pc-1416-worker-1 Waiting 
+ Container boogle-pc-1416-mongos-1 Waiting 
+ Container boogle-pc-1416-mongo-rs1-1 Waiting 
+ Container boogle-pc-1416-mongos-1 Healthy 
+ Container boogle-pc-1416-mongo-rs1-1 Healthy 
+ Container boogle-pc-1416-consul-1 Healthy 
+ Container boogle-pc-1416-worker-1 Healthy 
+boogle-pc-1416-worker-1
+boogle-pc-1416-worker-1

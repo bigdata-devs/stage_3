@@ -1,0 +1,18 @@
+# Cluster file of Design B in the lab (DECISIONS.md #3), first used in the session of 2026-12-07
+# (tag lab-2026-12-07-2; DECISIONS.md #20). The same five machines as lab.hosts. In the lab, check
+# every IP against scripts/lab_inventory.sh and the laptop's ipconfig, fix them here and publish the
+# file with scripts/bundle.sh hosts. The file committed after the session is the record of what ran.
+MIRROR_URL=http://10.195.92.96:8080
+RESULTS_URL=http://10.195.92.96:8090/upload
+# Design B: MONGO_SHARDED, MONGO_POSTINGS_SPLIT_TERM, SEARCH_INDEX, PUBLISH_QUIET and the WiredTiger
+# caches come from deploy/design-b/design.env.
+DESIGN=b
+
+# `data`: the shard `boogle` (pc-1427 preferred primary) and the config servers.
+# `rs1`: the shard `boogle-rs1`; its first worker line, pc-1415, is the preferred primary.
+# name     lan_ip          kind    roles                      options
+pc-1427    10.22.146.91    infra   -                          data rs1
+pc-1424    10.22.146.88    worker  ingestion,indexing,search  data
+pc-1423    10.22.146.87    worker  ingestion,indexing,search  data
+pc-1415    10.22.146.79    worker  ingestion,indexing,search  rs1
+pc-1416    10.22.146.80    worker  ingestion,indexing,search  rs1
