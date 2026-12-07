@@ -216,6 +216,10 @@ run, each one with its own name:
 scripts/collect.sh send lab-2026-11-25-smoke lab-2 deploy/cluster/lab.hosts
 ```
 
+`send` refuses a machine name whose IP in the cluster file is not an address of the computer it
+runs on: on 2026-12-07, `pc-1423` sent as `pc-1427` and overwrote three of its files. Check the
+prompt (`entrar@pc-14XX`) before pasting.
+
 `send` gathers these files into `dist/outbox/<run_id>/<machine>/`:
 
 - the `docker logs` of every container of the machine;

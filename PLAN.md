@@ -158,6 +158,17 @@ abajo, y el resto atiende una máquina cada uno.
     - la etiqueta está subida y el paquete construido, con las herramientas de E2 que estén
       listas.
   - Pasa a: Alejandro y Carlos (L4).
+  - En seis pasos, propuestos el 2026-12-07, con un PR cada uno:
+    - [x] 1, dos arreglos de scripts del Inbox (2026-12-07): `collect.sh send` rechaza un nombre
+      de máquina cuya IP no es de ese ordenador, y `trace_discovery.sh` toma la etiqueta y el
+      commit del `manifest.txt` del paquete cuando no hay repositorio git;
+    - [ ] 2, comprobar en el código las dos explicaciones "probables" de `fault-b` (el reintento a
+      los 17 s y el `passing` de un instante);
+    - [ ] 3, decidir si se baja `electionTimeoutMillis` (#3);
+    - [ ] 4, procesar el resto del Inbox en `DECISIONS.md` y `RUNBOOK.md`, con los desfases de reloj
+      en #3 y `fault-a` con carga como tarea de L4;
+    - [ ] 5, las revisiones de fin de las Fases 2 y 3;
+    - [ ] 6, la etiqueta `lab-2026-12-09` y su paquete, el martes 8.
 - [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
   con Tomás.
   - Qué se hace:
@@ -291,7 +302,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-07.
-**Último commit (asunto):** `docs: add the results of the 2026-12-07 design b lab session`
+**Último commit (asunto):** `fix: refuse another machine's name in collect.sh send`
 
 ---
 
@@ -787,10 +798,6 @@ los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un 
   - `pc-1415` se mató con solo búsquedas en marcha: 3284 búsquedas, todas `200`
     (`results/lab-2026-12-07-fault-a/`).
   - Para la próxima: lanzar las cargas sin `| grep`, para ver los errores.
-- **2026-12-07, Javier. `trace_discovery.sh` escribe `commit=unknown tag=none` en `run.txt`** en el
-  laboratorio, porque `~/boogle` es el paquete descomprimido y no un repositorio git. La etiqueta y
-  el commit están en el `collect.txt` de cada máquina. Si se quiere arreglar, que lo lea del
-  `manifest.txt` del paquete.
 - **2026-12-07, Tomás (Integrador). Hecho: L2.** El Diseño B completo en las cinco máquinas, con
   el paquete correcto (`lab-2026-12-07-2`):
   - `results/lab-2026-12-07-design-b/`: 29 de 29 con 20 libros y con 1020; la matriz nodo×tarea
@@ -819,10 +826,6 @@ los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un 
   (11:45:41).** Consul la dio un instante por `passing` antes de que su trabajadora escuchara, y la
   pasarela reintentó la única petición que le llegó. No falló nada; queda anotado en el README de
   `fault-b`.
-- **2026-12-07, Tomás. `collect.sh send` con nombres de máquina equivocados en dos ordenadores.**
-  `pc-1423` envió como `pc-1427` y le pisó `collect.txt`, `status.txt` y `SHA256SUMS`; se arregló
-  reenviando desde `pc-1427`. Propuesta para L3: que `collect.sh send` rechace un nombre de máquina
-  distinto del `hostname`.
 - **2026-12-07, Tomás. El vigilante de búsquedas de las caídas se escribió a mano en el
   laboratorio** (el bucle de `curl` está en el README de `fault-b`, igual que el de `fault-a`).
   Para la S3 lo hace k6, pero si se repite una caída a mano, conviene tenerlo en `RUNBOOK.md`.

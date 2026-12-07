@@ -49,6 +49,21 @@ now_ms() {
   date +%s%3N
 }
 
+describe_source() {
+  local manifest
+  manifest="$(cd "$(dirname "$0")/.." && pwd)/.bundle/manifest.txt"
+  if git rev-parse HEAD >/dev/null 2>&1; then
+    echo "commit=$(git rev-parse HEAD)"
+    echo "tag=$(git describe --tags --exact-match 2>/dev/null || echo none)"
+  elif [ -f "$manifest" ]; then
+    echo "commit=$(awk '$1 == "commit" { print $2 }' "$manifest")"
+    echo "tag=$(awk '$1 == "ref" { print $2 }' "$manifest")"
+  else
+    echo "commit=unknown"
+    echo "tag=none"
+  fi
+}
+
 search_ids() {
   curl -fsS "$CONSUL_URL/v1/health/checks/boogle-search" | grep -o '"ServiceID": *"boogle-search-[^"]*"' |
     sed 's/.*"boogle-search-\([^"]*\)"/\1/' | sort -u || true
@@ -194,8 +209,7 @@ curl -fsS "$GATEWAY_URL$QUERY_PATH" >/dev/null || fail "the gateway does not ans
 {
   echo "run_id=$RUN_ID"
   echo "started_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  echo "commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
-  echo "tag=$(git describe --tags --exact-match 2>/dev/null || echo none)"
+  describe_source
   echo "consul=$CONSUL_URL routing=$ROUTING_URL gateway=$GATEWAY_URL query=$QUERY_PATH"
 } >"$OUT_DIR/run.txt"
 echo "phase,event,node,epoch_ms,ms_after_action" >"$OUT_DIR/events.csv"

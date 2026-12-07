@@ -6,6 +6,9 @@
 #   scripts/collect.sh send   <run_id> <machine> [cluster-file]   on each lab machine, after a run
 #   scripts/collect.sh accept <run_id>                            on the laptop, once all have sent
 #
+# send refuses a machine whose IP in the cluster file is not an address of this computer, so a
+# machine cannot send under another machine's name and overwrite its files in dist/incoming/
+# (COLLECT_ANY_MACHINE=1 skips the check). In a rehearsal every machine has the laptop's IP.
 # send gathers into dist/outbox/<run_id>/<machine>/ the docker logs of every container of the
 # machine, scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
 # scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh), except those of
@@ -37,10 +40,31 @@ check_name() {
   [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "invalid $1 '$2': use letters, digits, '.', '_' and '-'"
 }
 
-kind_of() {
-  local settings
-  settings="$("$repo/scripts/node.sh" env "$1" "$2")" || exit 1
-  sed -n 's/^machine=[^ ]* kind=\([a-z]*\) .*/\1/p' <<<"$settings"
+setting_of() {
+  sed -n "1s/.* $1=\([^ ]*\).*/\1/p" <<<"$2"
+}
+
+local_addresses() {
+  if command -v ip >/dev/null 2>&1; then
+    ip -4 -o addr show | awk '{ sub("/.*", "", $4); print $4 }'
+  elif hostname -I >/dev/null 2>&1; then
+    hostname -I | tr ' ' '\n'
+  elif command -v ipconfig >/dev/null 2>&1; then
+    ipconfig | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}'
+  fi
+  return 0
+}
+
+check_machine() {
+  local machine="$1" address="$2" addresses
+  [[ "${COLLECT_ANY_MACHINE:-0}" != 1 ]] || return 0
+  addresses="$(local_addresses)"
+  if [[ -z "$addresses" ]]; then
+    echo "collect.sh: cannot list this computer's addresses, so '$machine' is not checked" >&2
+    return 0
+  fi
+  grep -qxF "$address" <<<"$addresses" ||
+    die "'$machine' is $address in the cluster file, not an address of this computer ($(hostname)): run send with this computer's own machine name (COLLECT_ANY_MACHINE=1 skips this check)"
 }
 
 results_url_of() {
@@ -166,12 +190,14 @@ upload() {
 }
 
 send() {
-  local run_id="$1" machine="$2" file="$3" kind url out
+  local run_id="$1" machine="$2" file="$3" settings kind url out
   check_name run_id "$run_id"
   check_name machine "$machine"
   command -v docker >/dev/null 2>&1 || die "docker is not available on this machine"
-  kind="$(kind_of "$machine" "$file")"
+  settings="$("$repo/scripts/node.sh" env "$machine" "$file")" || exit 1
+  kind="$(setting_of kind "$settings")"
   [[ -n "$kind" ]] || die "cannot tell the kind of machine '$machine' from scripts/node.sh env"
+  check_machine "$machine" "$(setting_of ip "$settings")"
   url="$(results_url_of "$file")"
   out="$repo/dist/outbox/$run_id/$machine"
   gather "$out" "$run_id" "$machine" "$file" "$kind"
