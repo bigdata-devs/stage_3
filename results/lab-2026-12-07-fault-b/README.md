@@ -83,14 +83,19 @@ the primary of `boogle-rs1`, the shard that holds the upper half of the index.
   Consul saw the node fail through gossip instead of a failing readiness check.
 - **A stale `passing` state for an instant when `pc-1415` came back.**
   - Its Consul agent rejoined at about 11:45:41, before the worker was listening.
-  - The gateway put `pc-1415` in the pool at 11:45:41 and took it out in the same second. The most
-    likely cause: Consul still held the instance's last state from before the kill, `passing`, until
-    the agent synced its own checks. The agent's own check reports `critical` from 11:45:43 until
-    the worker listens.
+  - The gateway put `pc-1415` in the pool at 11:45:41 and took it out in the same second.
+  - The cause: Consul's catalog still held the instance's check from before the kill, `passing`.
+    The kill had only turned the node's `serfHealth` critical. When the agent rejoined,
+    `serfHealth` passed again, so the gateway's template (`service "boogle-search"`, every check
+    passing) took the instance until the agent synced its own check, which starts `critical`
+    (`internal/consul/agent.go`).
+  - The agent's own check reports `critical` from 11:45:43 until the worker listens. The server
+    logs only warnings, so the sync itself is not in the logs.
   - One request in that second tried `pc-1415` first and was retried on `pc-1416` (`200`).
   - The instance joined for good at 11:45:49, two seconds after it started listening.
 
-  Not investigated further.
+  It is the behaviour described in `DECISIONS.md` #18 ("Ampliación", 2026-12-05), and the gateway's
+  retry covers it.
 
 ## Ingestion and indexing through the fault
 
@@ -111,9 +116,12 @@ the primary of `boogle-rs1`, the shard that holds the upper half of the index.
   | Held by `pc-1415` when it died: their lease ran out (30 s) | 8: `index:22372`, `39697`, `43880`, `46565`, `53078`, `55173`, `55234`, `59143` | 11:35:40–11:35:46, by the three surviving workers |
   | Failed on `pc-1423` when the `boogle-rs1` primary closed its connections | 2: `index:5593`, `56520` | 11:35:34, by `pc-1423` and `pc-1424` |
 
-  The two failed tasks had `retry_in=2s` but were claimed again 17 s later, after the election. The
-  likely reason: the workers were busy with tasks blocked on the election until 11:35:27. That was
-  not checked further.
+  The two failed tasks had `retry_in=2s` but were claimed again 17 s later. The queue hands out
+  the task with the oldest `not_before` first, and a retry sets it to the time of the retry plus
+  its wait, 11:35:18.7 here (`internal/mongodb/task_queue.go`, `Claim` and `Retry`). About 80 index
+  tasks created between 11:35:09 and 11:35:14 were ahead of them: the last of those first attempts
+  was claimed at 11:35:33.992, and the two retries at 11:35:34.043 and 11:35:34.078
+  (`DECISIONS.md` #16).
 - **The load took 39.3 s,** against ~20 s at the base load's rate (9.6 books/s): about 10 s of
   election and about 10 s of waiting for the expired leases at the end
   (`indexed=192` at 11:35:37, `indexed=200` at 11:35:47).

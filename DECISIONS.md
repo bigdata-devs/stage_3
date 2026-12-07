@@ -362,6 +362,28 @@ que una entrada nueva de este fichero diga lo contrario.
     nada.
   - Las pruebas siguen necesitando un replica set: contra un MongoDB suelto (el `boogle-engine`
     local), tres fallan por `readConcern: snapshot`, pero ya no tocan ninguna base de verdad.
+- **En el laboratorio (2026-12-07, S2): la caída del primario de un trozo, y el tiempo de
+  elección.** En `lab-2026-12-07-fault-b` se mató `pc-1415`, trabajadora y primario de `boogle-rs1`,
+  a mitad de la carga `update`:
+  - las búsquedas no se cortaron: 4.848, todas `200`, leyendo del secundario
+    (`primaryPreferred`);
+  - **ninguna tarea de indexación terminó durante 10 s**, hasta que `pc-1427` ganó la elección
+    (caída a las 11:35:16, elección a las 11:35:26,8). Cada libro escribe en las dos mitades, así
+    que sin primario en una de ellas no termina ninguno. Los 10 s son `electionTimeoutMillis`, por
+    defecto en MongoDB;
+  - la carga terminó con `indexed=200 failed=0`.
+
+  **Decisión (Tomás, 2026-12-07): `electionTimeoutMillis` se queda en 10 s,** el valor por defecto,
+  y la pausa se explica en el informe. Bajarlo (2–5 s) sería seguro con 1 ms entre máquinas, pero
+  exige tocar `node.sh init`, volver a ensayar y cambiar el paquete dos días antes de medir, y solo
+  acorta un número sin cambiar lo que se demuestra. No es solo del B: si cae el primario de
+  `boogle` (`pc-1427`), los dos diseños paran la indexación igual. La diferencia es que en el B hay
+  dos primarios cuya caída la para (`boogle` y `boogle-rs1`) y en el A uno. Las caídas de la S3
+  (#28) no matan ningún primario salvo en F3 (ver allí).
+- **Relojes medidos (2026-12-07, S2):** `node.sh status` da como mucho **1 ms** de desfase entre
+  los miembros de los dos trozos y `pc-1427`, antes y después de las pruebas (`chronyc` midió unos
+  6 µs en la S1). Para los leases de 30 s de #16 da igual que los cuente el reloj del `mongos` de
+  cada máquina o el del primario.
 
 ## #4 — Cómo se trae el código del Stage 2
 
@@ -793,6 +815,12 @@ descarga solo las de su tipo.)*
 - **Consecuencias:** MongoDB pasa a ser imprescindible también para coordinar (ya lo era para
   buscar); se resolverá con el replica set. Mirar la pizarra cada medio segundo añade hasta medio
   segundo de espera por paso, aceptable para nuestro volumen.
+- **Visto en el laboratorio (2026-12-07, `lab-2026-12-07-fault-b`): un reintento vuelve a la cola
+  detrás de las tareas más antiguas.** `Claim` coge la tarea de `not_before` más antiguo, y `Retry`
+  le pone `not_before = ahora + espera`. Dos tareas que fallaron en la elección de `boogle-rs1` con
+  `retry_in=2s` se reclamaron 17 s después, justo tras la última de las ~80 que esperaban desde
+  antes. Es lo buscado (nadie se cuela), pero alarga la cola de una carga con fallos. Las tareas de
+  la máquina caída se retomaron al vencer su lease, unos 30 s después de la caída.
 
 ---
 
@@ -883,6 +911,19 @@ descarga solo las de su tipo.)*
   su instancia lee el índice de MongoDB y contesta bien desde el primer momento (0 fallos en su F1).
   Comprobado con un F1 corto del A: `w1` rechazó 4 búsquedas con `503` al volver, el gateway las
   repitió en otra instancia y ninguna llegó al cliente como fallo. Detalle en `docs/discovery.md`.
+- **Visto en el laboratorio (2026-12-07, S1 y S2): cuánto tarda una instancia en salir del grupo.**
+  - **Muere solo la trabajadora:** su comprobación falla en la siguiente vuelta, así que sale
+    entre 0 y unos 2 s después (`CheckInterval`). Medido: 0,55 s en `discovery-a` y 2,0 s en
+    `discovery-b`; la diferencia es el momento del ciclo, no el diseño.
+  - **Muere también su agente de Consul** (lo que hace `fault.sh kill`): nadie ejecuta la
+    comprobación, y el servidor la da por caída por el *gossip*, a los ~5 s (`fault-a` y `fault-b`).
+  - En los dos casos, la pasarela reintentó en otra instancia las peticiones que le llegaron
+    mientras tanto (1 en `discovery-a`, 3 en `discovery-b`, `fault-a` y `fault-b`), y ninguna
+    falló.
+  - **Al volver, el `passing` de antes de la caída reaparece un instante** (la ampliación de
+    arriba): en `fault-b`, `pc-1415` entró y salió del grupo en el mismo segundo, antes de que su
+    trabajadora escuchara. La conexión rechazada se reintentó en otra instancia. Queda cubierto por
+    el reintento de la pasarela; no se cambia.
 
 ---
 
@@ -1879,6 +1920,12 @@ descarga solo las de su tipo.)*
   En un solo portátil, con los tres `mongod` en el mismo disco y las escrituras con mayoría, la
   carga va a ~1 libro/s. En el laboratorio cada miembro tiene su máquina. El coste de escribir con
   mayoría se mide allí en las dos configuraciones.
+- **Coste medido en el laboratorio (2026-12-07):** la carga de la base (1.000 libros) pasó de
+  37,9 s con un solo `mongod` (2026-12-02) a 71,7 s con el replica set en el Diseño A
+  (`lab-2026-12-07-design-a`), y tardó 103,8 s en el Diseño B (`lab-2026-12-07-design-b`). El paso
+  de indexar va de 1,16 s a 2,14 s (A) y 3,14 s (B); la ingesta no cambia (~0,4 s). Son una sola
+  ejecución por día y paquetes distintos: una indicación, no una comparación emparejada (§4.1).
+  Las sumas SHA-256 de las versiones 1 y 2 del A son las mismas que el 2026-12-02.
 
 ---
 
@@ -2070,6 +2117,18 @@ descarga solo las de su tipo.)*
     inaccesible un rato de lo perdido para siempre.
   - **Opcional:** la prueba de límite de B con `pc-1424` y `pc-1423` caídas (los servidores de
     configuración sin mayoría) se hace solo si sobra tiempo.
+  - **Qué se espera ver, según las caídas del 2026-12-07** (S1 y S2):
+    - **Salida del grupo de la pasarela a los ~5 s,** no en 0–2 s: `fault.sh kill` mata también el
+      agente de Consul (#18). La pasarela reintenta lo que llegue en ese hueco.
+    - **Tareas de las máquinas caídas, retomadas a los ~30 s** (lease, #16), con `attempt=2`; la
+      carga tarda más de lo normal.
+    - **Primarios:** F1 y F2 no matan ninguno (el de `boogle` es `pc-1427`; `pc-1424` y `pc-1416`
+      son secundarios), así que no hay pausa de elección. En F3 cae `pc-1415`, primario de
+      `boogle-rs1`, junto con `pc-1416`: ese trozo se queda sin mayoría y **la indexación del B se
+      para toda la caída** (cada libro escribe en las dos mitades), mientras las búsquedas siguen
+      leyendo de `pc-1427`. Es la prueba de límite declarada (#3).
+    - **Al restaurar, un instante en el grupo antes de estar lista** (#18), absorbido por el
+      reintento de la pasarela.
 - **Lo que sale de aquí:**
   - las herramientas de E2: la mezcla recalibrada con etiquetas de trozo, la sonda de frescura, el
     muestreo por máquina y contenedor, el lanzador de caídas con su línea de tiempo y la
