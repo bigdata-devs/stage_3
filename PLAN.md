@@ -168,7 +168,8 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] 4, procesar el resto del Inbox (2026-12-07): las notas del laboratorio en #3, #16, #18,
       #26 y #28, los desfases de reloj en #3, el vigilante de búsquedas en `RUNBOOK.md` §6 y
       `fault-a` con carga en L4;
-    - [ ] 5, las revisiones de fin de las Fases 2 y 3;
+    - [x] 5, las revisiones de fin de las Fases 2 y 3 (2026-12-07): las dos fases cerradas, y sus
+      huecos en L4, A2 y la Fase 4;
     - [ ] 6, la etiqueta `lab-2026-12-09` y su paquete, el martes 8.
 - [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
   con Tomás.
@@ -176,6 +177,8 @@ abajo, y el resto atiende una máquina cada uno.
     - montar el sexto ordenador;
     - probar las herramientas con un bloque de un diseño;
     - la prueba corta que fija los niveles de clientes (#28);
+    - comprobar que el resumen de cada bloque saca la tabla de hilos por trabajadora (§2.1, PR #62),
+      que es su primera evidencia en el laboratorio;
     - repetir lo que haya fallado en la S1 o la S2: **`fault-a` con carga**, la caída de una
       máquina del A con ingesta e indexación en marcha (§5.1), que en la S1 se hizo solo con
       búsquedas (`results/lab-2026-12-07-fault-a/`). Si el bloque F1 del A sale bien en el ensayo,
@@ -222,6 +225,8 @@ abajo, y el resto atiende una máquina cada uno.
       (2026-12-04): servicios, su arquitectura hexagonal (modelo, puertos, dominio y
       adaptadores), pruebas, la distribución construida y la automatización (construir, pruebas de
       integración, entrega, despliegue y monitorización), cada bloque con sus carpetas;
+    - `docs/architecture.md` describe los dos diseños, no solo la base común de la Fase 1
+      (revisión de las Fases 2 y 3);
     - la revisión de fin de la Fase 5 está hecha.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
@@ -304,7 +309,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-07.
-**Último commit (asunto):** `docs: process the inbox of the 2026-12-07 lab sessions`
+**Último commit (asunto):** `docs: close phases 2 and 3 after their end-of-phase review`
 
 ---
 
@@ -313,11 +318,10 @@ resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar cód
 Fase 0 (decidir y preparar) en curso: falta la matriz de requisitos de Auditoría (el Diseño B ya
 está decidido: MongoDB troceado, `DECISIONS.md` #3). **Fase 1 cerrada el 2026-11-18:** la base
 común funciona en 5 ordenadores del laboratorio (1 infra y 4 trabajadores), con 32 libros que pasan
-de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fase 2
-(Diseño A) en curso:** hecho y ensayado en el portátil, con el replica set de MongoDB (#25, #26);
-falta en el laboratorio (S1, lunes 7). **Fase 3 (Diseño B) en curso:** arquitectura decidida
-(#3); clúster troceado, reparto del índice, receta de la S2 y `docs/design_b.md` hechos y
-ensayados en el portátil; falta el laboratorio.
+de unas máquinas a otras y un trabajador que cambia de oficio solo con configuración. **Fases 2
+(Diseño A, #25 y #26) y 3 (Diseño B, #3) cerradas el 2026-12-07,** tras su revisión de fin de fase:
+los dos diseños funcionan en 5 ordenadores del laboratorio, con matriz nodo×tarea, traza de
+descubrimiento y una caída de prueba cada uno (S1 y S2). Siguiente: los experimentos (Fase 4).
 
 ---
 
@@ -429,7 +433,8 @@ de la revisión están como tareas en la Fase 2 (las primeras casillas), en la F
 abiertas.
 
 ### Fase 2 — Diseño A: copias locales completas
-Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
+Estado: ✅ hecha (2026-12-07, revisión de fin de fase abajo). Evidencia del "Hecho cuando":
+`results/lab-2026-12-07-design-a/` y `-discovery-a/`.
 
 - [x] Huecos de la revisión de la Fase 1, comprobados en el laboratorio el 2026-12-02
       (`results/lab-2026-12-02-smoke/`): 58 líneas de la pasarela para 58 búsquedas,
@@ -520,25 +525,46 @@ Estado: 🔲 pendiente (desbloqueada: la Fase 1 se cerró el 2026-11-18).
 - [x] Documentar el Diseño A (2026-12-02, `docs/design_a.md`): colocación y durabilidad de
       documentos e índice, réplicas, regla de visibilidad con las medidas del laboratorio,
       readiness, dependencias y límite de fallos.
-- [ ] Matriz nodo×tarea con evidencia (task ID + nodo) de ingestion, indexing y search para cada
-      worker. Con la base común ya está (`results/lab-2026-12-02-base/README.md`): las cuatro
+- [x] Matriz nodo×tarea con evidencia (task ID + nodo) de ingestion, indexing y search para cada
+      worker. Hecha en el laboratorio el 2026-12-07 (`results/lab-2026-12-07-design-a/`): las
+      cuatro trabajadoras ingirieron, indexaron y sirvieron búsquedas, y 777 libros se indexaron en
+      otra máquina. Con la base común ya está (`results/lab-2026-12-02-base/README.md`): las cuatro
       trabajadoras ingirieron, indexaron y respondieron búsquedas, y dos hicieron una publicación.
       El script `scripts/node_task_matrix.sh` ya la saca de los logs. Falta repetirla con el Diseño A
       completo (S1, `lab-2026-12-07-design-a`) y con el B.
-- [ ] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
-      con estados de salud, miembros del pool, IDs de petición y tiempo de propagación.
+- [x] Trazas de una instancia entrando, otra saliendo del pool y otra recuperada volviendo a servir,
+      con estados de salud, miembros del pool, IDs de petición y tiempo de propagación. Hechas en el
+      laboratorio el 2026-12-07 (`results/lab-2026-12-07-discovery-a/`): 144 peticiones, ninguna
+      fallida.
       `scripts/trace_discovery.sh` ensayado con el Diseño A en el portátil (2026-12-02, dos fallos
       corregidos, #25 "paso 5"). Falta en el laboratorio (S1, `lab-2026-12-07-discovery-a`).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
+  - [x] **Hecha el 2026-12-07, junto con la de la Fase 3, y presentada a Tomás, que aprobó cerrar
+    las dos fases.** Secciones revisadas: §2.1, §2.2, §2.3, §3, §3.1 y §3.3, y `CLAUDE.md` §3.2
+    "Architecture and coordination". Evidencia del A:
+    - instancias en máquinas distintas, y réplicas de servicio frente a réplicas de datos: README de
+      `lab-2026-12-07-design-a`, "Topology";
+    - reparto del trabajo y reintentos: `docs/coordination.md` y #16;
+    - 29 de 29 con 20 y con 1020 libros;
+    - matriz nodo×tarea completa;
+    - cambio de papel por configuración: `lab-2026-11-18-phase1`;
+    - colocación, visibilidad y dependencias: `docs/design_a.md`;
+    - readiness según el snapshot cargado y traza completa: `discovery-a`.
+
+    Huecos y adónde van:
+    - los hilos por trabajadora (§2.1) salen con `lab-2026-12-09` (PR #62), en L4;
+    - retomar tareas tras una caída en el A (§2.3), en L4 (`fault-a` con carga);
+    - `docs/architecture.md` describe solo la Fase 1, en A2;
+    - la comparación del coste de las copias con la latencia local (§3.1) es de la Fase 4 (#28).
 
 **Hecho cuando:** todo lo anterior funciona en el clúster del laboratorio y su evidencia está
 guardada.
 
 ### Fase 3 — Diseño B: índice repartido
-Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología decidida el
-2026-12-02, MongoDB troceado, `DECISIONS.md` #3).
+Estado: ✅ hecha (2026-12-07, revisión de fin de fase abajo). Evidencia del "Hecho cuando":
+`results/lab-2026-12-07-design-b/`, `-discovery-b/` y `-fault-b/`.
 
 - [x] Arquitectura del Diseño B (2026-12-03, `DECISIONS.md` #3 "Arquitectura"), aprobada por Tomás
       antes de escribir código:
@@ -589,10 +615,30 @@ Estado: 🔲 en curso (desbloqueada: Fase 1 cerrada el 2026-11-18 y tecnología 
       más (~210 MB por trozo).
 - [x] Corrección (2026-12-04, #3 "Corrección: las pruebas usan su propia base"): las pruebas de
       MongoDB ya no pueden borrar una base que no acabe en `_test`.
-- [ ] Matriz nodo×tarea y trazas de descubrimiento del Diseño B en el laboratorio (S2, miércoles 9).
+- [x] Matriz nodo×tarea y trazas de descubrimiento del Diseño B en el laboratorio. Hechas en la S2,
+      el 2026-12-07: matriz completa con 763 libros indexados en otra máquina
+      (`lab-2026-12-07-design-b`) y traza sin ninguna de las 125 peticiones fallida
+      (`lab-2026-12-07-discovery-b`).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
+  - [x] **Hecha el 2026-12-07, junto con la de la Fase 2, y presentada a Tomás, que aprobó cerrar
+    las dos fases.** Mismas secciones, más §3.2. Evidencia del B:
+    - 4 instancias de cada servicio en 4 máquinas, y el índice partido al 50/50 en dos trozos de 3
+      copias: README de `lab-2026-12-07-design-b`;
+    - 29 de 29 con cada mitad del índice en otras máquinas;
+    - matriz nodo×tarea completa;
+    - dónde vive cada trozo y cómo llega una consulta a sus datos: `docs/design_b.md` y
+      `node.sh status`;
+    - tareas retomadas tras la caída de una máquina en el laboratorio (`fault-b`);
+    - traza completa (`discovery-b`).
+
+    Huecos y adónde van:
+    - los hilos por trabajadora (§2.1), en L4, como en el A;
+    - el reequilibrado (§3.2): el B no reequilibra (balanceador apagado, corte fijo). Va a la Fase 4
+      como decisión de antes de la S3: medirlo o justificarlo en el informe;
+    - los efectos del acceso remoto y de la replicación (§3.2) se miden en la Fase 4 (#28);
+    - la prueba de límite opcional, sin mayoría en los servidores de configuración, sigue en #28.
 
 **Hecho cuando:** igual que Fase 2, con el Diseño B.
 
@@ -605,6 +651,10 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       su enlace de red.
 - [x] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación
       (2026-12-04, `DECISIONS.md` #28).
+- [ ] Reequilibrado del Diseño B (§3.2, de la revisión de las Fases 2 y 3). Hay que decidirlo
+      antes de la S3: medir lo que cuesta mover un trozo (con `moveChunk`, el viernes 11 si sobra
+      laboratorio) o justificar en el informe por qué el B no reequilibra (balanceador apagado y
+      corte fijo, #3).
 - [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
       índice antes de comparar velocidad: `control -check-queries` con el fichero del montón cargado
       (`DECISIONS.md` #23).
