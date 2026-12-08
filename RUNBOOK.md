@@ -1331,6 +1331,9 @@ Each of these rehearses a Thursday step never done in the lab. None of them is r
 2. **The switch to Design B and its load**, to time it: Thursday's
    [step 3](#3-switch-to-design-b) and [Design B, steps 1–3](#4-design-b), as
    `lab-2026-12-09-b-load`. Write down how long the switch took.
+3. **The video tools** (`docs/video_script.md`), during any step, on the sixth computer and on
+   `pc-1427`: record 30 s of screen with Fedora's screen recorder, and copy the file to the USB
+   stick. If there is no recorder, the video is filmed with a phone; tell Alejandro and Carlos.
 
 ### Before leaving and after the session
 
@@ -1414,6 +1417,9 @@ What is left goes to the reserve session on Friday 11.
    results). The laptop no longer serves the mirror: the sixth computer does.
 4. Agree who sits at which machine. During F2 and F3, one person per failed machine runs the
    command `block.sh` prints. The others watch the loadgen terminal.
+5. The video is recorded during these runs: Alejandro and Carlos follow `docs/video_script.md`,
+   which says which step each scene comes from. On `pc-1427`, `scripts/watch_gateway.sh pc-1427`
+   shows the searches each instance serves, second by second; it only reads the gateway's log.
 
 ### 1. Set up (once, for both designs)
 
