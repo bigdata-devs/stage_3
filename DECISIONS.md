@@ -528,6 +528,19 @@ que una entrada nueva de este fichero diga lo contrario.
     descargue: los checksums garantizan que todos tienen los mismos bytes. Lo que sí entra en las
     mediciones es el ordenador que **sirve** la copia (`corpus serve`) durante las ejecuciones, que
     es el portátil generador de carga.
+- **Cambio (2026-12-08, decidido por Tomás): no se hacen las ejecuciones "fuente real" del punto 5.**
+  - **Por qué:**
+    - el enunciado no las pide: §4.2 mide la ingesta como libros guardados por segundo, y eso ya
+      sale de las ejecuciones pareadas contra la copia local;
+    - no queda tiempo de laboratorio para ellas antes de la entrega del 2026-12-13;
+    - no se ha comprobado que los ordenadores del laboratorio puedan descargar de
+      `gutenberg.pglaf.org`.
+  - **Qué cambia:**
+    - la copia local se sigue declarando en el informe como diferencia controlada con el mundo real
+      (§4.1), sin cuantificarla. El dato de la corrección de arriba (unos 9 s por libro desde casa
+      de Tomás) se cita solo como orientativo;
+    - el `-timeout` de 30 s de la ingesta (`crawler.DefaultRequestTimeout`) no cambia: solo se
+      quedaba corto descargando de Internet.
 
 ## #9 — Las máquinas del laboratorio se borran al reiniciar
 

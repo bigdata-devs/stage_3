@@ -317,7 +317,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: the integrador of the moment leads each lab session`
+**Último commit (asunto):** `docs: drop the real-source ingestion runs`
 
 ---
 
@@ -670,12 +670,9 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
       métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
       nodo, recuperación).
-- [ ] Antes de las ejecuciones "fuente real": el `-timeout` por defecto de la ingesta (30 s,
-      `crawler.DefaultRequestTimeout`) no basta contra el mirror real. El 2026-11-14 un libro de
-      12 MB (6049) necesitó más de 1 min a ~100 KB/s. Subirlo en esas ejecuciones, o decidir si el
-      valor por defecto cambia, y anotar en `DECISIONS.md` lo que se elija.
-- [ ] Ejecuciones de ingesta "fuente real" contra gutenberg.pglaf.org con el montón de actualización,
-      aparte de la comparación y etiquetadas como tales (`DECISIONS.md` #8).
+- ~~Ejecuciones de ingesta "fuente real" contra gutenberg.pglaf.org, y el `-timeout` de la ingesta
+  que necesitaban~~: quitadas el 2026-12-08 porque el enunciado no las pide (`DECISIONS.md` #8,
+  "Cambio").
 - [ ] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
       límite declarado y procedimiento de restauración: 1 nodo (obligatorio); 2–3 nodos
       concurrentes (si la topología lo permite; si no, justificar); restaurar y repetir. Lo que
@@ -739,7 +736,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 7. Corpus: lista fija con checksums; humo 20 + base 1.000 + actualización 200 (congelado tras
    medir: la base carga en ~6 min); elegidos del catálogo con semilla 2026 y mezcla natural de
    idiomas.
-8. Crawlers contra copia local para la comparación; ejecuciones aparte de "fuente real". Las
+8. Crawlers contra copia local para la comparación; las ejecuciones aparte de "fuente real" se
+   quitaron el 2026-12-08 (el enunciado no las pide). Las
    descargas automáticas van siempre al mirror oficial `gutenberg.pglaf.org`, nunca a
    www.gutenberg.org, y la copia canónica es el archivo del equipo.
 9. El laboratorio se borra al reiniciar: clúster vacío cada miércoles, resultados fuera al momento,
