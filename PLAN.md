@@ -58,8 +58,10 @@ Cada tarea dice quién la hace y tres cosas:
 - **Pasa a:** a quién se avisa al acabar, por el grupo del equipo.
 
 El Integrador marca sus tareas aquí. Laboratorio y Auditoría apuntan "Hecho: <tarea>" en el Inbox,
-y el Integrador las marca. Los cinco van a todas las sesiones de laboratorio: dirige quien figura
-abajo, y el resto atiende una máquina cada uno.
+y el Integrador las marca. Los cinco van a todas las sesiones de laboratorio. Dirige cada sesión el
+Integrador del momento (Tomás o Javier, según el relevo) con su Claude: pone los comandos de cada
+máquina en el documento de Google compartido y le pasa a Claude las salidas que los demás pegan
+allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 
 **Cadena principal, en este orden:**
 
@@ -177,8 +179,8 @@ abajo, y el resto atiende una máquina cada uno.
       etiqueta los lleve;
     - [x] 6, la etiqueta `lab-2026-12-09` y su paquete (2026-12-08): etiqueta en `8bc801a`,
       paquete en `dist/lab-2026-12-09/` y en el USB (`D:\dist\lab-2026-12-09`).
-- [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
-  con Tomás. Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
+- [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirige el Integrador del
+  momento; Alejandro y Carlos atienden máquinas, como el resto. Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
   - Qué se hace:
     - montar el sexto ordenador;
     - probar las herramientas con un bloque de un diseño;
@@ -196,15 +198,16 @@ abajo, y el resto atiende una máquina cada uno.
 - [ ] **L5. Arreglos del ensayo y etiqueta para la S3.** Lo hace Tomás.
   - Entra si: L4 y E4 están hechas.
   - Hecha si: el Inbox está procesado y la etiqueta subida con el paquete construido.
-  - Pasa a: Alejandro y Carlos (S3).
+  - Pasa a: todos (S3).
 - [ ] **L6. S3, jueves 10, 14:30–18:30 (y 19:30–21:30 si hace falta): experimentos emparejados,
-  caídas, integridad y vídeo.** La dirigen Alejandro y Carlos.
+  caídas, integridad y vídeo.** La dirige el Integrador del momento; Alejandro y Carlos se
+  encargan del vídeo (P4).
   - Entra si: L5 está hecha y el guion del vídeo está listo.
   - Hecha si: todas las ejecuciones previstas en #28 están en `main`, con su README, y el vídeo
     está grabado.
   - Pasa a: Tomás (A1) y Aythami (reproducción).
 - [ ] **L7. Viernes 11, desde las 12:30: sesión de reserva**, solo para repetir lo que haya
-  fallado. La dirigen Alejandro y Carlos.
+  fallado. La dirige el Integrador del momento.
   - Entra si: A1 dice qué hay que repetir.
   - Hecha si: lo repetido está en `main`.
   - Pasa a: Tomás.
@@ -303,8 +306,8 @@ abajo, y el resto atiende una máquina cada uno.
 4. **E1, el diseño del experimento, E2, sus herramientas, E3, el sexto ordenador, y E4, la S3 en
    `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
    L1 y L2 hechas el lunes 7 (S1 y S2); L3 hecha el martes 8 (etiqueta `lab-2026-12-09` y su
-   paquete). **Lo siguiente es L4, el ensayo del miércoles 9 (12:30–16:30),** que dirigen Alejandro
-   y Carlos con el guion de `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)". Allí se elige el
+   paquete). **Lo siguiente es L4, el ensayo del miércoles 9 (12:30–16:30),** que dirige el
+   Integrador del momento con el guion de `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)". Allí se elige el
    sexto ordenador, se apunta en el inventario y se pone su línea `loadgen` en `lab.hosts` y
    `lab-b.hosts`, quitando su `MIRROR_URL`. Alejandro y Carlos tienen pendiente el guion del vídeo
    (P4), que aún no existe.
@@ -314,7 +317,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: close l3 with the lab-2026-12-09 tag and its bundle`
+**Último commit (asunto):** `docs: the integrador of the moment leads each lab session`
 
 ---
 

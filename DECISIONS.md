@@ -1950,6 +1950,11 @@ descarga solo las de su tipo.)*
       apuntan "Hecho: <tarea>", con fecha y dónde está la evidencia, y el Integrador la marca.
   - Los cinco van a todas las sesiones de laboratorio. Dirige cada sesión quien figura en el
     reparto; el resto atiende una máquina cada uno.
+  - **Cambio (2026-12-08, decidido por Tomás):** cada sesión la dirige el Integrador del momento,
+    Tomás o Javier según el relevo, como ya se hizo en la S1 y la S2. Con su Claude, pone los
+    comandos de cada máquina en el documento de Google compartido, y los demás pegan allí las
+    salidas para que él se las pase a Claude. Alejandro y Carlos atienden máquinas como el resto
+    y siguen a cargo del vídeo (P4). Sustituye a "Lo dirigen Alejandro y Carlos" en L4, L6 y L7.
 - **Por qué:**
   - Quedan nueve días y cuatro sesiones encadenadas. Si una tarea empieza sin que esté lista la
     anterior, se pierde tiempo de laboratorio, que es el recurso más escaso.
