@@ -1200,7 +1200,20 @@ volumes, so they are new books there.
 | `lab-2026-12-09-a-levels` | One scaling block at C4, one repetition of six client levels | 10 min |
 | `lab-2026-12-09-a-f1` | Fault F1 (`pc-1424`) with the batch `fault-1` | 12 min |
 
-Setting up the sixth computer and fetching the bundle on six machines takes most of the first hour.
+**The room is ours until 16:30 sharp: a class starts then.** Planned times, from the sessions of
+2026-12-07 (start-up to deployed: 32 min; deploy, load and check: 24 min; a fault run: 11–17 min):
+
+| Time | Step | Hard limit |
+|---|---|---|
+| 12:30–13:15 | Steps 1 and 2: the sixth computer, fetch on six machines, Design A up | — |
+| 13:15–13:45 | Step 3, `lab-2026-12-09-a-load`, sent and accepted | — |
+| 13:45–14:15 | Step 4, `lab-2026-12-09-a-levels`, sent, accepted and read | — |
+| 14:15–14:45 | Step 5, `lab-2026-12-09-a-f1`, sent and accepted | do not start it after 15:30 |
+| 14:45–15:45 | Step 6, only if everything before went well | do not start the switch to B after 15:15 |
+| by 16:15 | `node.sh down` everywhere, `bundle.sh stop`, room left as found | 16:30 |
+
+The required part (steps 1–5) ends around 14:45, so there are about 1 h 45 min of margin. If a
+step runs late, skip step 6. Steps 4 and 5 matter more than anything else of the session.
 
 ### Before leaving home
 

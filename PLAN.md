@@ -312,7 +312,7 @@ abajo, y el resto atiende una máquina cada uno.
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: add the wednesday rehearsal to the runbook`
+**Último commit (asunto):** `docs: add the timetable of the wednesday rehearsal`
 
 ---
 
