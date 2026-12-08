@@ -489,6 +489,26 @@ que una entrada nueva de este fichero diga lo contrario.
     fecha, la semilla y el SHA-256 del catálogo usado.
   - Si luego se reduce la base, se vuelve a lanzar `select` con el tamaño nuevo. La base nueva es
     un prefijo de la anterior, y la actualización pasa a ser los 200 libros siguientes.
+- **Revisión del 2026-12-08 (decidido por Tomás): el corpus no crece, y A1 añade un análisis de
+  escala.**
+  - **El riesgo:** el profesor dijo que los benchmarks del Stage 1 se quedaban cortos, y pidió medir
+    en un estado parecido al de producción. 1.220 libros son pocos frente a los ~70.000 de Gutenberg.
+  - **Comparado con los stages anteriores:**
+    - el Stage 1 usó 100 libros reales (61,4 MB) y llegó a "10.000" repitiendo esos 100, así que no
+      crecía el vocabulario (`stage_1/report/sections/11_limitations.tex`);
+    - el Stage 2 midió con unos 300 libros, y la reconstrucción con 383;
+    - este tiene 1.220 libros reales y distintos (~485 MB) y 6,1 millones de fichas con la base.
+  - **El límite de ~30 min ya no aprieta:** en el laboratorio la base carga en 72 s con el replica
+    set (`results/lab-2026-12-07-design-a/`), así que el laboratorio cargaría unos 20.000 libros.
+  - **Por qué no crece antes de la S3:**
+    - descargar 10.000 libros más con la pausa de cortesía (#8, unos 9 s por libro) son unas 25 h;
+    - habría que rehacer, sin ensayar, todo lo que depende del corpus: las respuestas esperadas
+      (#23), las palabras de la sonda y las franjas de búsquedas (#28), el corte `lentement` del B
+      (#3) y el paquete.
+  - **Cómo se compensa:** con el análisis de escala de A1 en `PLAN.md`:
+    - el tiempo de respuesta según la franja de frecuencia de cada búsqueda;
+    - la memoria y el disco por libro de cada diseño, y la extrapolación a 10.000 y 70.000 libros;
+    - el tamaño y sus motivos, dichos claramente en el informe.
 
 ## #8 — De dónde descargan los crawlers
 

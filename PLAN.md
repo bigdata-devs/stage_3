@@ -219,6 +219,16 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
   - Hecha si:
     - las tablas comparan A y B con run IDs y unidades;
     - la recomendación incluye sus límites y lo que la cambiaría;
+    - está hecho el **análisis de escala del corpus** (`DECISIONS.md` #7, "Revisión del
+      2026-12-08"), porque el corpus (1.220 libros) es pequeño frente a los ~70.000 de Gutenberg:
+      - el tiempo de respuesta por franja de frecuencia (común, media, rara) en cada diseño, desde
+        las filas de `k6-update-raw.csv.gz` de cada configuración, que llevan la franja en
+        `extra_tags`. Enseña cómo crece el coste con la longitud de la lista de cada palabra;
+      - la memoria y el disco por libro de cada diseño (muestreo por contenedor y tamaño del
+        snapshot del A), y la extrapolación a 10.000 y 70.000 libros: dónde se queda sin memoria el
+        A y qué crece en el B;
+      - el informe dice el tamaño del corpus, por qué no es mayor y cómo se compara con los
+        Stages 1 y 2;
     - la revisión de fin de la Fase 4 está hecha.
   - Pasa a: todos (informe).
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
@@ -321,7 +331,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: add a draft script for the demonstration video`
+**Último commit (asunto):** `docs: add a corpus scale analysis to the results task`
 
 ---
 
