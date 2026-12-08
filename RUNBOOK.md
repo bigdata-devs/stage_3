@@ -1181,7 +1181,8 @@ primary of `boogle-rs1`.
 
 ## Rehearsal lab session (2026-12-09): the sixth computer and the client levels
 
-Wednesday 2026-12-09, 12:30–16:30. Alejandro and Carlos run it, with Tomás (L4 in `PLAN.md`). It
+Wednesday 2026-12-09, 12:30–16:30. The Integrador of the moment (Tomás or Javier) leads it with
+Claude, and every other member runs one machine (L4 in `PLAN.md`, `DECISIONS.md` #27). It
 rehearses the Thursday session ([Fifth lab session](#fifth-lab-session-2026-12-10-the-experiments))
 on Design A only, with tag `lab-2026-12-09`, and leaves four things done:
 - the sixth computer (`loadgen`, `DECISIONS.md` #22) set up and serving the book mirror;
@@ -1345,7 +1346,8 @@ The tag `lab-2026-12-09` is never moved or deleted.
 
 ## Fifth lab session (2026-12-10): the experiments
 
-Thursday 2026-12-10, 14:30–18:30 (and 19:30–21:30 if needed). Alejandro and Carlos run it. The goal
+Thursday 2026-12-10, 14:30–18:30 (and 19:30–21:30 if needed). The Integrador of the moment leads it
+with Claude, and every other member runs one machine (`DECISIONS.md` #27). The goal
 is the paired comparison of `DECISIONS.md` #28 in both designs, plus the video (P4 in `PLAN.md`):
 - the base load and its check;
 - four scaling configurations, from C4 down to the base;
