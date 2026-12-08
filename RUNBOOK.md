@@ -1179,6 +1179,157 @@ primary of `boogle-rs1`.
 `node.sh down` on the four workers and then on `pc-1427`, after the last `accept`. Then
 `scripts/bundle.sh stop` on the laptop.
 
+## Rehearsal lab session (2026-12-09): the sixth computer and the client levels
+
+Wednesday 2026-12-09, 12:30–16:30. Alejandro and Carlos run it, with Tomás (L4 in `PLAN.md`). It
+rehearses the Thursday session ([Fifth lab session](#fifth-lab-session-2026-12-10-the-experiments))
+on Design A only, with tag `lab-2026-12-09`, and leaves four things done:
+- the sixth computer (`loadgen`, `DECISIONS.md` #22) set up and serving the book mirror;
+- the **client levels** for Thursday, from one short scaling block (#28, point 5);
+- the "Threads per worker (§2.1)" table in a block's `summary.md`, its first lab evidence;
+- the one-machine fault of Design A **with ingestion and indexing running** (§5.1), which
+  `lab-2026-12-07-fault-a` did with searches only.
+
+The steps are the ones of the Thursday section, with `lab-2026-12-09` in the tag and run IDs. The
+batches `scaling-1` and `fault-1` are used here and again on Thursday: Thursday starts from empty
+volumes, so they are new books there.
+
+| Run ID | What | About |
+|---|---|---|
+| `lab-2026-12-09-a-load` | Smoke and base loads, then the 29 expected answers | 15 min |
+| `lab-2026-12-09-a-levels` | One scaling block at C4, one repetition of six client levels | 10 min |
+| `lab-2026-12-09-a-f1` | Fault F1 (`pc-1424`) with the batch `fault-1` | 12 min |
+
+Setting up the sixth computer and fetching the bundle on six machines takes most of the first hour.
+
+### Before leaving home
+
+1. The Integrador has pushed the tag `lab-2026-12-09` (L3 in `PLAN.md`). On the laptop that goes to
+   the lab, build the bundle and copy `dist/lab-2026-12-09/` to a USB stick:
+
+   ```bash
+   git fetch --tags && scripts/bundle.sh build lab-2026-12-09
+   ```
+
+2. Docker Desktop running on the laptop, its Windows firewall open on 8090, and Go installed
+   (`cmd/runreport` runs on the laptop during the session).
+
+### 1. The sixth computer
+
+1. Pick a lab computer that is not one of the five of the cluster files. Boot it into Linux and
+   note its name and address:
+
+   ```bash
+   hostname; ip -4 addr | grep inet
+   ```
+
+2. On the laptop, in **both** `deploy/cluster/lab.hosts` and `deploy/cluster/lab-b.hosts`:
+   - delete the `MIRROR_URL=` line: without it the crawlers download from the sixth computer's
+     mirror;
+   - check that the IP in `RESULTS_URL` is the laptop's current one (`ipconfig`);
+   - add the sixth computer's line at the end, with its own name and IP:
+
+     ```
+     <name>    <ip>    loadgen  -
+     ```
+
+   Write the computer, its IP and its kind in `docs/cluster/inventory.md`.
+3. On the laptop, serve the bundle and publish the cluster files:
+
+   ```bash
+   scripts/bundle.sh serve lab-2026-12-09 && scripts/bundle.sh hosts lab-2026-12-09
+   ```
+
+### 2. Set up and start Design A
+
+Follow the Thursday section, [step 1](#1-set-up-once-for-both-designs) and
+[Design A, steps 1 and 2](#2-design-a), with `lab-2026-12-09` instead of `lab-2026-12-10`:
+- clean the previous session's containers, volumes and networks on the six machines;
+- fetch with the kinds of its first table: `loadgen` on the sixth computer;
+- set `M`, `LG` and `F` in every terminal, and note the six clocks;
+- start Design A and check it: `net_check.sh` on the sixth computer shows every port `open`,
+  the mirror ports included, and `node.sh status` shows six Consul members `alive`.
+
+On each worker, the line that gives the thread counts must be there:
+
+```bash
+docker logs boogle-$M-worker-1 2>&1 | grep "concurrency"
+```
+
+If it is missing, the bundle is older than `31d007e`: stop and tell the Integrador.
+
+### 3. Run `lab-2026-12-09-a-load`
+
+Thursday's [Design A, step 3](#2-design-a): the smoke load, the base load, wait for snapshot 2 on
+the four workers, then the check, 29 of 29. **If it is not 29 of 29, stop.** Then
+[send the results](#sending-the-results-of-a-run) as `lab-2026-12-09-a-load`.
+
+### 4. Run `lab-2026-12-09-a-levels`
+
+One scaling block at C4, the four workers up, with one repetition and two levels more than the
+default:
+
+```bash
+LEVELS=1,25,100,200,400,800 REPETITIONS=1 scripts/block.sh scaling lab-2026-12-09-a-levels $LG scaling-1 $F
+```
+
+[Send](#sending-the-results-of-a-run) from all six and `accept`. Then, on the laptop:
+
+```bash
+go run ./cmd/runreport results/lab-2026-12-09-a-levels
+```
+
+In `results/lab-2026-12-09-a-levels/summary.md`:
+- **"Threads per worker (§2.1)"** lists the four workers. If it does not, tell the Integrador: it is
+  the only lab evidence of thread counts (§2.1).
+- **"Scaling levels (§4.2)"** gives the successful searches per second and the p95 of each level.
+  The cluster is **saturated** at the first level where the p95 goes above 500 ms, the errors reach
+  1 % (the limits of the guaranteed capacity, #28 point 4), or the searches per second grow less
+  than 10 % over the previous level.
+
+Thursday keeps four levels, so its time budget does not change:
+- saturated at 200 or before: `1,25,100,200`, the default;
+- saturated at 400: `1,25,200,400`;
+- saturated at 800, or not at all: `1,25,400,800`.
+
+The Integrador writes the chosen levels and the run that supports them in `DECISIONS.md` #28.
+
+### 5. Run `lab-2026-12-09-a-f1`
+
+Thursday's fault F1, the same command with this session's run ID. One person sits at `pc-1424` and
+runs the command `block.sh` prints, at once:
+
+```bash
+scripts/block.sh fault lab-2026-12-09-a-f1 $LG fault-1 pc-1424 $F
+```
+
+Then [send](#sending-the-results-of-a-run) from all six and `accept`, and
+`go run ./cmd/runreport results/lab-2026-12-09-a-f1`. Its `summary.md` must show tasks taken over
+("Integrity (§5.3)") and the gateway's routing changes. If the block ends with `WARNING: no task was
+in flight on the failed machines`, run it again once as `lab-2026-12-09-a-f1-2`.
+
+### 6. If time is left
+
+Each of these rehearses a Thursday step never done in the lab. None of them is required.
+1. **Pause and resume**, the step between scaling configurations: on `pc-1424`,
+   `scripts/node.sh pause $M $F`, then `node.sh status pc-1427 $F` on `pc-1427` shows three
+   workers in the routing pool; then `scripts/node.sh resume $M $F` on `pc-1424`, and four again.
+2. **The switch to Design B and its load**, to time it: Thursday's
+   [step 3](#3-switch-to-design-b) and [Design B, steps 1–3](#4-design-b), as
+   `lab-2026-12-09-b-load`. Write down how long the switch took.
+
+### Before leaving and after the session
+
+As on Thursday: [before leaving](#before-leaving-3) and [after the session](#after-the-session-1),
+with these runs. On top of that:
+- copy the session's `lab.hosts` (and `lab-b.hosts` if Design B ran) into each run's folder, as
+  `results/lab-2026-12-07-design-a/` has it: the record of what ran. The Integrador commits the
+  sixth computer's line in `deploy/cluster/` (L5 in `PLAN.md`; `CLAUDE.md` §6);
+- write in the Inbox of `PLAN.md` the levels measured, the time each step took, and anything that
+  failed, with the exact error.
+
+The tag `lab-2026-12-09` is never moved or deleted.
+
 ## Fifth lab session (2026-12-10): the experiments
 
 Thursday 2026-12-10, 14:30–18:30 (and 19:30–21:30 if needed). Alejandro and Carlos run it. The goal

@@ -2639,6 +2639,19 @@ descarga solo las de su tipo.)*
       (#25);
     - las peticiones a `/books/{id}` también cuentan: la pasarela no distingue las búsquedas de
       k6 de otras peticiones públicas.
+- **Implementación, la prueba corta de los niveles de clientes (2026-12-08).** Va en el ensayo del
+  miércoles 9 (`RUNBOOK.md`, "Rehearsal lab session"), solo en el A, que se espera que aguante más.
+  Los niveles que saturan al A saturan también al B.
+  - **La prueba:** un bloque de escala en C4 con `LEVELS=1,25,100,200,400,800` y una sola
+    repetición (`lab-2026-12-09-a-levels`).
+  - **Saturado** es el primer nivel en que el p95 pasa de 500 ms, los errores llegan al 1 % (los
+    límites de la capacidad con garantía, punto 4) o las búsquedas/s crecen menos de un 10 % sobre
+    el nivel anterior.
+  - **El jueves se quedan cuatro niveles,** para no cambiar el tiempo previsto:
+    - saturado en 200 o antes: `1,25,100,200`, los de siempre;
+    - en 400: `1,25,200,400`;
+    - en 800, o sin saturar: `1,25,400,800`.
+  - El Integrador apunta aquí los niveles elegidos y la ejecución que los respalda.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
