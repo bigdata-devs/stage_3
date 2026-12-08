@@ -88,6 +88,19 @@ que una entrada nueva de este fichero diga lo contrario.
      calculado desde el espejo y fijado en la configuración del Diseño B. La mitad baja va a `rs0` y
      la alta a `rs1`. **El balanceador va apagado**, para que se sepa siempre qué máquina guarda
      cada rango (§2.3) y la colocación sea la misma en cada ejecución.
+
+     **Reequilibrado (2026-12-08, decidido por Tomás): no se mide; el informe justifica por qué el
+     B no reequilibra.** El ejemplo B del enunciado (§3.2) pide medir el efecto del reequilibrado,
+     pero es un ejemplo, y este diseño lo descarta a propósito:
+     - con el balanceador apagado y el corte fijo, la colocación que imprime `status` vale para
+       toda la ejecución, y las búsquedas de un trozo y las de los dos se pueden comparar (#28);
+     - con el corpus de la prueba no hace falta: tras la actualización quedó un 51,6 % de las fichas
+       en `boogle` y un 48,4 % en `boogle-rs1` (`results/lab-2026-12-07-fault-b/README.md`);
+     - medir un `moveChunk` pediría tiempo de la sesión de reserva del viernes 11, que es para
+       repetir lo que falle, y movería justo lo que las ejecuciones mantienen fijo.
+
+     En el informe, un catálogo que crezca de forma desigual sale como límite del B y como algo
+     que podría cambiar la decisión (§4.3).
   3. **Servidores de configuración:** un replica set aparte de 3 miembros en `pc-1427`, `pc-1424` y
      `pc-1423`. La imagen es `mongo:7`, que no admite que un trozo haga también de servidor de
      configuración (llegó en la 8.0).

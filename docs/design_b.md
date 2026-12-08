@@ -96,6 +96,15 @@ and 3,648,269 on `boogle-rs1`.
   `postings-upper` and shards the empty collection. Each initial chunk is created on its shard: no
   data ever moves.
 - **The balancer is off**, so the placement printed by `status` is the placement of the whole run.
+- **No rebalancing, by design** (`DECISIONS.md` #3). Data never moves between shards, so the cost of
+  rebalancing is not measured:
+  - a fixed placement keeps the queries that touch one shard and those that touch both comparable
+    across runs;
+  - the split stays balanced with this corpus: after the update set, 51.6 % of the postings were
+    on `boogle` and 48.4 % on `boogle-rs1` (`results/lab-2026-12-07-fault-b/README.md`).
+
+  A catalog that grows unevenly around `lentement` would unbalance the shards. Moving the split
+  then needs a manual `moveChunk` or the balancer, which is a limit of this design.
 
 ## How a query reaches its data
 

@@ -317,7 +317,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: drop the real-source ingestion runs`
+**Último commit (asunto):** `docs: justify that design b does not rebalance`
 
 ---
 
@@ -659,10 +659,9 @@ Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
       su enlace de red.
 - [x] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación
       (2026-12-04, `DECISIONS.md` #28).
-- [ ] Reequilibrado del Diseño B (§3.2, de la revisión de las Fases 2 y 3). Hay que decidirlo
-      antes de la S3: medir lo que cuesta mover un trozo (con `moveChunk`, el viernes 11 si sobra
-      laboratorio) o justificar en el informe por qué el B no reequilibra (balanceador apagado y
-      corte fijo, #3).
+- [x] Reequilibrado del Diseño B (§3.2, de la revisión de las Fases 2 y 3): decidido el
+      2026-12-08, no se mide y se justifica en el informe (balanceador apagado y corte fijo,
+      `DECISIONS.md` #3, punto 2).
 - [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
       índice antes de comparar velocidad: `control -check-queries` con el fichero del montón cargado
       (`DECISIONS.md` #23).
