@@ -148,8 +148,10 @@ abajo, y el resto atiende una máquina cada uno.
   - Hecha si: los tres `results/lab-2026-12-07-*-b` están en `main`, con su README, y los fallos
     en el Inbox.
   - Pasa a: Tomás (L3).
-- [ ] **L3. Lunes por la tarde y martes 8: arreglos de la S1 y la S2, y etiqueta `lab-2026-12-09`.**
-  Lo hace Tomás.
+- [x] **L3. Lunes por la tarde y martes 8: arreglos de la S1 y la S2, y etiqueta `lab-2026-12-09`.**
+  Lo hace Tomás. Hecha el 2026-12-08: etiqueta `lab-2026-12-09` en `8bc801a`, que incluye los PR
+  #60–#63, #66 y #67 y `31d007e` (los hilos por trabajadora, A1); paquete de 739 MB construido y
+  copiado al USB, comprobado con sus SHA-256.
   - Entra si: L1 y L2 están hechas.
   - Hecha si:
     - el Inbox de los dos diseños está procesado;
@@ -173,7 +175,8 @@ abajo, y el resto atiende una máquina cada uno.
     - [x] 6a, el guion del ensayo del miércoles (2026-12-08): sección "Rehearsal lab session" en
       `RUNBOOK.md` y la regla de la prueba corta de niveles de clientes en #28, para que la
       etiqueta los lleve;
-    - [ ] 6, la etiqueta `lab-2026-12-09` y su paquete, el martes 8.
+    - [x] 6, la etiqueta `lab-2026-12-09` y su paquete (2026-12-08): etiqueta en `8bc801a`,
+      paquete en `dist/lab-2026-12-09/` y en el USB (`D:\dist\lab-2026-12-09`).
 - [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
   con Tomás. Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
   - Qué se hace:
@@ -248,13 +251,10 @@ abajo, y el resto atiende una máquina cada uno.
   - Pasa a: Tomás.
   - Sigue: Aythami la repasa tras L1/L2 (lunes 7) y tras L6 (jueves 10), y hace el barrido final
     el viernes 11, antes del informe (A2).
-  - Observaciones del Integrador para el próximo repaso (2026-12-06). Son del revisado: Auditoría
-    las comprueba por su cuenta y decide si cambia algo.
-    - Fila A7b: el ensayo `fault-b` del portátil (27 tareas con `attempts: 2`) está en
-      `DECISIONS.md` #3, no en #28.
-    - Fila A7b: dice "`results/lab-2026-12-02-base/` shows no takeover (`retried_tasks=0` in
-      E4c…)". Son dos fuentes distintas: esa carpeta del laboratorio no muestra traspasos, y el
-      `retried_tasks=0` es de los ensayos E4c del portátil.
+  - Repaso tras L1/L2 hecho el 2026-12-07 (`215d948`): 15 ✅, 10 🔶 y 3 ❌. A3c, A5 y A8c pasan a
+    ✅; A7b sigue 🔶 hasta la caída del A con carga (L4); A1 sigue 🔶 hasta que un paquete
+    registre los hilos. Su aviso para L3.6 se cumple: `lab-2026-12-09` incluye `31d007e`. Las dos
+    observaciones del Integrador sobre A7b (2026-12-06) están corregidas en la matriz.
 - [ ] **P2. Reproducir una ejecución de cada tipo desde `RUNBOOK.md`.** Lo hace Aythami; es el
   "Hecho cuando" de la Fase 4.
   - Entra si: es el ensayo del miércoles o la S3.
@@ -302,17 +302,19 @@ abajo, y el resto atiende una máquina cada uno.
    tras la S1, va la S2 (B).
 4. **E1, el diseño del experimento, E2, sus herramientas, E3, el sexto ordenador, y E4, la S3 en
    `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
-   L1 y L2 hechas el lunes 7 (S1 y S2). Lo siguiente es L3: procesar el Inbox de las dos
-   sesiones, los arreglos y la etiqueta `lab-2026-12-09`. Para el miércoles 9, Laboratorio apunta en el inventario qué ordenador es
-   el sexto y su IP, y se pone su línea `loadgen` en `lab.hosts` y `lab-b.hosts`, quitando su
-   `MIRROR_URL`. Alejandro y Carlos pueden empezar el guion del vídeo (P4).
+   L1 y L2 hechas el lunes 7 (S1 y S2); L3 hecha el martes 8 (etiqueta `lab-2026-12-09` y su
+   paquete). **Lo siguiente es L4, el ensayo del miércoles 9 (12:30–16:30),** que dirigen Alejandro
+   y Carlos con el guion de `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)". Allí se elige el
+   sexto ordenador, se apunta en el inventario y se pone su línea `loadgen` en `lab.hosts` y
+   `lab-b.hosts`, quitando su `MIRROR_URL`. Alejandro y Carlos tienen pendiente el guion del vídeo
+   (P4), que aún no existe.
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: add the timetable of the wednesday rehearsal`
+**Último commit (asunto):** `docs: close l3 with the lab-2026-12-09 tag and its bundle`
 
 ---
 
@@ -811,31 +813,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- **2026-12-07, Aythami (Auditoría): Repaso de la matriz tras L1/L2.** `docs/requirements_matrix.md`
-  — 28 filas: **15 ✅, 10 🔶, 3 ❌** (antes 12/13/3).
-  - **Suben a ✅ con los `results/` de hoy:** **A3c** (29/29 con 1.020 libros en cada diseño:
-    `results/lab-2026-12-07-design-a/pc-1427/control-20261207T092434Z.txt` y
-    `results/lab-2026-12-07-design-b/pc-1427/control-20261207T111119Z.txt`, ambos
-    `checked=29 mismatched=0`); **A5** (matriz nodo×tarea de A y B en el README de cada `design-*`,
-    con IDs de tarea y de petición y la infraestructura aparte); **A8c** (trazas `discovery-a` y
-    `discovery-b`: entrada, salida y vuelta de `pc-1416`, 0 peticiones fallidas en 144 y 125).
-  - **A7b sigue 🔶**, aunque `fault-b` ya muestra el traspaso en laboratorio (las 8 tareas que
-    `pc-1415` tenía al morir se reclamaron con `attempt=2` al caducar su lease): el escenario con
-    carga está probado en el B, el A no (`fault-a` corrió sin carga) y queda para L4 (L3.4).
-  - **A1 sigue 🔶 por un motivo propio, no de las observaciones:** ningún bundle desplegado registra
-    los hilos. `93f3915` (A) y `d8c60a0` (B) son anteriores a `31d007e` y en todo `results/` no hay
-    una sola línea `[WORKER] concurrency`. Para el Integrador en L3.6: que la etiqueta
-    `lab-2026-12-09` salga de un `main` posterior a `31d007e` y que las ejecuciones de S3 traigan
-    esa línea; si no, §2.1 se queda sin evidencia de thread counts.
-  - **Las dos observaciones del Integrador sobre A7b (2026-12-06) son ciertas y corregidas:** el
-    ensayo `fault-b` del portátil está en `DECISIONS.md` #3 (no #28), y el `retried_tasks=0` es de
-    los ensayos E4c del portátil, no de `results/lab-2026-12-02-base/` — en la fila ya se
-    distinguen las dos fuentes.
-  - **Otros cambios:** C1, C2 y C3 actualizados con las primeras caídas de laboratorio
-    (`fault-a` y `fault-b`; `fault-a` no cuenta como escenario §5.1 porque iba sin carga), D1b con
-    los seis runs de hoy y A7a con la carga del snapshot en el laboratorio.
-  - Las 10 🔶 y las 3 ❌ restantes ya tienen tarea (L4, L6, A1, A2, P4).
-  - **Próximo repaso:** tras **L6** (jueves 10); barrido final el viernes 11 antes del informe (A2).
+*(Vacío: el repaso de Aythami del 2026-12-07 se procesó el 2026-12-08, en P1 y L3.)*
 
 ## Historial comprimido
 
