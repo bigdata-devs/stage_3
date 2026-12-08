@@ -2683,6 +2683,17 @@ descarga solo las de su tipo.)*
     - en 400: `1,25,200,400`;
     - en 800, o sin saturar: `1,25,400,800`.
   - El Integrador apunta aquí los niveles elegidos y la ejecución que los respalda.
+- **Implementación, el guion del vídeo (2026-12-08).** Borrador en `docs/video_script.md` para P4.
+  Lo revisan Alejandro y Carlos.
+  - **Decidido por Tomás:**
+    - subtítulos en inglés, puestos al editar; en el aula nadie habla a la cámara;
+    - se graba la pantalla con el grabador de Fedora, más un móvil para el aula. Se prueba en el
+      ensayo del miércoles.
+  - **No se ejecuta nada aparte para el vídeo:** las escenas son las ejecuciones del jueves `a-load`,
+    `a-c4`, `a-f1`, `b-load` y `b-f1`.
+  - **`scripts/watch_gateway.sh`:** enseña segundo a segundo cuántas búsquedas sirve cada instancia
+    y cada cambio del grupo de la pasarela. Solo lee el log de la pasarela, así que no añade
+    peticiones a los bloques medidos. Probado con el log de `lab-2026-12-07-fault-b`.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

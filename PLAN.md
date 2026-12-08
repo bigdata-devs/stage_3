@@ -264,6 +264,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
   - Hecha si: su `results/` está en `main`.
   - Pasa a: Tomás.
 - [ ] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos.
+  - Borrador del guion: `docs/video_script.md` (Integrador, 2026-12-08). Alejandro y Carlos lo
+    revisan antes del jueves 10. Decidido por Tomás: subtítulos en inglés puestos al editar, sin
+    voz en el aula; grabador de pantalla de Fedora y un móvil, probados en el ensayo (L4) (#28,
+    "el guion del vídeo").
   - Entra si: E1 está hecha (el guion) y L6 está hecha (subirlo).
   - Hecha si:
     - el guion dice qué ejecución muestra cada escena, antes del jueves 10;
@@ -309,15 +313,15 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
    paquete). **Lo siguiente es L4, el ensayo del miércoles 9 (12:30–16:30),** que dirige el
    Integrador del momento con el guion de `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)". Allí se elige el
    sexto ordenador, se apunta en el inventario y se pone su línea `loadgen` en `lab.hosts` y
-   `lab-b.hosts`, quitando su `MIRROR_URL`. Alejandro y Carlos tienen pendiente el guion del vídeo
-   (P4), que aún no existe.
+   `lab-b.hosts`, quitando su `MIRROR_URL`. Alejandro y Carlos tienen que revisar el borrador del
+   guion del vídeo (P4, `docs/video_script.md`).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: justify that design b does not rebalance`
+**Último commit (asunto):** `docs: add a draft script for the demonstration video`
 
 ---
 
