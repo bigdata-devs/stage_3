@@ -170,9 +170,12 @@ abajo, y el resto atiende una máquina cada uno.
       `fault-a` con carga en L4;
     - [x] 5, las revisiones de fin de las Fases 2 y 3 (2026-12-07): las dos fases cerradas, y sus
       huecos en L4, A2 y la Fase 4;
+    - [x] 6a, el guion del ensayo del miércoles (2026-12-08): sección "Rehearsal lab session" en
+      `RUNBOOK.md` y la regla de la prueba corta de niveles de clientes en #28, para que la
+      etiqueta los lleve;
     - [ ] 6, la etiqueta `lab-2026-12-09` y su paquete, el martes 8.
 - [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirigen Alejandro y Carlos,
-  con Tomás.
+  con Tomás. Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
   - Qué se hace:
     - montar el sexto ordenador;
     - probar las herramientas con un bloque de un diseño;
@@ -308,8 +311,8 @@ abajo, y el resto atiende una máquina cada uno.
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-07.
-**Último commit (asunto):** `docs: close phases 2 and 3 after their end-of-phase review`
+**Última actualización:** 2026-12-08.
+**Último commit (asunto):** `docs: add the wednesday rehearsal to the runbook`
 
 ---
 
