@@ -25,15 +25,24 @@ The full measurements go in the report and the repository, not in the video.
   `RUNBOOK.md` ("Fifth lab session") happen, and the edit keeps the best minutes.
 - **Captions, in English, added when editing.** Nobody talks to the camera in the lab. A voice-over
   can be recorded later over the edited video, also in English.
-- **Two screens and a phone:**
+- **Two screens and the phones:**
   - the **sixth computer** (the load generator): `block.sh` and the control outputs. Alejandro sits
-    there and records it;
-  - **`pc-1427`** (infra): `node.sh status` and the gateway counter. Carlos sits there and records it;
-  - a **phone** for the room and the machines.
-- **Recording on the lab computers:** Fedora's screen recorder (Print Screen, then the video
-  switch; stop it from the top bar). The files go to `~/Videos/Screencasts`; copy them to a USB
-  stick before `node.sh down`. If the recorder is missing, film the screen with a phone. Wednesday's
-  rehearsal tries it once (`RUNBOOK.md`, "Rehearsal lab session", step 6).
+    there and **films it with his phone**, never with the screen recorder (see below);
+  - **`pc-1427`** (infra): `node.sh status` and the gateway counter. Carlos sits there and records it
+    with Fedora's screen recorder;
+  - a **phone** for the room and the machines; in scene 5, the person at `pc-1424` films its screen
+    with their own phone once `fault.sh` is launched, since it waits for its second by itself.
+- **No screen recorder on the sixth computer (decided by Tomás, 2026-12-09).** The recorder
+  encodes video on the CPU, and the sixth computer is the bottleneck of the measurements: it used
+  10.7–11.7 of its 12 threads from 100 clients up in `lab-2026-12-09-a-levels`. Recording it would
+  lower the searches/s of a recorded block (`a-c4`) against its unrecorded pair (`b-c4`).
+- **Screen recorder on `pc-1427` only:** Fedora's recorder (Print Screen, then the video switch;
+  stop it from the top bar). `pc-1427` has CPU to spare (about 2.5 of 12 threads in use), but the
+  recorder still shows in its measured CPU, so the README of every recorded run says it was
+  recording. The files go to `~/Videos/Screencasts`. Tested in Wednesday's rehearsal on a free lab
+  computer: it works.
+- **Copy every recording to the USB stick before 18:15 on Thursday.** At 18:30 a class uses the
+  room and its computers are restarted: what is left on their disks is lost.
 - **Readable terminals:** before recording, enlarge the terminal font (Ctrl+Shift++) and clear the
   screen.
 - **Paper labels:** a sheet with the machine name (`pc-1427`, `pc-1424`…, and the sixth computer's)
@@ -123,8 +132,9 @@ A still frame with the title of the video and the group's five names.
 ### 5. A node fails in Design A
 
 The longest scene: it shows the fault, the surviving instances, the takeover and the recovery.
-Start recording on both screens and at `pc-1424` **before second 0** printed by `block.sh`, and
-stop about 30 s after the restoration (second 180). The edit speeds up the waits (×4–×8, with a
+Start recording both screens (the phone at the sixth computer, the recorder on `pc-1427`) **before
+second 0** printed by `block.sh`; the phone at `pc-1424` starts once `fault.sh` is launched. Stop
+about 30 s after the restoration (second 180). The edit speeds up the waits (×4–×8, with a
 caption saying so).
 
 - **Sixth computer screen:** `block.sh fault lab-2026-12-10-a-f1 …` printing second 0 and the
@@ -183,7 +193,8 @@ A still frame:
 
 ## After the session
 
-1. Copy every recording to the USB stick before leaving the lab.
+1. Copy every recording, from `pc-1427` and from the phones, to the USB stick before leaving the
+   lab (before 18:15 on Thursday).
 2. Edit with any editor (Clipchamp comes with Windows): cut, speed up the waits, add the captions,
    check that the length is 4–7 minutes.
 3. Upload it to YouTube as **unlisted**, with the exact title above.
