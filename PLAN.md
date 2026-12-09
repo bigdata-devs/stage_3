@@ -247,10 +247,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
     - respuestas viejas al cambiar de snapshot y 21 errores de la sonda (`a-f1-2`);
-    - en `summary.md`, "Retried searches by the instance tried first: 4" cuenta instancias, no
-      búsquedas, y su tabla cuenta todo el log, no solo el bloque: **fallo de `runreport`
-      confirmado** en la revisión del 2026-12-09 (`internal/runreport/summary_sections.go`). Se
-      arregla antes de las tablas de A1.
+    - ~~el recuento de reintentos de la pasarela en `summary.md`~~: arreglado el 2026-12-09
+      (contaba instancias y todo el log, y la tabla por ventanas contaba dos veces el segundo
+      frontera). Los resúmenes del ensayo están rehechos: `a-f1-2` tiene 11 reintentos, todos
+      contra `pc-1424`, la máquina caída.
   - Pasa a: todos (informe).
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
@@ -353,7 +353,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-09.
-**Último commit (asunto):** `docs: check the 29 queries at the end of each design`
+**Último commit (asunto):** `docs: rewrite the rehearsal summaries with the fixed retry counts`
 
 ---
 
