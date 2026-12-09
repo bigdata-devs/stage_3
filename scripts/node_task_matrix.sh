@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Builds the node-by-task matrix of statement §2.2 from the worker logs of one run, as collected by
-# scripts/collect.sh into results/<run_id>/<machine>/boogle-<machine>-worker-1.txt. For each worker
+# scripts/collect.sh into results/<run_id>/<machine>/boogle-<machine>-worker-1.txt.gz (or .txt, as
+# collected before 2026-12-10; when both exist, the .gz is read). For each worker
 # it counts the ingestion, indexing and publish tasks it finished ([TASKS] task done) and the
 # searches it served ([HTTP] request with path=/search), with one task ID and one request ID as
 # examples; then it checks that every book was ingested and indexed exactly once, and counts the
 # books indexed on another machine than the one that ingested them. Every log line it reads names
 # its node (DECISIONS.md #19). Prints Markdown, ready for the run's README.md and the report.
 #   scripts/node_task_matrix.sh results/lab-2026-12-02-base
-# The worker logs cover the container's whole life, so a run collected after an earlier run on the
-# same cluster includes that run's tasks too: say so where the table is used.
+# A worker log starts at the machine's last send of another run, or at the container's start in
+# runs collected before 2026-12-10 (collect.txt, logs_since), so it can include the tasks of an
+# earlier run on the same cluster: say so where the table is used.
 set -euo pipefail
 
 die() {
@@ -18,13 +20,20 @@ die() {
 
 run_dir="${1:-}"
 [[ -n "$run_dir" && -d "$run_dir" ]] || die "usage: scripts/node_task_matrix.sh results/<run_id>"
-mapfile -t logs < <(find "$run_dir" -name 'boogle-*-worker-1.txt' | sort)
-[[ ${#logs[@]} -gt 0 ]] || die "no worker log (boogle-*-worker-1.txt) under $run_dir"
+worker_logs() {
+  local log
+  while read -r log; do
+    [[ "$log" == *.txt && -e "$log.gz" ]] || echo "$log"
+  done < <(find "$run_dir" \( -name 'boogle-*-worker-1.txt' -o -name 'boogle-*-worker-1.txt.gz' \) | sort)
+}
+
+mapfile -t logs < <(worker_logs)
+[[ ${#logs[@]} -gt 0 ]] || die "no worker log (boogle-*-worker-1.txt.gz or .txt) under $run_dir"
 
 worker_events() {
   local log
   for log in "${logs[@]}"; do
-    grep -h -E 'msg="\[TASKS\] task done"|msg="\[HTTP\] request".* path=/search' "$log" || true
+    gzip -cdf "$log" | grep -h -E 'msg="\[TASKS\] task done"|msg="\[HTTP\] request".* path=/search' || true
   done
 }
 

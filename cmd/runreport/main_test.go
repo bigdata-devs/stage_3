@@ -113,3 +113,47 @@ func TestReportAddsScalingLevelsAndResourcesWhenTheRunHasThem(t *testing.T) {
 		t.Fatalf("resources = %s, %v", resources, err)
 	}
 }
+
+func TestReportReadsCompressedContainerLogsAndSkipsTheirPlainCopies(t *testing.T) {
+	run := collectedRun(t)
+	worker := filepath.Join(run, "pc-1424", "boogle-pc-1424-worker-1.txt")
+	content, err := os.ReadFile(worker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeGzip(t, worker+".gz", string(content))
+	gateway := filepath.Join(run, "pc-1427", "boogle-pc-1427-nginx-1.txt")
+	writeGzip(t, gateway+".gz", "2026-12-09T11:50:00.000Z [GATEWAY] routing membership search_replicas=[x y]\n")
+	if err := os.Remove(gateway); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := report(run); err != nil {
+		t.Fatalf("report: %v", err)
+	}
+
+	summary, err := os.ReadFile(filepath.Join(run, "summary.md"))
+	row := "| pc-1424 | pc-1424 | ingestion,indexing,search | 8 | 8 | 12 | 12 |"
+	if err != nil || strings.Count(string(summary), row) != 1 {
+		t.Fatalf("summary = %s, %v; want the worker's threads once, from the compressed log", summary, err)
+	}
+}
+
+func TestContainerLogsPrefersTheCompressedCopyOfALog(t *testing.T) {
+	folder := t.TempDir()
+	for _, name := range []string{"boogle-a-worker-1.txt", "boogle-a-worker-1.txt.gz", "boogle-b-worker-1.txt", "boogle-c-worker-1.txt.gz"} {
+		writeTestFile(t, filepath.Join(folder, name), "")
+	}
+
+	got := containerLogs(folder, "*worker*")
+
+	want := []string{"boogle-a-worker-1.txt.gz", "boogle-b-worker-1.txt", "boogle-c-worker-1.txt.gz"}
+	if len(got) != len(want) {
+		t.Fatalf("containerLogs = %v, want %v", got, want)
+	}
+	for index, path := range got {
+		if filepath.Base(path) != want[index] {
+			t.Fatalf("containerLogs = %v, want %v", got, want)
+		}
+	}
+}

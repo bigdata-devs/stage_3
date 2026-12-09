@@ -10,7 +10,10 @@
 # machine cannot send under another machine's name and overwrite its files in dist/incoming/
 # (COLLECT_ANY_MACHINE=1 skips the check). In a rehearsal every machine has the laptop's IP.
 # send gathers into dist/outbox/<run_id>/<machine>/ the docker logs of every container of the
-# machine, scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
+# machine, gzipped as <container>.txt.gz and only from the start of this run's window: the time
+# of the machine's last send of another run (dist/log-window-<machine>.txt), so a run does not
+# carry the logs of the runs before it and a second send of the same run keeps the same window
+# (collect.txt says where it starts); then scripts/node.sh status, collect.txt (run, machine, tag and commit), the files other
 # scripts left in this machine's results/<run_id>/ (scripts/trace_discovery.sh), except those of
 # another machine: fault-<other>.txt, and the block's files (block.txt, k6-*, control-*) when
 # block.txt names another machine, so machines sharing one computer in a rehearsal (RUNBOOK.md,
@@ -89,11 +92,30 @@ describe_source() {
   fi
 }
 
+log_window_file() {
+  echo "$repo/dist/log-window-$1.txt"
+}
+
+log_window_start() {
+  local run_id="$1" machine="$2" file key
+  file="$(log_window_file "$machine")"
+  [[ -f "$file" ]] || return 0
+  key=sent
+  [[ "$(awk '$1 == "run" { print $2 }' "$file")" == "$run_id" ]] && key=since
+  awk -v key="$key" '$1 == key { print $2 }' "$file"
+}
+
+record_log_window() {
+  local machine="$1" run_id="$2" since="$3" sent="$4"
+  printf 'run %s\nsince %s\nsent %s\n' "$run_id" "$since" "$sent" > "$(log_window_file "$machine")"
+}
+
 save_container_logs() {
-  local out="$1" machine="$2" container
+  local out="$1" machine="$2" since="$3" container
   while read -r container; do
     [[ -n "$container" ]] || continue
-    docker logs "$container" > "$out/$container.txt" 2>&1 || echo "collect.sh: no logs for $container" >&2
+    docker logs ${since:+--since "$since"} "$container" 2>&1 | gzip > "$out/$container.txt.gz" ||
+      echo "collect.sh: no logs for $container" >&2
   done < <(docker ps -a --filter "label=com.docker.compose.project=boogle-${machine,,}" --format '{{.Names}}')
 }
 
@@ -163,7 +185,9 @@ write_checksums() {
 }
 
 gather() {
-  local out="$1" run_id="$2" machine="$3" file="$4" kind="$5"
+  local out="$1" run_id="$2" machine="$3" file="$4" kind="$5" started since
+  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  since="$(log_window_start "$run_id" "$machine")"
   mkdir -p "$out"
   copy_local_results "$out" "$run_id" "$machine"
   {
@@ -171,10 +195,12 @@ gather() {
     echo "machine $machine"
     echo "kind $kind"
     echo "hostname $(hostname)"
-    echo "collected $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "collected $started"
+    echo "logs_since ${since:-container start}"
     describe_source
   } > "$out/collect.txt"
-  save_container_logs "$out" "$machine"
+  save_container_logs "$out" "$machine" "$since"
+  record_log_window "$machine" "$run_id" "$since" "$started"
   "$repo/scripts/node.sh" status "$machine" "$file" > "$out/status.txt" 2>&1 || true
   if [[ "$kind" == infra || "$kind" == loadgen ]]; then move_control_outputs "$out"; fi
   move_closed_samples "$out" "$machine"

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -96,6 +97,34 @@ func readWith[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
 		return value, fmt.Errorf("read %s: %w", path, err)
 	}
 	return value, nil
+}
+
+func readLogWith[T any](path string, parse func(io.Reader) (T, error)) (T, error) {
+	if !strings.HasSuffix(path, ".gz") {
+		return readWith(path, parse)
+	}
+	return readWith(path, func(reader io.Reader) (T, error) {
+		unzipped, err := gzip.NewReader(reader)
+		if err != nil {
+			var empty T
+			return empty, err
+		}
+		defer unzipped.Close()
+		return parse(unzipped)
+	})
+}
+
+func containerLogs(folder string, pattern string) []string {
+	compressed, _ := filepath.Glob(filepath.Join(folder, pattern+".txt.gz"))
+	plain, _ := filepath.Glob(filepath.Join(folder, pattern+".txt"))
+	paths := append([]string{}, compressed...)
+	for _, path := range plain {
+		if !slices.Contains(compressed, path+".gz") {
+			paths = append(paths, path)
+		}
+	}
+	slices.Sort(paths)
+	return paths
 }
 
 func loadControls(run *runreport.Run, folder string) error {
@@ -189,11 +218,11 @@ func loadFaults(run *runreport.Run, folders []machineFolder) error {
 
 func loadGateway(run *runreport.Run, folders []machineFolder) error {
 	for _, folder := range folders {
-		paths, _ := filepath.Glob(filepath.Join(folder.path, "*nginx*.txt"))
+		paths := containerLogs(folder.path, "*nginx*")
 		if len(paths) == 0 {
 			continue
 		}
-		gateway, err := readWith(paths[0], runreport.ParseGateway)
+		gateway, err := readLogWith(paths[0], runreport.ParseGateway)
 		if err != nil {
 			return err
 		}
@@ -208,9 +237,8 @@ func loadGateway(run *runreport.Run, folders []machineFolder) error {
 
 func loadThreads(run *runreport.Run, folders []machineFolder) error {
 	for _, folder := range folders {
-		paths, _ := filepath.Glob(filepath.Join(folder.path, "*worker*.txt"))
-		for _, path := range paths {
-			starts, err := readWith(path, runreport.ParseWorkerThreads)
+		for _, path := range containerLogs(folder.path, "*worker*") {
+			starts, err := readLogWith(path, runreport.ParseWorkerThreads)
 			if err != nil {
 				return err
 			}
