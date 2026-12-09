@@ -1,0 +1,8 @@
+run lab-2026-12-09-a-f1-2
+machine pc-1416
+kind worker
+hostname pc-1416
+collected 2026-12-09T14:48:44Z
+ref lab-2026-12-09
+commit 8bc801a1d75db70e97f06d5aa1b4c7bbbfb9ca35
+built 2026-12-08T12:21:14Z

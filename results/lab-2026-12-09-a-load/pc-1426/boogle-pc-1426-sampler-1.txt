@@ -1,0 +1,1 @@
+sampler: machine pc-1426, every 3s, 12 cores, into /samples

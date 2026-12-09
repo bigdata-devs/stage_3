@@ -192,3 +192,54 @@ milisegundos de MongoDB y los ~6 µs que midió `chronyc` en la S1.
   que las máquinas descargaran el paquete. La copia usada está en
   `results/lab-2026-12-07-design-b/lab.hosts`; el de `deploy/cluster/` queda como estaba.
 - SSH de `pc-1427` a `pc-1416`: sigue funcionando con la clave de la S1.
+
+## Sesión 2026-12-09 (L4, ensayo)
+
+Paquete desplegado: el de `lab-2026-12-09` (`8bc801a`), el que pedía el `RUNBOOK.md`; lo dicen los
+treinta `collect.txt`. Ejecuciones: `results/lab-2026-12-09-a-load/`, `-a-levels/`, `-a-f1/`,
+`-a-f1-2/` y `-b-load/`. Dirigió Tomás, con su portátil, de 12:30 a 16:30 (hora de la sala).
+
+Las cinco máquinas de siempre, con las mismas IPs y puestos que el 2026-12-07 (A con `lab.hosts`,
+B con `lab-b.hosts`). **Primera sesión con el sexto ordenador,** `pc-1426`, como generador de carga
+(`loadgen`, `DECISIONS.md` #22): sirve el espejo de libros y ejecuta k6, `control` y la sonda. Su
+fila, de `lab_inventory.sh`:
+
+| hostname | IPv4 LAN | CPU | núcleos | RAM | disco libre | arquitectura | sistema | docker | compose | docker sin sudo |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pc-1426 | 10.22.146.90 | 12th Gen Intel(R) Core(TM) i5-12400F | 12 | 31.2 GiB | 82G | x86_64 | Fedora Linux 44 (Workstation Edition) | 29.6.2 | 5.3.1 | yes |
+
+Tiene el mismo hardware que `pc-1427`. En `lab-2026-12-09-a-levels` usó 10,7–11,7 de sus 12 hilos
+desde 100 clientes: es el cuello de botella del Diseño A (`DECISIONS.md` #28).
+
+### Relojes (2026-12-09, hacia las 12:45 UTC)
+
+`chronyc tracking` en las seis. Todas con el servidor NTP del laboratorio (`0A1693CA`, `atlante`) y
+`Leap status: Normal`.
+
+| hostname | hora UTC al mirar | `System time` (desfase con el NTP) |
+|---|---|---|
+| pc-1427 | 12:45:30.500 | 6,054 µs lento |
+| pc-1426 | 12:45:44.292 | 1,878 µs lento |
+| pc-1424 | 12:45:50.888 | 0,021 µs rápido |
+| pc-1416 | 12:45:51.083 | 0,018 µs rápido |
+| pc-1423 | 12:45:58.895 | 0,732 µs rápido |
+| pc-1415 | 12:46:28.491 | 0,002 µs rápido |
+
+La mayor diferencia entre dos máquinas es de unos 7 µs. El `clocks.txt` de cada ejecución da el
+desfase de cada una frente a `pc-1426`. Con el B arrancado, `node.sh status` dio 1 ms como máximo
+(`offset_ms`).
+
+### Red
+
+- Entre las máquinas del laboratorio: `net_check.sh` desde `pc-1426` dio todos los puertos `open`,
+  con el clúster arrancado.
+- El portátil, en la wifi eduroam, tenía otra IP: `10.195.113.2`. Se corrigieron `lab.hosts` y
+  `lab-b.hosts` en la sala, con la línea `loadgen` de `pc-1426` y sin `MIRROR_URL`. Así quedaron en
+  `main` (`0902884`).
+
+### Disco y Docker
+
+- El montaje `./dist/samples` del muestreo hizo que Docker creara `~/boogle/dist` como `root` en
+  las seis, y `node.sh control` no podía escribir (arreglado en L5, `f7c819c`).
+- Para el vídeo se probó en un séptimo ordenador libre el grabador de pantalla de Fedora: funciona.
+  El vídeo de prueba está en el USB.
