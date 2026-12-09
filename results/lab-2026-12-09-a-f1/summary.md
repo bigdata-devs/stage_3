@@ -42,8 +42,8 @@ One process per worker; each search request runs on its own goroutine. Last star
 
 | Window | From (s) | To (s) | Length (s) | Answered/s | Searches | Failed | Timed out | Error % | p50 ms | p95 ms | max ms | Retried by the gateway | Stale answers |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| before the fault | 0.000 | 116.044 | 116.0 | 23561.2 | 2734133 | 0 | 0 | 0.00 | 0.7 | 1.4 | 216.3 | 6 | 8954 |
-| down | 116.044 | 198.478 | 82.4 | 23407.6 | 1929581 | 0 | 0 | 0.00 | 0.7 | 1.4 | 27.2 | 11 | 0 |
+| before the fault | 0.000 | 116.044 | 116.0 | 23561.2 | 2734133 | 0 | 0 | 0.00 | 0.7 | 1.4 | 216.3 | 0 | 8954 |
+| down | 116.044 | 198.478 | 82.4 | 23407.6 | 1929581 | 0 | 0 | 0.00 | 0.7 | 1.4 | 27.2 | 6 | 0 |
 | recovering | 198.478 | 204.672 | 6.2 | 23645.5 | 146460 | 0 | 0 | 0.00 | 0.7 | 1.5 | 21.2 | 5 | 0 |
 | after | 204.672 | 490.220 | 285.5 | 23049.9 | 6581845 | 0 | 0 | 0.00 | 0.7 | 1.5 | 29.9 | 0 | 0 |
 
@@ -55,16 +55,13 @@ One process per worker; each search request runs on its own goroutine. Last star
 
 - Seconds with a stale answer (an older snapshot than one already served; Design A): 2 s in 1 periods: [103, 104]
 
-Retried searches by the instance tried first: 4.
+Searches the gateway retried on another instance in the windows above: 11.
 
 | Instance tried first | Retried searches |
 |---|---|
-| 10.22.146.79:7000 | 18 |
-| 10.22.146.80:7000 | 10 |
-| 10.22.146.87:7000 | 7 |
-| 10.22.146.88:7000 | 24 |
+| 10.22.146.88:7000 | 11 |
 
-The gateway logs whole seconds: its counts per window start at the second the window starts in. k6 counts a retried search that ended well as answered.
+The gateway logs whole seconds: an answer in the second where two windows meet counts in the later one, so each answer counts once. k6 counts a retried search that ended well as answered.
 
 ## Resources (§4.2)
 

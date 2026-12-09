@@ -45,16 +45,9 @@ One process per worker; each search request runs on its own goroutine. Last star
 
 - Seconds with a stale answer (an older snapshot than one already served; Design A): 2 s in 1 periods: [350, 351]
 
-Retried searches by the instance tried first: 4.
+Searches the gateway retried on another instance in the windows above: 0.
 
-| Instance tried first | Retried searches |
-|---|---|
-| 10.22.146.79:7000 | 18 |
-| 10.22.146.80:7000 | 10 |
-| 10.22.146.87:7000 | 7 |
-| 10.22.146.88:7000 | 13 |
-
-The gateway logs whole seconds: its counts per window start at the second the window starts in. k6 counts a retried search that ended well as answered.
+The gateway logs whole seconds: an answer in the second where two windows meet counts in the later one, so each answer counts once. k6 counts a retried search that ended well as answered.
 
 ## Scaling levels (§4.2)
 
