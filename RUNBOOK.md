@@ -1349,8 +1349,11 @@ The tag `lab-2026-12-09` is never moved or deleted.
 
 ## Fifth lab session (2026-12-10): the experiments
 
-Thursday 2026-12-10, 14:30–18:30 (and 19:30–21:30 if needed). The Integrador of the moment leads it
-with Claude, and every other member runs one machine (`DECISIONS.md` #27). The goal
+Thursday 2026-12-10, 14:30–18:30 sharp: a class uses the room from 18:30 and its computers are
+restarted, so nothing can be left running. What does not fit goes to the
+[reserve session on Friday 11](#reserve-lab-session-2026-12-11-what-thursday-left), from 12:30.
+The Integrador of the moment leads it with Claude, and every other member runs one machine
+(`DECISIONS.md` #27). The goal
 is the paired comparison of `DECISIONS.md` #28 in both designs, plus the video (P4 in `PLAN.md`):
 - the base load and its check;
 - four scaling configurations, from C4 down to the base;
@@ -1389,23 +1392,46 @@ B.
 Run IDs: `lab-2026-12-10-<design>-<step>`, with step `load`, `c4`, `c3`, `c2`, `base`, `f1`, `f2` or
 `f3`. Example: `lab-2026-12-10-a-c3`. A rerun adds `-2`.
 
-**Time budget** (#28): about 12 min to deploy and load, about 12 min per configuration, and about
-24 min of faults. That is about 85 min per design, and 3 h for both with the switch. If time runs
-short, this order:
-1. C2 and C4 of both designs;
-2. F1;
-3. the base and C3;
-4. F2;
-5. F3.
+**The plan is one queue, in this order.** The times assume 16 min per block, as measured in the
+rehearsal of 2026-12-09: the block, the pause or resume before it, the minute of wait and the
+sends (`DECISIONS.md` #28, "Ensayo del 2026-12-09"). Design B goes C4, C2, F1 first, the most
+important runs of #28.
 
-What is left goes to the reserve session on Friday 11.
+| # | Planned | Run | Before it |
+|---|---|---|---|
+| 1 | 14:30–14:55 | Set up and start Design A ([1](#1-set-up-once-for-both-designs), [2.1–2.2](#2-design-a)) | — |
+| 2 | 14:55–15:07 | `a-load` | — |
+| 3 | 15:07–15:23 | `a-c4` (`scaling-1`) | — |
+| 4 | 15:23–15:39 | `a-c3` (`scaling-2`) | pause `pc-1424` |
+| 5 | 15:39–15:55 | `a-c2` (`scaling-3`) | pause `pc-1423` |
+| 6 | 15:55–16:11 | `a-base` (`scaling-4`) | pause `pc-1415` |
+| 7 | 16:11–16:27 | `a-f1` (`fault-1`) | resume `pc-1415`, `pc-1423`, `pc-1424` |
+| 8 | 16:27–16:43 | `a-f2` (`fault-2`) | — |
+| 9 | 16:43–16:59 | `a-f3` (`fault-3`) | — |
+| 10 | 16:59–17:21 | Switch to B, start it, `b-load` ([3](#3-switch-to-design-b), [4.1–4.3](#4-design-b)) | — |
+| 11 | 17:21–17:37 | `b-c4` (`scaling-1`) | — |
+| 12 | 17:37–17:53 | `b-c2` (`scaling-3`) | pause `pc-1424` and `pc-1423` |
+| 13 | 17:53–18:09 | `b-f1` (`fault-1`) | resume `pc-1424` and `pc-1423` |
+| 14 | 18:09–18:25 | `b-c3` (`scaling-2`) | pause `pc-1424` |
+| 15 | 18:25–18:41 | `b-base` (`scaling-4`) | pause `pc-1423` and `pc-1415` |
+| 16 | 18:41–18:57 | `b-f2` (`fault-2`) | resume `pc-1415`, `pc-1423`, `pc-1424` |
+| 17 | 18:57–19:13 | `b-f3` (`fault-3`) | — |
+
+Rules:
+- **No block starts after 17:58**, and **everything is down by 18:15**
+  ([Before leaving](#before-leaving-3)).
+  If the blocks go faster than planned, the queue simply goes further.
+- A run that must be repeated (`<run_id>-2`) is repeated at once only if it can still start by
+  17:58; otherwise it goes to Friday.
+- **At the 2026-12-09 pace, the queue reaches #13 (`b-f1`).** Friday then runs `b-c3`, `b-base`,
+  `b-f2` and `b-f3`, and any repeat. The Integrador writes in the Inbox which numbers are left.
 
 ### Before leaving home
 
 1. The Integrador has tagged the commit to deploy as `lab-2026-12-10` (L5 in `PLAN.md`). The tag
-   includes the cluster files with the sixth computer's `loadgen` line and no `MIRROR_URL`. The
-   client levels come from the Wednesday check (#28). If they are not `1,25,100,200`, the
-   Integrador gives the new `LEVELS`.
+   includes the cluster files with the sixth computer, `pc-1426`, as `loadgen`, and no
+   `MIRROR_URL`. The client levels are the default ones, `1,25,100,200`: Wednesday's check
+   (`lab-2026-12-09-a-levels`, #28) saturated at 200 clients, so no `LEVELS` is given.
 2. On the laptop that goes to the lab, build the bundle. It checks the book mirror first and stops
    if a book is missing (`corpus/README.md`), then copy `dist/lab-2026-12-10/` to a USB stick:
 
@@ -1439,10 +1465,11 @@ What is left goes to the reserve session on Friday 11.
    ```
 
 3. In **every terminal** of every machine, set the three names once. `M` is that machine's own
-   name; `LG` is the sixth computer's name, as in the cluster file:
+   name; `LG` is the sixth computer's name, as in the cluster file. A new terminal needs the line
+   again (`echo $M $LG $F` shows them):
 
    ```bash
-   cd ~/boogle && export M=pc-1424 LG=<sixth computer> F=deploy/cluster/lab.hosts
+   cd ~/boogle && export M=$(hostname -s) LG=pc-1426 F=deploy/cluster/lab.hosts
    ```
 
 4. On each of the six machines, the clock, for `clocks.txt` later. Copy the six outputs into
@@ -1481,9 +1508,8 @@ What is left goes to the reserve session on Friday 11.
    ```
 
    Then [send the results](#sending-the-results-of-a-run) as `lab-2026-12-10-a-load`.
-4. **`lab-2026-12-10-a-c4`.** On the sixth computer (add `LEVELS=...` in front if the Integrador
-   gave other levels). It runs 20 s of warm-up, 3 repetitions of the levels, then the batch
-   `scaling-1` at 25 clients, about 12 min:
+4. **`lab-2026-12-10-a-c4`.** On the sixth computer. It runs 20 s of warm-up, 3 repetitions of the
+   four levels, then the batch `scaling-1` at 25 clients, about 10 min:
 
    ```bash
    scripts/block.sh scaling lab-2026-12-10-a-c4 $LG scaling-1 $F
@@ -1509,8 +1535,10 @@ What is left goes to the reserve session on Friday 11.
    ```
 
    - It prints second 0, two minutes ahead, and, for each failed machine, the exact command to run
-     there. Run it on that machine at once: it waits for its seconds by itself, kills at second
-     60 and restores at second 180, and waits until the machine is healthy.
+     there. Have the person at that machine ready: copy the line and run it **at once**, without
+     waiting for the Integrador, well before second 60 (three minutes after the line appears). It waits for its seconds by itself, kills at second 60 and restores at second
+     180, and waits until the machine is healthy. If it says `--at ... has already passed`, the
+     kill was missed: let the block end, send it, and repeat it as `<run_id>-2`.
    - The block keeps 25 clients searching, sends the batch `fault-1` at second 59, one second
      before the kill, so that the failed machine still has tasks in flight, and reconciles at
      second 150 (machines down) and after the window. It lasts about 10 min.
@@ -1535,7 +1563,8 @@ What is left goes to the reserve session on Friday 11.
 
 On every machine: `scripts/node.sh down $M $F`, then remove the containers, volumes and networks
 ([section 4](#4-bring-the-cluster-up)). The bundle has `lab-b.hosts`, so nothing needs to be
-fetched. In every terminal: `export F=deploy/cluster/lab-b.hosts`.
+fetched. In every terminal: `export F=deploy/cluster/lab-b.hosts`. In the rehearsal, from the
+first `down` to Design B checked took about 11.5 min.
 
 ### 4. Design B
 
@@ -1548,17 +1577,30 @@ The same steps as Design A, with `b` in the run IDs and these differences:
    primary, the two shards with their zones, and the clocks. Write the largest `offset_ms` down.
 3. **`lab-2026-12-10-b-load`.** The same two loads. There is no snapshot to wait for. Then the
    check, 29 of 29.
-4. **C4, C3, C2 and the base**, with the same pauses and batches, and run IDs `lab-2026-12-10-b-c4`
-   … `-b-base`. Every worker of Design B has a MongoDB member: `pause` keeps it running, so the
+4. **The blocks, in the order of the queue** (#11–#17), each configuration with the same batch as
+   in Design A. Every worker of Design B has a MongoDB member: `pause` keeps it running, so the
    data layer stays the same in every configuration.
-5. **Resume** the three, then **F1, F2 and F3** with `-b-f1`, `-b-f2`, `-b-f3`.
+
+   | # | Before it, on those machines | Then, on the sixth computer |
+   |---|---|---|
+   | 11 | — | `scripts/block.sh scaling lab-2026-12-10-b-c4 $LG scaling-1 $F` |
+   | 12 | `node.sh pause` on `pc-1424`, then on `pc-1423` | `scripts/block.sh scaling lab-2026-12-10-b-c2 $LG scaling-3 $F` |
+   | 13 | `node.sh resume` on `pc-1424` and `pc-1423` | `scripts/block.sh fault lab-2026-12-10-b-f1 $LG fault-1 pc-1424 $F` |
+   | 14 | `node.sh pause` on `pc-1424` | `scripts/block.sh scaling lab-2026-12-10-b-c3 $LG scaling-2 $F` |
+   | 15 | `node.sh pause` on `pc-1423`, then on `pc-1415` | `scripts/block.sh scaling lab-2026-12-10-b-base $LG scaling-4 $F` |
+   | 16 | `node.sh resume` on `pc-1415`, `pc-1423`, `pc-1424` | `scripts/block.sh fault lab-2026-12-10-b-f2 $LG fault-2 pc-1424,pc-1416 $F` |
+   | 17 | — | `scripts/block.sh fault lab-2026-12-10-b-f3 $LG fault-3 pc-1424,pc-1415,pc-1416 $F` |
+
+   Because of this order, each B configuration finds a few more update books than its A pair (up
+   to 55 of about 1,100): an unavoidable difference, listed in #28.
+5. **About the faults of Design B:**
    - F2 sits at Design B's declared limit.
    - F3 is a **limit test**: `boogle-rs1` loses its majority, and searches that need the upper
      shard fail while it lasts. That is the expected result, not an error of the session.
    - After F3, `node.sh status pc-1427 $F` must show `boogle-rs1` with a primary again.
-6. **Optional, only if time is left** (#28): the limit test with `pc-1424` and `pc-1423` down, which
-   leaves the config servers without a majority, as `lab-2026-12-10-b-f4`, with the batch
-   `fault-3` again. All 200 update books are in by then, so its batch step is refused: the
+6. **Optional, only on Friday if everything else is done** (#28): the limit test with `pc-1424`
+   and `pc-1423` down, which leaves the config servers without a majority, as `b-f4`, with the
+   batch `fault-3` again. All 200 update books are in by then, so its batch step is refused: the
    block still measures the searches and reconciles.
 
 ### Sending the results of a run
@@ -1572,7 +1614,9 @@ open, and the second one adds its samples to the same folder:
 scripts/collect.sh send <run_id> $M $F
 ```
 
-On the laptop, once the six have sent:
+Each machine sends its container logs gzipped and only since its last send of another run, so a
+send no longer carries the runs before it. On `pc-1427` and the workers it still takes a minute
+or two: the gateway and the workers log every search. On the laptop, once the six have sent:
 
 ```bash
 scripts/collect.sh accept <run_id>
@@ -1623,3 +1667,49 @@ laptop.
   With many requests that takes minutes (up to 4 min in the rehearsal on one laptop). Wait; do
   not stop it.
 - **The tag `lab-2026-12-10` is never moved or deleted**, and run IDs carry the real date.
+
+## Reserve lab session (2026-12-11): what Thursday left
+
+Friday 2026-12-11, from 12:30; the room is free until 21:30. It runs only the numbers of
+Thursday's queue that were not done, or must be repeated, as the Integrador wrote them in the
+Inbox of `PLAN.md` (L7). Same tag and bundle, `lab-2026-12-10`; run IDs carry the real date:
+`lab-2026-12-11-<design>-<step>`. The cluster starts empty again, so each design that has runs
+left is set up and loaded once.
+
+1. **Set up** as on Thursday ([1](#1-set-up-once-for-both-designs)): the laptop's IP, serve, clean,
+   fetch, the three names and the clocks.
+2. **Design A, only if one of its runs is left.** Start it and load it as on Thursday
+   ([2.1–2.3](#2-design-a)), as `lab-2026-12-11-a-load`. Then the runs left, in the queue order,
+   each with the pauses its configuration needs:
+
+   | Configuration | Workers paused before it |
+   |---|---|
+   | C4, F1, F2, F3 | none |
+   | C3 | `pc-1424` |
+   | C2 | `pc-1424`, `pc-1423` |
+   | Base | `pc-1424`, `pc-1423`, `pc-1415` |
+
+3. **Design B.** Start it ([4.1–4.2](#4-design-b)). Then `lab-2026-12-11-b-load`: the smoke and
+   base loads, the check (29 of 29), and **the update batches Design B already ran on Thursday, in
+   the same order**, so the index holds the same books as it would have on Thursday. One command
+   per batch, on the sixth computer, for example after a Thursday that reached #13:
+
+   ```bash
+   scripts/node.sh control $LG $F -- -batch scaling-1
+   ```
+
+   ```bash
+   scripts/node.sh control $LG $F -- -batch scaling-3
+   ```
+
+   ```bash
+   scripts/node.sh control $LG $F -- -batch fault-1
+   ```
+
+   Each ends with a `batch finished` line with `visible_on_all` equal to its books. Then send
+   `lab-2026-12-11-b-load` from all six.
+4. **The runs left**, in the queue order, with the pauses of the table in step 2 and the commands
+   of [4.4](#4-design-b) with the new run IDs. At the 2026-12-09 pace these are `b-c3`, `b-base`,
+   `b-f2` and `b-f3`: about 40 min to set up and load, then 4 blocks of 16 min.
+5. **Sending, before leaving and after the session**: as on Thursday. The runs of the day go in
+   the same Inbox note: which Thursday number each one replaces.
