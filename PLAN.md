@@ -849,6 +849,34 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
+- **2026-12-09, Aythami (Auditoría): Repaso de la matriz tras L4 (ensayo).** `docs/requirements_matrix.md`
+  — 28 filas: **17 ✅, 8 🔶, 3 ❌** (antes 15/10/3). Nada que procesar: es solo el registro del
+  repaso.
+  - **Suben a ✅:**
+    - **A1** — los hilos por trabajadora ya están en el laboratorio, en los dos diseños: la línea
+      `[WORKER] concurrency` aparece en los cuatro workers de A y de B (`ingest_workers=8
+      max_concurrent_updates=8 gomaxprocs=8 num_cpu=8`) y la tabla "Threads per worker (§2.1)" sale
+      en los `summary.md` de `a-levels`, `a-f1` y `a-f1-2`. Cierra el aviso que dejé el lunes.
+    - **A7b** — el traspaso de tareas está probado en el laboratorio **con los dos diseños**: hoy
+      `lab-2026-12-09-a-f1-2` (las 8 tareas que `pc-1424` tenía al morir se reclamaron 29 s después,
+      entre `pc-1415` y `pc-1416`, todas `done`), y el lunes `fault-b` con el B.
+  - **Se actualizan (siguen 🔶):**
+    - **C2** — el escenario obligatorio de una máquina con búsquedas **y** ingesta/indexado en
+      marcha ya está cubierto en los dos diseños; faltan las caídas de 2–3 máquinas a la vez (F2/F3)
+      y el protocolo oficial.
+    - **C3 y C4** — primera disponibilidad e integridad con k6 y `runreport`: `a-f1-2` con sus
+      cuatro ventanas, 0 fallos, 11.346 respuestas obsoletas, máquina 126,2 s caída y **1.095 libros
+      intactos** (0 perdidos, 0 duplicados). Falta lo mismo con el B y en las caídas oficiales.
+    - **B3** — los niveles ya no son provisionales: `a-levels` saturó a 200 clientes y se quedan
+      `1,25,100,200`, con el generador de carga declarado como límite de la comparación. Faltan las
+      ejecuciones.
+    - **B4** — primeros números con run ID (32.441 búsquedas/s, frescura mediana 43,4 s), pero son
+      bloques sueltos sin calentamiento ni repeticiones: no cuentan como benchmark.
+    - **D1b** — añadidos los cinco runs de hoy; los 17 ficheros de más de 25 MB están en la
+      Release `lab-2026-12-09` con sus SHA-256.
+  - **Sin cambios:** B2, D1c, B5, D2, D3 (jueves 10, A1/A2 y P4).
+  - **Próximo repaso:** tras **L6** (jueves 10); barrido final el viernes 11 antes del informe (A2).
+
 *(Vacío: los cuatro fallos del ensayo del 2026-12-09 se procesaron el mismo día, en L5 y #28.)*
 
 ## Historial comprimido
