@@ -2120,6 +2120,8 @@ descarga solo las de su tipo.)*
       indexación se compara en fichas/s.
   - **Presupuesto:** unos 12 min para desplegar y cargar, unos 12 min por configuración y unos 24 min
     de caídas. Son unos 85 min por diseño y unas 3 h para los dos, cambio de diseño incluido.
+    **Corregido el 2026-12-09:** unos 16 min por bloque y ~4 h 48 min en total; ver "Ensayo del
+    2026-12-09" al final de esta entrada.
   - **Cada bloque es un comando** del sexto ordenador. Sus resultados salen con `collect.sh` al
     acabar el bloque, no al final de la sesión.
   - **Si falta tiempo, este orden:**
@@ -2703,6 +2705,48 @@ descarga solo las de su tipo.)*
     - en 400: `1,25,200,400`;
     - en 800, o sin saturar: `1,25,400,800`.
   - El Integrador apunta aquí los niveles elegidos y la ejecución que los respalda.
+  - **Elegidos (2026-12-09): `1,25,100,200`, los de siempre.** En `lab-2026-12-09-a-levels`, de
+    100 a 200 clientes las búsquedas/s no crecen (32.441 → 31.927), así que satura en 200. El p95
+    sigue en 11,5 ms y no hay errores.
+- **Ensayo del 2026-12-09 (L4): lo que cambia para el jueves.** Ejecuciones `lab-2026-12-09-a-load`,
+  `-a-levels`, `-a-f1`, `-a-f1-2` y `-b-load`.
+  - **El generador de carga se satura antes que el Diseño A.** `pc-1426` (i5-12400F, 12 hilos) usa
+    10,7–11,7 núcleos desde 100 clientes, mientras cada trabajadora usa unos 3 de sus 8 y `pc-1427`
+    unos 2,5. La capacidad con garantía del A (32.441 búsquedas/s) es, por tanto, el límite de
+    k6, no el del clúster. **Decidido por Tomás: no se cambia nada la víspera;** el informe la da
+    como cota inferior ("el A aguanta al menos esto") y lo declara como límite (§4.3). El muestreo
+    del generador (punto 5) es justo lo que lo detecta. Lo que cambiaría la conclusión: que el B
+    también llegara a ese techo; entonces la comparación de capacidad sería inconcluyente y se
+    diría así, con el experimento que lo resolvería (dos generadores).
+  - **Tiempo real por bloque: unos 16 min,** no los 12 del presupuesto: el bloque (~10 min), la
+    pausa o la reanudación, el minuto de espera y los envíos. Cada caída, también unos 16 min. El
+    cambio de A a B, unos 11,5 min. Todo el plan necesita ~4 h 48 min, y el jueves solo hay 4 h
+    (a las 18:30 el aula tiene clase y se reinician los equipos).
+  - **Plan del jueves (decidido por Tomás): una cola en orden de importancia,** en el `RUNBOOK.md`
+    ("Fifth lab session"): el A entero, el cambio a B y en el B `c4`, `c2`, `f1`, `c3`, `base`,
+    `f2`, `f3`. Ningún bloque empieza después de las 17:58; todo apagado a las 18:15. Al ritmo del
+    ensayo se llega a `b-f1`. **Lo que falte va al viernes desde las 12:30** (`RUNBOOK.md`,
+    "Reserve lab session"): se monta solo el diseño que tenga ejecuciones pendientes, se carga la
+    base y las tandas que ese diseño ya pasó el jueves, en el mismo orden, y se sigue la cola.
+  - **Diferencia inevitable que añade ese orden (§4.1):** en el B, C2 y F1 van antes que C3 y la
+    base, así que cada configuración del B encuentra algunos libros de actualización más que su
+    pareja del A (hasta 55 de unos 1.100, un 5 %). Se da en el informe junto a la de las tandas.
+  - **Cuatro fallos del ensayo, arreglados en L5** (rama `fix/rehearsal-findings`):
+    - el montaje `./dist/samples` del sampler hacía que Docker creara `dist/` como `root`, y
+      `node.sh control` no podía escribir: `node.sh` crea ahora `dist/samples` antes de cada
+      `docker compose`;
+    - `collect.sh` enviaba el `docker logs` entero de cada contenedor en cada envío: el log de la
+      pasarela llegó a 7,4 GB y el de cada trabajadora a 1,6 GB, y el servidor de resultados los
+      rechazaba (413). Ahora envía cada log comprimido y solo desde el último envío de otra
+      ejecución; `runreport` y `node_task_matrix.sh` leen los `.gz`;
+    - `scripts/fault.sh` estaba en git sin permiso de ejecución, y la caída de `a-f1` llegó tarde
+      (segundo 116) y no pilló tareas en vuelo. Se repitió como `a-f1-2`, con 8 tareas recogidas
+      por otras trabajadoras;
+    - el aviso de `block.sh` "no task was in flight" miraba los reintentos acumulados y no saltó
+      en `a-f1`: ahora cuenta solo los reclamados después de la caída.
+  - **Logs grandes en el repositorio:** los de las ejecuciones de carga alta no caben en git
+    (GitHub rechaza ficheros de más de 100 MB). Cómo se guardan se decide al subir los resultados
+    del ensayo.
 - **Implementación, el guion del vídeo (2026-12-08).** Borrador en `docs/video_script.md` para P4.
   Lo revisan Alejandro y Carlos.
   - **Decidido por Tomás:**
