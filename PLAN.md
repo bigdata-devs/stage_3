@@ -32,8 +32,8 @@ también el lunes 7, tras la S1), decidido por Tomás:
 | **Lun 7, mañana** | **S1 (~2 h): Diseño A completo** con replica set: despliegue, matriz nodo×tarea, trazas de descubrimiento, una caída de prueba, claves SSH (Javier, como Laboratorio, con su portátil). **Después, S2 (~1–2 h): Diseño B:** despliegue, colocación del índice, matriz, traza, una caída (Tomás, con su portátil) |
 | Lun 7 tarde – Mar 8 | Arreglos de lo que salga en la S1 y la S2; herramientas de experimentos, caídas e integridad; sexto ordenador; paquete |
 | **Mié 9** | **Ensayo en el laboratorio (12:30–16:30):** el sexto ordenador, las herramientas, la prueba corta de clientes y lo que haya que repetir de la S1 o la S2 |
-| **Jue 10** | **S3 (14:30–18:30, y 19:30–21:30 si hace falta): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** (#28) |
-| Vie 11 | Reserva de laboratorio (desde las 12:30); análisis y gráficas |
+| **Jue 10** | **S3 (14:30–18:30, sin margen: a las 18:30 el aula tiene clase y se reinician los equipos): experimentos emparejados A y B** (base y 3 configuraciones de escala), caídas de 1 y 2–3 nodos con integridad, **vídeo** (#28) |
+| Vie 11 | **Reserva de laboratorio (desde las 12:30), necesaria:** lo que falte del B (al ritmo del ensayo, su base, C3, F2 y F3); análisis y gráficas |
 | Sáb 12 | Informe final, README, vídeo subido |
 | Dom 13 | Entrega |
 
@@ -46,7 +46,7 @@ cada sesión, comprobar que el aula sigue libre.
 | Lun 7 | 8:30–14:30: la clase de OH es nuestra (el grupo 42 la da de 11:30 a 14:30 y podemos seguir allí). Tarde libre desde 14:30 |
 | Mar 8 | 8:30–9:30; 14:30–21:30 (el grupo 41 tiene ASO de 11:30 a 14:30) |
 | Mié 9 | 12:30–14:30, la clase de BD; 14:30–16:30; 17:30–21:30 |
-| Jue 10 | 14:30–18:30; 19:30–21:30 (el grupo 41 tiene clase hasta las 14:30) |
+| Jue 10 | 14:30–18:30 (el grupo 41 tiene clase hasta las 14:30; de 18:30 a 20:30 el aula tiene clase y se reinician los equipos, y el hueco de 20:30 a 21:30 no compensa) |
 | Vie 11 | 12:30–21:30 |
 
 ### Reparto hasta la entrega (`DECISIONS.md` #27)
@@ -247,8 +247,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
     - respuestas viejas al cambiar de snapshot y 21 errores de la sonda (`a-f1-2`);
-    - en `summary.md`, "Retried searches by the instance tried first: 4" parece contar instancias,
-      y su tabla no cuadra con los reintentos por ventana: posible fallo de `runreport`.
+    - en `summary.md`, "Retried searches by the instance tried first: 4" cuenta instancias, no
+      búsquedas, y su tabla cuenta todo el log, no solo el bloque: **fallo de `runreport`
+      confirmado** en la revisión del 2026-12-09 (`internal/runreport/summary_sections.go`). Se
+      arregla antes de las tablas de A1.
   - Pasa a: todos (informe).
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
@@ -268,7 +270,8 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     - la revisión de fin de la Fase 5 está hecha.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
-  - Entra si: A2 está hecha.
+  - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
+    no es colaborador (revisión del 2026-12-09). Hacerlo público o invitarle lo decide el equipo.
   - Hecha si: el PDF está en el campus virtual.
   - Pasa a: todos (defensa).
 
@@ -350,7 +353,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-09.
-**Último commit (asunto):** `docs: close the rehearsal with its results in the plan`
+**Último commit (asunto):** `docs: check the 29 queries at the end of each design`
 
 ---
 

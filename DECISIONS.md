@@ -2731,6 +2731,16 @@ descarga solo las de su tipo.)*
   - **Diferencia inevitable que añade ese orden (§4.1):** en el B, C2 y F1 van antes que C3 y la
     base, así que cada configuración del B encuentra algunos libros de actualización más que su
     pareja del A (hasta 55 de unos 1.100, un 5 %). Se da en el informe junto a la de las tandas.
+  - **Comprobación final de las 29 consultas (revisión del 2026-12-09, aprobada por Tomás).** Al
+    terminar el último bloque de cada diseño (`f3`), ya han entrado los 200 libros de
+    actualización: `control -check-queries` contra `smoke+base+update.json` (1.220 libros). Cubre
+    dos cosas que faltaban:
+    - comprobar las respuestas esperadas después de todas las caídas (§5.3, "check expected query
+      results"), además de la conciliación libro a libro;
+    - la equivalencia de A y B con el mismo estado lógico completo del índice (§4.1), no solo con
+      los 1.020 libros de la carga.
+    Su salida va con los envíos de `f3`. Si no da 29 de 29, es un resultado que explicar, no una
+    razón para parar la sesión.
   - **Cuatro fallos del ensayo, arreglados en L5** (rama `fix/rehearsal-findings`):
     - el montaje `./dist/samples` del sampler hacía que Docker creara `dist/` como `root`, y
       `node.sh control` no podía escribir: `node.sh` crea ahora `dist/samples` antes de cada

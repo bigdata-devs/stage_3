@@ -1407,7 +1407,7 @@ important runs of #28.
 | 6 | 15:55–16:11 | `a-base` (`scaling-4`) | pause `pc-1415` |
 | 7 | 16:11–16:27 | `a-f1` (`fault-1`) | resume `pc-1415`, `pc-1423`, `pc-1424` |
 | 8 | 16:27–16:43 | `a-f2` (`fault-2`) | — |
-| 9 | 16:43–16:59 | `a-f3` (`fault-3`) | — |
+| 9 | 16:43–16:59 | `a-f3` (`fault-3`), then the final check ([2.8](#2-design-a)) | — |
 | 10 | 16:59–17:21 | Switch to B, start it, `b-load` ([3](#3-switch-to-design-b), [4.1–4.3](#4-design-b)) | — |
 | 11 | 17:21–17:37 | `b-c4` (`scaling-1`) | — |
 | 12 | 17:37–17:53 | `b-c2` (`scaling-3`) | pause `pc-1424` and `pc-1423` |
@@ -1415,7 +1415,7 @@ important runs of #28.
 | 14 | 18:09–18:25 | `b-c3` (`scaling-2`) | pause `pc-1424` |
 | 15 | 18:25–18:41 | `b-base` (`scaling-4`) | pause `pc-1423` and `pc-1415` |
 | 16 | 18:41–18:57 | `b-f2` (`fault-2`) | resume `pc-1415`, `pc-1423`, `pc-1424` |
-| 17 | 18:57–19:13 | `b-f3` (`fault-3`) | — |
+| 17 | 18:57–19:13 | `b-f3` (`fault-3`), then the final check ([4.5](#4-design-b)) | — |
 
 Rules:
 - **No block starts after 17:58**, and **everything is down by 18:15**
@@ -1559,6 +1559,19 @@ Rules:
    scripts/block.sh fault lab-2026-12-10-a-f3 $LG fault-3 pc-1424,pc-1415,pc-1416 $F
    ```
 
+8. **The final check, right after `a-f3`**, during the minute of wait and before its sends. All
+   200 update books are in by now, so the 29 expected answers are checked against the full index
+   of 1,220 books. This happens after every fault of the design (statement §5.3), and it is the
+   same logical state as at the end of Design B (§4.1). On the sixth computer:
+
+   ```bash
+   scripts/node.sh control $LG $F -- -check-queries /usr/share/boogle/expected/smoke+base+update.json
+   ```
+
+   It must end with `checked=29 mismatched=0 ... books=1220`. Its output goes with the sends of
+   `a-f3`. If it is not 29 of 29, send `a-f3` as usual, copy the mismatched lines to the Inbox and
+   tell the Integrador: it is a result to explain, and the session goes on.
+
 ### 3. Switch to Design B
 
 On every machine: `scripts/node.sh down $M $F`, then remove the containers, volumes and networks
@@ -1598,6 +1611,8 @@ The same steps as Design A, with `b` in the run IDs and these differences:
    - F3 is a **limit test**: `boogle-rs1` loses its majority, and searches that need the upper
      shard fail while it lasts. That is the expected result, not an error of the session.
    - After F3, `node.sh status pc-1427 $F` must show `boogle-rs1` with a primary again.
+   - Then **the final check**, as after `a-f3` ([2.8](#2-design-a)), with `$F` set to `lab-b.hosts`.
+     It must give the same 29 of 29 with `books=1220`. Its output goes with the sends of `b-f3`.
 6. **Optional, only on Friday if everything else is done** (#28): the limit test with `pc-1424`
    and `pc-1423` down, which leaves the config servers without a majority, as `b-f4`, with the
    batch `fault-3` again. All 200 update books are in by then, so its batch step is refused: the
@@ -1714,6 +1729,8 @@ left is set up and loaded once.
    `lab-2026-12-11-b-load` from all six.
 4. **The runs left**, in the queue order, with the pauses of the table in step 2 and the commands
    of [4.4](#4-design-b) with the new run IDs. At the 2026-12-09 pace these are `b-c3`, `b-base`,
-   `b-f2` and `b-f3`: about 40 min to set up and load, then 4 blocks of 16 min.
+   `b-f2` and `b-f3`: about 40 min to set up and load, then 4 blocks of 16 min. After the design's
+   last block (`f3`, unless only scaling runs were left), **the final check** of
+   [2.8](#2-design-a), as Thursday would have run it.
 5. **Sending, before leaving and after the session**: as on Thursday. The runs of the day go in
    the same Inbox note: which Thursday number each one replaces.
