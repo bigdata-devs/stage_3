@@ -2744,9 +2744,25 @@ descarga solo las de su tipo.)*
       por otras trabajadoras;
     - el aviso de `block.sh` "no task was in flight" miraba los reintentos acumulados y no saltó
       en `a-f1`: ahora cuenta solo los reclamados después de la caída.
-  - **Logs grandes en el repositorio:** los de las ejecuciones de carga alta no caben en git
-    (GitHub rechaza ficheros de más de 100 MB). Cómo se guardan se decide al subir los resultados
-    del ensayo.
+  - **Logs grandes en el repositorio (decidido por Tomás, 2026-12-09):** los de las ejecuciones
+    de carga alta no caben en git: GitHub rechaza ficheros de más de 100 MB y avisa desde 50 MB.
+    - **Regla:** todo fichero de `results/<run_id>/` de más de 25 MB va como adjunto de una
+      Release de GitHub de este repositorio, una por sesión, con la etiqueta de lo desplegado
+      (`lab-2026-12-09`, `lab-2026-12-10`). El adjunto se llama `<run_id>.<máquina>.<fichero>`.
+      En git quedan los demás ficheros y el `SHA256SUMS` de cada máquina, y además dos ficheros
+      por ejecución:
+      - `large-files.txt`: el SHA-256, el tamaño, la ruta y el adjunto de cada fichero grande;
+      - un `.gitignore` que deja fuera las copias locales.
+      El README de la ejecución dice cómo recuperarlos.
+    - **Por qué:** §6.2 pide los logs y medidas en bruto con el repositorio, y la Release es del
+      mismo repositorio, con el mismo acceso. Cada adjunto admite hasta 2 GB, así que cabe hasta el
+      log de pasarela de 1 GB de `a-f1-2`.
+    - **Descartado:** Git LFS, cuya cuota gratuita (1 GB de almacenamiento y de descarga al mes)
+      no llega ni para el ensayo (3,7 GB comprimidos); y dejarlos solo en el USB, fuera del
+      repositorio.
+    - **Los que llegaron sin comprimir** (los logs de las trabajadoras en `a-levels` y `a-f1-2`) se
+      comprimieron en el portátil tras `accept`, comprobando antes su `SHA256SUMS`. Desde L5,
+      `collect.sh` ya los envía comprimidos.
 - **Implementación, el guion del vídeo (2026-12-08).** Borrador en `docs/video_script.md` para P4.
   Lo revisan Alejandro y Carlos.
   - **Decidido por Tomás:**

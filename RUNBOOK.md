@@ -1641,9 +1641,13 @@ laptop.
      and `resources.csv`;
    - then write `results/<run_id>/README.md`: what ran, the tag and commit, the faults with their
      times, and anything unusual.
-2. `git pull`, then commit the new `results/` folders and `docs/cluster/inventory.md` straight to
-   `main` (`CLAUDE.md` §6).
-3. Anything that failed goes to the Inbox of `PLAN.md`: the date, who, which step and the exact
+2. The files over 25 MB do not go to git (`DECISIONS.md` #28, "Logs grandes"). For each run, the
+   Integrador writes `large-files.txt` and a `.gitignore` that lists them, as in
+   `results/lab-2026-12-09-a-f1-2/`. Then the Integrador uploads them as assets named
+   `<run_id>.<machine>.<file>` to the GitHub Release `lab-2026-12-10`.
+3. `git pull`, then commit the new `results/` folders and `docs/cluster/inventory.md` straight to
+   `main` (`CLAUDE.md` §6). Add the files one by one or folder by folder, never `git add .`.
+4. Anything that failed goes to the Inbox of `PLAN.md`: the date, who, which step and the exact
    error. Tell the Integrador which runs are missing, for Friday.
 
 ### If something fails

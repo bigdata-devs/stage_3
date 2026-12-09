@@ -179,12 +179,13 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       etiqueta los lleve;
     - [x] 6, la etiqueta `lab-2026-12-09` y su paquete (2026-12-08): etiqueta en `8bc801a`,
       paquete en `dist/lab-2026-12-09/` y en el USB (`D:\dist\lab-2026-12-09`).
-- [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirige el Integrador del
-  momento; Alejandro y Carlos atienden máquinas, como el resto. **Hecho el ensayo el 2026-12-09**
-  (dirigió Tomás): `lab-2026-12-09-a-load`, `-a-levels`, `-a-f1`, `-a-f1-2` y `-b-load`, con
-  `pc-1426` como sexto ordenador. Niveles `1,25,100,200` y lo aprendido, en #28 ("Ensayo del
-  2026-12-09"); sus cuatro fallos se arreglan en L5. **Falta:** subir sus `results/` a `main`
-  (copia comprobada en el USB, `D:\lab-2026-12-09`), con el inventario de `pc-1426`.
+- [x] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirige el Integrador del
+  momento; Alejandro y Carlos atienden máquinas, como el resto. **Hecho el 2026-12-09** (dirigió
+  Tomás): `lab-2026-12-09-a-load`, `-a-levels`, `-a-f1`, `-a-f1-2` y `-b-load`, con `pc-1426` como
+  sexto ordenador. Niveles `1,25,100,200` y lo aprendido, en #28 ("Ensayo del 2026-12-09"); sus
+  cuatro fallos, arreglados en L5. Sus `results/` están en `main` con README y `clocks.txt`; los 17
+  ficheros de más de 25 MB, en la Release `lab-2026-12-09` (#28, "Logs grandes"); el inventario
+  tiene la sesión y `pc-1426`.
   Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
   - Qué se hace:
     - montar el sexto ordenador;
@@ -200,11 +201,12 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
   - Hecha si: sus `results/` están en `main`, los niveles de clientes están en #28 y los fallos en
     el Inbox.
   - Pasa a: Tomás.
-- [ ] **L5. Arreglos del ensayo y etiqueta para la S3.** Lo hace Tomás. **Arreglos hechos el
-  2026-12-09** (rama `fix/rehearsal-findings`): permisos de `dist/`, envío de logs por ventana y
-  comprimido, `fault.sh` ejecutable, aviso de `block.sh`, ficheros del clúster con `pc-1426`, y el
-  `RUNBOOK.md` del jueves como una cola con horas y el viernes de reserva. **Falta:** fusionar,
-  etiquetar `lab-2026-12-10`, construir el paquete y copiarlo al USB.
+- [x] **L5. Arreglos del ensayo y etiqueta para la S3.** Lo hace Tomás. **Hecha el 2026-12-09**
+  (PR #75): permisos de `dist/`, envío de logs por ventana y comprimido, `fault.sh` ejecutable,
+  aviso de `block.sh`, ficheros del clúster con `pc-1426`, y el `RUNBOOK.md` del jueves como una
+  cola con horas y el viernes de reserva. Etiqueta `lab-2026-12-10` en `cce11a9`; paquete en
+  `dist/lab-2026-12-10/` y en el USB (`D:\dist\lab-2026-12-10`, comprobado). El guion del vídeo
+  graba el sexto ordenador con el móvil, para no cargar su CPU.
   - Entra si: L4 y E4 están hechas.
   - Hecha si: el Inbox está procesado y la etiqueta subida con el paquete construido.
   - Pasa a: todos (S3).
@@ -241,6 +243,12 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       - el informe dice el tamaño del corpus, por qué no es mayor y cómo se compara con los
         Stages 1 y 2;
     - la revisión de fin de la Fase 4 está hecha.
+  - **Lo que dejó el ensayo para mirar** (sus README):
+    - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
+    - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
+    - respuestas viejas al cambiar de snapshot y 21 errores de la sonda (`a-f1-2`);
+    - en `summary.md`, "Retried searches by the instance tried first: 4" parece contar instancias,
+      y su tabla no cuadra con los reintentos por ventana: posible fallo de `runreport`.
   - Pasa a: todos (informe).
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
@@ -331,11 +339,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 4. **E1, el diseño del experimento, E2, sus herramientas, E3, el sexto ordenador, y E4, la S3 en
    `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
    L1 y L2 hechas el lunes 7 (S1 y S2); L3 hecha el martes 8 (etiqueta `lab-2026-12-09` y su
-   paquete). L4, el ensayo, hecho el miércoles 9 (falta subir sus resultados). **Lo siguiente es
-   cerrar L5 hoy:** fusionar `fix/rehearsal-findings`, etiquetar `lab-2026-12-10`, construir el
-   paquete y copiarlo al USB. Después, los resultados del ensayo a `main` (decidiendo dónde van
-   los logs de más de 100 MB). **La S3 (L6) es el jueves 10, 14:30–18:30, sin un minuto más:** una
-   cola con horas en `RUNBOOK.md`; lo que no quepa va al viernes desde las 12:30 (L7). Alejandro
+   paquete). L4, el ensayo, y L5, sus arreglos con la etiqueta `lab-2026-12-10` y su paquete en el
+   USB, hechas el miércoles 9. **Lo siguiente es la S3 (L6), el jueves 10, 14:30–18:30, sin un
+   minuto más:** una cola con horas en `RUNBOOK.md`; lo que no quepa va al viernes desde las 12:30
+   (L7). Sus logs grandes van a la Release `lab-2026-12-10` (#28, "Logs grandes"). Alejandro
    y Carlos tienen que revisar el borrador del guion del vídeo (P4, `docs/video_script.md`).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
@@ -343,7 +350,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-09.
-**Último commit (asunto):** `docs: close the rehearsal fixes in the plan`
+**Último commit (asunto):** `docs: close the rehearsal with its results in the plan`
 
 ---
 
