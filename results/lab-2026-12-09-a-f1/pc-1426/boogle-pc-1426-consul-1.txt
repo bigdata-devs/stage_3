@@ -1,0 +1,24 @@
+==> Starting Consul agent...
+               Version: '2.0.4'
+            Build Date: '2026-09-09 17:52:35 +0000 UTC'
+               Node ID: 'a0a10b30-728d-58ea-588e-91c4b8f89687'
+             Node name: 'pc-1426'
+            Datacenter: 'dc1' (Segment: '')
+                Server: false (Bootstrap: false)
+           Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: -1, DNS: 8600)
+          Cluster Addr: 10.22.146.90 (LAN: 8301, WAN: 8302)
+     Gossip Encryption: false
+      Auto-Encrypt-TLS: false
+           ACL Enabled: false
+    ACL Default Policy: allow
+             HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+              gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+      Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+
+==> Log data will now stream in as it occurs:
+
+2026-12-09T13:01:29.463Z [WARN]  agent.router.manager: No servers available
+2026-12-09T13:01:29.463Z [ERROR] agent.anti_entropy: failed to sync remote state: error="No known Consul servers"
+2026-12-09T13:58:36.903Z [ERROR] agent.client: RPC failed to server: method=Health.ServiceNodes server=10.22.146.91:8300 error="rpc error making call: connection reset"
+2026-12-09T13:58:36.903Z [ERROR] agent.http: Request error: method=GET url=/v1/health/service/boogle-search?passing=1 from=172.18.0.4:48426 error="rpc error making call: connection reset"
+2026-12-09T14:00:33.457Z [WARN]  agent.client: Retrying RPC to server: method=Status.Leader server=10.22.146.91:8300 error="rpc error making call: EOF"

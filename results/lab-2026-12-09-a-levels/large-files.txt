@@ -1,0 +1,8 @@
+# Files of this run kept as assets of the GitHub Release lab-2026-12-09 (DECISIONS.md #28,
+# "Logs grandes"), not in git. One line per file: sha256, bytes, path in this folder, asset name.
+# Restore them with: gh release download lab-2026-12-09 --pattern 'lab-2026-12-09-a-levels.*', then move each asset to its path.
+bc809008560e4545b4a72458e0b7f424fef16c722f23b83ab00786a71be75a7d 44473122 pc-1415/boogle-pc-1415-worker-1.txt.gz lab-2026-12-09-a-levels.pc-1415.boogle-pc-1415-worker-1.txt.gz
+40ba1c1d1509ea9d12ba4cd0b8d723b21fcdbc6e428d8c72f16739b72ce01f2e 50514566 pc-1416/boogle-pc-1416-worker-1.txt.gz lab-2026-12-09-a-levels.pc-1416.boogle-pc-1416-worker-1.txt.gz
+bae24eef473d4cd0ed958c886b4b3600ab92b4701e79424f7b996b6d28896521 51771196 pc-1423/boogle-pc-1423-worker-1.txt.gz lab-2026-12-09-a-levels.pc-1423.boogle-pc-1423-worker-1.txt.gz
+6191e5015de129dc025dd6172a2b3bf745a09e21842d8b18f331010fc59490b7 47424341 pc-1424/boogle-pc-1424-worker-1.txt.gz lab-2026-12-09-a-levels.pc-1424.boogle-pc-1424-worker-1.txt.gz
+e0553307537bc95ed47366ed16b562e87543081ccffae2fa445054874e57dc8c 280327326 pc-1427/boogle-pc-1427-nginx-1.txt.gz lab-2026-12-09-a-levels.pc-1427.boogle-pc-1427-nginx-1.txt.gz

@@ -1,0 +1,64 @@
+2026-12-09T12:57:39.962Z [INFO] consul-template v0.43.1 (8e6aee4)
+2026-12-09T12:57:39.962Z [INFO] (runner) creating new runner (dry: false, once: false)
+2026-12-09T12:57:39.962Z [INFO] (runner) creating watcher
+2026-12-09T12:57:39.963Z [INFO] (runner) starting
+2026-12-09T12:57:39.965Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T12:57:39.965Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T12:57:39.965Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-09T12:57:39.969893Z [GATEWAY] routing membership search_replicas=[]
+2026-12-09T12:57:39.970Z [INFO] (child) spawning: nginx -g daemon off;
+2026/12/09 12:57:39 [warn] 25#25: 4096 worker_connections exceed open file resource limit: 1024
+nginx: [warn] 4096 worker_connections exceed open file resource limit: 1024
+2026-12-09T13:19:31.625Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:31.625Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:31.625Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-09T13:19:31.626665Z [GATEWAY] routing membership search_replicas=[10.22.146.80:7000]
+2026-12-09T13:19:31.627Z [INFO] (child) reloading process
+2026/12/09 13:19:31 [warn] 25#25: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-09T13:19:31.882Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:31.882Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:31.882Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-09T13:19:31.883738Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000]
+2026-12-09T13:19:31.884Z [INFO] (child) reloading process
+2026/12/09 13:19:31 [warn] 25#25: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-09T13:19:32.497Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:32.497Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:32.497Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-09T13:19:32.498712Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.88:7000]
+2026-12-09T13:19:32.499Z [INFO] (child) reloading process
+2026/12/09 13:19:32 [warn] 25#25: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-09T13:19:34.427Z [INFO] (runner) rendered "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:34.427Z [INFO] (runner) executing command "[\"/usr/local/bin/log-membership\"]" from "/etc/consul-template/search_upstream.ctmpl" => "/etc/nginx/upstreams/search.conf"
+2026-12-09T13:19:34.427Z [INFO] (child) spawning: /usr/local/bin/log-membership
+2026-12-09T13:19:34.428472Z [GATEWAY] routing membership search_replicas=[10.22.146.79:7000 10.22.146.80:7000 10.22.146.87:7000 10.22.146.88:7000]
+2026-12-09T13:19:34.429Z [INFO] (child) reloading process
+2026/12/09 13:19:34 [warn] 25#25: 4096 worker_connections exceed open file resource limit: 1024
+2026-12-09T13:28:08+00:00 request_id=7b06280107beaba2f68c926449308fdf "GET /search?limit=20&q=alice HTTP/1.1" 200 2436 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=f1a8709ae4486fdb125ca4eb997a4503 "GET /search?limit=20&q=whale HTTP/1.1" 200 2644 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=248d979124ab74c5b3afe9cbe0effa7a "GET /search?limit=20&q=frankenstein HTTP/1.1" 200 1845 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=f612bb177ec8de9e792293d169a6f6a7 "GET /search?limit=20&q=scrooge HTTP/1.1" 200 672 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=e42b1606e35329b3dd6b45920eb08d60 "GET /search?limit=20&q=holmes HTTP/1.1" 200 2803 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=28a621fae6e4ee99119d9e84cc9acb26 "GET /search?limit=20&q=monster HTTP/1.1" 200 2614 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=10c68af5f6ebbf4364126febfff4fb65 "GET /search?limit=20&q=island HTTP/1.1" 200 2716 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=2b18c27a03dfa7923707f56fc978a821 "GET /search?limit=20&q=ghost HTTP/1.1" 200 2638 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=0f32a612692c3c98f08c96621502d427 "GET /search?limit=20&q=love HTTP/1.1" 200 2591 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=d74611ec313b59a4ba7aba3965496c34 "GET /search?limit=20&q=house HTTP/1.1" 200 2526 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=4924f523c2a2336a0fe55331b1369892 "GET /search?limit=20&q=sherlock+holmes HTTP/1.1" 200 2394 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=21ac151732cdff97b68b1fef5e1e76ab "GET /search?limit=20&q=captain+ahab HTTP/1.1" 200 2759 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=15d8d543f1e54433c6676861684d81bf "GET /search?limit=20&q=elizabeth+darcy HTTP/1.1" 200 877 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=f578edfcf09e3fd6cf6fb075338f36f2 "GET /search?limit=20&q=jane+rochester HTTP/1.1" 200 2662 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=ea0610875825105cec6fa002e9696fe3 "GET /search?limit=20&q=ship+sea+captain HTTP/1.1" 200 2620 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=b6c4ab80c749653f21b68ef13485c7a5 "GET /search?limit=20&q=christmas+spirit HTTP/1.1" 200 2704 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=3f2cee119162c5e8d97a368541b08739 "GET /search?limit=20&q=river+raft HTTP/1.1" 200 3098 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=ab989e92f2573c72f794a5f10290765d "GET /search?limit=20&q=dark+night+storm HTTP/1.1" 200 2365 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=b43a9fd2e54cdf7cd55af984e22de238 "GET /search?limit=20&q=king+queen HTTP/1.1" 200 2789 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=0fc12f56d5b120fcfa1943c202ec8c66 "GET /search?limit=20&q=dimensions+square HTTP/1.1" 200 2739 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=cda3fa9a6345397ba7991089fbc885f0 "GET /search?limit=20&q=Moby-Dick HTTP/1.1" 200 282 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=476c49f288c9b8c5bf8a66cb4199e776 "GET /search?limit=20&q=SHERLOCK+Holmes HTTP/1.1" 200 2394 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=26556bf39b0e8f82620071320c88fcf2 "GET /search?limit=20&q=pride+1813+prejudice HTTP/1.1" 200 2594 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=0a84d21b28570e5b80697673c44df2d7 "GET /search?limit=20&q=whale+whale+whale HTTP/1.1" 200 2656 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.000 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=791d4b2d03b5b9afd2e71a12d2692524 "GET /search?limit=20&q=the+whale HTTP/1.1" 200 2648 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=28fe60eeb1831755f28fe7ef23d464d2 "GET /search?limit=20&q=chapter+xii HTTP/1.1" 200 2625 upstream=10.22.146.80:7000 served_by=pc-1416 index_version=2 request_time=0.001 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=747136d5c7f2d944a4f7c41d75586ea9 "GET /search?limit=20&q=zzzzqx HTTP/1.1" 200 77 upstream=10.22.146.87:7000 served_by=pc-1423 index_version=2 request_time=0.000 upstream_time=0.000
+2026-12-09T13:28:08+00:00 request_id=5bc4cfff102a3f33d2d8f4f4f60c3289 "GET /search?limit=20&q=whale+zzzzqx HTTP/1.1" 200 83 upstream=10.22.146.88:7000 served_by=pc-1424 index_version=2 request_time=0.001 upstream_time=0.001
+2026-12-09T13:28:08+00:00 request_id=062ffb660e1bccfb1bcda780990868d0 "GET /search?limit=20&q=the+and+of HTTP/1.1" 200 81 upstream=10.22.146.79:7000 served_by=pc-1415 index_version=2 request_time=0.000 upstream_time=0.000

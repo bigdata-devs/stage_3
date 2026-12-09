@@ -1,0 +1,9 @@
+# Files of this run kept as assets of the GitHub Release lab-2026-12-09 (DECISIONS.md #28,
+# "Logs grandes"), not in git. One line per file: sha256, bytes, path in this folder, asset name.
+# Restore them with: gh release download lab-2026-12-09 --pattern 'lab-2026-12-09-a-f1.*', then move each asset to its path.
+7afb97537a6c4466f2d0c852ac94ac84cd947eb9add6b759afe6c86d63e055d6 118440206 pc-1415/boogle-pc-1415-worker-1.txt.gz lab-2026-12-09-a-f1.pc-1415.boogle-pc-1415-worker-1.txt.gz
+824c9b3bda437fb536ae12e87aaf1b6f0f5020344158b8d61a8e3a88f406befb 124963795 pc-1416/boogle-pc-1416-worker-1.txt.gz lab-2026-12-09-a-f1.pc-1416.boogle-pc-1416-worker-1.txt.gz
+d720fe9565b411c5f1f354621c7a2f07611d843ad02f018fbbf7923d83d89861 125769463 pc-1423/boogle-pc-1423-worker-1.txt.gz lab-2026-12-09-a-f1.pc-1423.boogle-pc-1423-worker-1.txt.gz
+cd230f358b83776cbbab36e5c56aca99dce8441b6b68a1ec8cb886abf62e637e 106363221 pc-1424/boogle-pc-1424-worker-1.txt.gz lab-2026-12-09-a-f1.pc-1424.boogle-pc-1424-worker-1.txt.gz
+8cb191b92e02c567723cf6d11090c1cf559debd6b3aebaef1ef73e072ede9d95 101262487 pc-1426/k6-fault-raw.csv.gz lab-2026-12-09-a-f1.pc-1426.k6-fault-raw.csv.gz
+52ccfbf130504bdf990826b0d19e345ea7d857f522ab46ae8f6a6da111817845 682667056 pc-1427/boogle-pc-1427-nginx-1.txt.gz lab-2026-12-09-a-f1.pc-1427.boogle-pc-1427-nginx-1.txt.gz

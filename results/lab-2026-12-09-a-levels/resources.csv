@@ -1,0 +1,205 @@
+window,machine,scope,name,samples,cpu_cores,mem_mb,net_mb_s
+"levels-1, 1 clients",pc-1415,host,pc-1415,10,0.275,3102.4,0.878
+"levels-1, 1 clients",pc-1415,container,boogle-pc-1415-worker-1,10,0.113,272.7,0.852
+"levels-1, 1 clients",pc-1415,container,boogle-pc-1415-sampler-1,10,0.000,9.7,0.000
+"levels-1, 1 clients",pc-1415,container,boogle-pc-1415-consul-1,10,0.010,163.4,0.004
+"levels-1, 1 clients",pc-1416,host,pc-1416,10,0.272,3208.5,0.885
+"levels-1, 1 clients",pc-1416,container,boogle-pc-1416-worker-1,10,0.138,278.3,0.926
+"levels-1, 1 clients",pc-1416,container,boogle-pc-1416-sampler-1,10,0.001,9.5,0.000
+"levels-1, 1 clients",pc-1416,container,boogle-pc-1416-consul-1,10,0.015,163.6,0.004
+"levels-1, 1 clients",pc-1423,host,pc-1423,10,0.270,7403.1,0.898
+"levels-1, 1 clients",pc-1423,container,boogle-pc-1423-worker-1,10,0.128,297.5,0.926
+"levels-1, 1 clients",pc-1423,container,boogle-pc-1423-consul-1,10,0.017,165.2,0.004
+"levels-1, 1 clients",pc-1423,container,boogle-pc-1423-sampler-1,10,0.001,9.7,0.000
+"levels-1, 1 clients",pc-1423,container,boogle-pc-1423-mongo-1,10,0.037,4344.3,0.004
+"levels-1, 1 clients",pc-1424,host,pc-1424,10,0.383,7757.1,0.881
+"levels-1, 1 clients",pc-1424,container,boogle-pc-1424-worker-1,10,0.131,275.8,1.000
+"levels-1, 1 clients",pc-1424,container,boogle-pc-1424-sampler-1,10,0.001,9.6,0.000
+"levels-1, 1 clients",pc-1424,container,boogle-pc-1424-consul-1,10,0.013,165.4,0.003
+"levels-1, 1 clients",pc-1424,container,boogle-pc-1424-mongo-1,10,0.043,4343.3,0.004
+"levels-1, 1 clients",pc-1426,host,pc-1426,10,0.502,4913.4,3.479
+"levels-1, 1 clients",pc-1426,container,boogle-k6-65450,10,0.443,2178.7,3.220
+"levels-1, 1 clients",pc-1426,container,boogle-pc-1426-sampler-1,10,0.001,10.5,0.000
+"levels-1, 1 clients",pc-1426,container,boogle-pc-1426-consul-1,10,0.017,29.5,0.001
+"levels-1, 1 clients",pc-1426,container,boogle-pc-1426-mirror-1,10,0.010,6.4,0.000
+"levels-1, 1 clients",pc-1427,host,pc-1427,10,0.472,7423.7,7.097
+"levels-1, 1 clients",pc-1427,container,boogle-pc-1427-nginx-1,10,0.070,60.8,6.667
+"levels-1, 1 clients",pc-1427,container,boogle-pc-1427-sampler-1,10,0.001,10.2,0.000
+"levels-1, 1 clients",pc-1427,container,boogle-pc-1427-garage-1,10,0.006,75.0,0.000
+"levels-1, 1 clients",pc-1427,container,boogle-pc-1427-consul-1,10,0.007,172.5,0.004
+"levels-1, 1 clients",pc-1427,container,boogle-pc-1427-mongo-1,10,0.130,4961.0,0.111
+"levels-1, 25 clients",pc-1415,host,pc-1415,10,2.587,3106.6,19.509
+"levels-1, 25 clients",pc-1415,container,boogle-pc-1415-worker-1,10,2.126,272.9,19.370
+"levels-1, 25 clients",pc-1415,container,boogle-pc-1415-sampler-1,10,0.001,9.6,0.000
+"levels-1, 25 clients",pc-1415,container,boogle-pc-1415-consul-1,10,0.010,163.4,0.004
+"levels-1, 25 clients",pc-1416,host,pc-1416,10,2.697,3191.7,19.293
+"levels-1, 25 clients",pc-1416,container,boogle-pc-1416-worker-1,10,2.126,275.6,18.407
+"levels-1, 25 clients",pc-1416,container,boogle-pc-1416-sampler-1,10,0.001,9.6,0.000
+"levels-1, 25 clients",pc-1416,container,boogle-pc-1416-consul-1,10,0.010,163.5,0.003
+"levels-1, 25 clients",pc-1423,host,pc-1423,10,2.638,7405.9,19.375
+"levels-1, 25 clients",pc-1423,container,boogle-pc-1423-worker-1,10,2.117,295.2,19.222
+"levels-1, 25 clients",pc-1423,container,boogle-pc-1423-consul-1,10,0.021,165.0,0.003
+"levels-1, 25 clients",pc-1423,container,boogle-pc-1423-sampler-1,10,0.001,9.6,0.000
+"levels-1, 25 clients",pc-1423,container,boogle-pc-1423-mongo-1,10,0.116,4343.8,0.041
+"levels-1, 25 clients",pc-1424,host,pc-1424,10,2.650,7744.8,19.425
+"levels-1, 25 clients",pc-1424,container,boogle-pc-1424-worker-1,10,2.110,275.6,19.593
+"levels-1, 25 clients",pc-1424,container,boogle-pc-1424-sampler-1,10,0.001,9.8,0.000
+"levels-1, 25 clients",pc-1424,container,boogle-pc-1424-consul-1,10,0.017,165.1,0.004
+"levels-1, 25 clients",pc-1424,container,boogle-pc-1424-mongo-1,10,0.046,4343.2,0.004
+"levels-1, 25 clients",pc-1426,host,pc-1426,10,8.104,6077.4,80.297
+"levels-1, 25 clients",pc-1426,container,boogle-k6-65450,10,7.369,3368.5,75.089
+"levels-1, 25 clients",pc-1426,container,boogle-pc-1426-sampler-1,10,0.001,10.6,0.000
+"levels-1, 25 clients",pc-1426,container,boogle-pc-1426-consul-1,10,0.007,29.4,0.001
+"levels-1, 25 clients",pc-1426,container,boogle-pc-1426-mirror-1,10,0.011,5.8,0.000
+"levels-1, 25 clients",pc-1427,host,pc-1427,10,1.858,7557.6,160.194
+"levels-1, 25 clients",pc-1427,container,boogle-pc-1427-nginx-1,10,0.564,61.8,150.000
+"levels-1, 25 clients",pc-1427,container,boogle-pc-1427-sampler-1,10,0.001,9.9,0.000
+"levels-1, 25 clients",pc-1427,container,boogle-pc-1427-garage-1,10,0.004,74.8,0.000
+"levels-1, 25 clients",pc-1427,container,boogle-pc-1427-consul-1,10,0.004,172.4,0.004
+"levels-1, 25 clients",pc-1427,container,boogle-pc-1427-mongo-1,10,0.112,4928.7,0.111
+"levels-1, 100 clients",pc-1415,host,pc-1415,10,3.095,3143.7,23.971
+"levels-1, 100 clients",pc-1415,container,boogle-pc-1415-worker-1,10,2.558,282.5,23.815
+"levels-1, 100 clients",pc-1415,container,boogle-pc-1415-sampler-1,10,0.001,9.6,0.000
+"levels-1, 100 clients",pc-1415,container,boogle-pc-1415-consul-1,10,0.010,163.2,0.004
+"levels-1, 100 clients",pc-1416,host,pc-1416,10,3.248,3259.8,23.853
+"levels-1, 100 clients",pc-1416,container,boogle-pc-1416-worker-1,10,2.514,288.2,24.667
+"levels-1, 100 clients",pc-1416,container,boogle-pc-1416-sampler-1,10,0.000,9.7,0.000
+"levels-1, 100 clients",pc-1416,container,boogle-pc-1416-consul-1,10,0.011,163.5,0.003
+"levels-1, 100 clients",pc-1423,host,pc-1423,10,3.222,7425.3,23.939
+"levels-1, 100 clients",pc-1423,container,boogle-pc-1423-worker-1,10,2.597,305.1,25.037
+"levels-1, 100 clients",pc-1423,container,boogle-pc-1423-consul-1,10,0.013,165.1,0.004
+"levels-1, 100 clients",pc-1423,container,boogle-pc-1423-sampler-1,10,0.001,9.7,0.000
+"levels-1, 100 clients",pc-1423,container,boogle-pc-1423-mongo-1,10,0.059,4346.7,0.004
+"levels-1, 100 clients",pc-1424,host,pc-1424,10,3.154,7801.7,24.100
+"levels-1, 100 clients",pc-1424,container,boogle-pc-1424-worker-1,10,2.603,288.2,25.111
+"levels-1, 100 clients",pc-1424,container,boogle-pc-1424-sampler-1,10,0.001,9.7,0.000
+"levels-1, 100 clients",pc-1424,container,boogle-pc-1424-consul-1,10,0.011,165.5,0.003
+"levels-1, 100 clients",pc-1424,container,boogle-pc-1424-mongo-1,10,0.083,4359.1,0.004
+"levels-1, 100 clients",pc-1426,host,pc-1426,10,10.685,6482.5,99.371
+"levels-1, 100 clients",pc-1426,container,boogle-k6-65450,10,9.980,3777.7,100.148
+"levels-1, 100 clients",pc-1426,container,boogle-pc-1426-sampler-1,10,0.001,10.6,0.000
+"levels-1, 100 clients",pc-1426,container,boogle-pc-1426-consul-1,10,0.010,29.4,0.001
+"levels-1, 100 clients",pc-1426,container,boogle-pc-1426-mirror-1,10,0.006,5.9,0.000
+"levels-1, 100 clients",pc-1427,host,pc-1427,10,2.377,7592.0,198.397
+"levels-1, 100 clients",pc-1427,container,boogle-pc-1427-nginx-1,10,0.796,63.6,200.370
+"levels-1, 100 clients",pc-1427,container,boogle-pc-1427-sampler-1,10,0.001,9.9,0.000
+"levels-1, 100 clients",pc-1427,container,boogle-pc-1427-garage-1,10,0.006,74.8,0.000
+"levels-1, 100 clients",pc-1427,container,boogle-pc-1427-consul-1,10,0.002,172.4,0.004
+"levels-1, 100 clients",pc-1427,container,boogle-pc-1427-mongo-1,10,0.124,4928.7,0.148
+"levels-1, 200 clients",pc-1415,host,pc-1415,10,3.058,3157.4,23.626
+"levels-1, 200 clients",pc-1415,container,boogle-pc-1415-worker-1,10,2.537,286.1,23.444
+"levels-1, 200 clients",pc-1415,container,boogle-pc-1415-sampler-1,10,0.001,9.8,0.000
+"levels-1, 200 clients",pc-1415,container,boogle-pc-1415-consul-1,10,0.015,163.3,0.004
+"levels-1, 200 clients",pc-1416,host,pc-1416,10,3.262,3298.0,23.862
+"levels-1, 200 clients",pc-1416,container,boogle-pc-1416-worker-1,10,2.584,288.9,23.000
+"levels-1, 200 clients",pc-1416,container,boogle-pc-1416-sampler-1,10,0.000,9.6,0.000
+"levels-1, 200 clients",pc-1416,container,boogle-pc-1416-consul-1,10,0.009,163.5,0.003
+"levels-1, 200 clients",pc-1423,host,pc-1423,10,3.155,7476.9,23.539
+"levels-1, 200 clients",pc-1423,container,boogle-pc-1423-worker-1,10,2.546,304.0,23.296
+"levels-1, 200 clients",pc-1423,container,boogle-pc-1423-consul-1,10,0.011,165.1,0.004
+"levels-1, 200 clients",pc-1423,container,boogle-pc-1423-sampler-1,10,0.001,9.7,0.000
+"levels-1, 200 clients",pc-1423,container,boogle-pc-1423-mongo-1,10,0.062,4343.4,0.004
+"levels-1, 200 clients",pc-1424,host,pc-1424,10,3.075,7789.7,23.465
+"levels-1, 200 clients",pc-1424,container,boogle-pc-1424-worker-1,10,2.459,286.5,23.444
+"levels-1, 200 clients",pc-1424,container,boogle-pc-1424-sampler-1,10,0.001,9.9,0.000
+"levels-1, 200 clients",pc-1424,container,boogle-pc-1424-consul-1,10,0.011,165.2,0.003
+"levels-1, 200 clients",pc-1424,container,boogle-pc-1424-mongo-1,10,0.077,4342.3,0.004
+"levels-1, 200 clients",pc-1426,host,pc-1426,10,11.373,6770.5,97.861
+"levels-1, 200 clients",pc-1426,container,boogle-k6-65450,10,10.591,4072.9,98.556
+"levels-1, 200 clients",pc-1426,container,boogle-pc-1426-sampler-1,10,0.001,10.2,0.000
+"levels-1, 200 clients",pc-1426,container,boogle-pc-1426-consul-1,10,0.016,29.3,0.001
+"levels-1, 200 clients",pc-1426,container,boogle-pc-1426-mirror-1,10,0.010,5.9,0.000
+"levels-1, 200 clients",pc-1427,host,pc-1427,10,2.540,7636.5,195.163
+"levels-1, 200 clients",pc-1427,container,boogle-pc-1427-nginx-1,10,0.884,64.7,188.889
+"levels-1, 200 clients",pc-1427,container,boogle-pc-1427-sampler-1,10,0.001,9.8,0.000
+"levels-1, 200 clients",pc-1427,container,boogle-pc-1427-garage-1,10,0.004,74.6,0.000
+"levels-1, 200 clients",pc-1427,container,boogle-pc-1427-consul-1,10,0.002,172.5,0.004
+"levels-1, 200 clients",pc-1427,container,boogle-pc-1427-mongo-1,10,0.119,4944.7,0.148
+"levels-1, 400 clients",pc-1415,host,pc-1415,10,1.564,3167.3,10.799
+"levels-1, 400 clients",pc-1415,container,boogle-pc-1415-worker-1,10,1.221,317.8,10.037
+"levels-1, 400 clients",pc-1415,container,boogle-pc-1415-sampler-1,10,0.001,9.8,0.000
+"levels-1, 400 clients",pc-1415,container,boogle-pc-1415-consul-1,10,0.015,163.3,0.004
+"levels-1, 400 clients",pc-1416,host,pc-1416,10,4.948,3351.8,40.679
+"levels-1, 400 clients",pc-1416,container,boogle-pc-1416-worker-1,10,4.374,352.1,41.370
+"levels-1, 400 clients",pc-1416,container,boogle-pc-1416-sampler-1,10,0.001,9.6,0.000
+"levels-1, 400 clients",pc-1416,container,boogle-pc-1416-consul-1,10,0.015,163.6,0.003
+"levels-1, 400 clients",pc-1423,host,pc-1423,10,2.416,7528.1,17.643
+"levels-1, 400 clients",pc-1423,container,boogle-pc-1423-worker-1,10,2.140,332.9,19.259
+"levels-1, 400 clients",pc-1423,container,boogle-pc-1423-consul-1,10,0.022,165.1,0.004
+"levels-1, 400 clients",pc-1423,container,boogle-pc-1423-sampler-1,10,0.001,9.6,0.000
+"levels-1, 400 clients",pc-1423,container,boogle-pc-1423-mongo-1,10,0.092,4343.3,0.004
+"levels-1, 400 clients",pc-1424,host,pc-1424,10,2.152,7814.4,15.721
+"levels-1, 400 clients",pc-1424,container,boogle-pc-1424-worker-1,10,1.717,332.5,17.148
+"levels-1, 400 clients",pc-1424,container,boogle-pc-1424-sampler-1,10,0.001,9.8,0.000
+"levels-1, 400 clients",pc-1424,container,boogle-pc-1424-consul-1,10,0.013,165.4,0.003
+"levels-1, 400 clients",pc-1424,container,boogle-pc-1424-mongo-1,10,0.085,4342.2,0.004
+"levels-1, 400 clients",pc-1426,host,pc-1426,10,10.241,7103.2,88.279
+"levels-1, 400 clients",pc-1426,container,boogle-k6-65450,10,9.531,4402.7,88.667
+"levels-1, 400 clients",pc-1426,container,boogle-pc-1426-sampler-1,10,0.001,10.4,0.000
+"levels-1, 400 clients",pc-1426,container,boogle-pc-1426-consul-1,10,0.005,29.2,0.002
+"levels-1, 400 clients",pc-1426,container,boogle-pc-1426-mirror-1,10,0.008,6.4,0.000
+"levels-1, 400 clients",pc-1427,host,pc-1427,10,2.314,7674.3,176.018
+"levels-1, 400 clients",pc-1427,container,boogle-pc-1427-nginx-1,10,0.763,69.6,166.667
+"levels-1, 400 clients",pc-1427,container,boogle-pc-1427-sampler-1,10,0.001,10.1,0.000
+"levels-1, 400 clients",pc-1427,container,boogle-pc-1427-garage-1,10,0.006,74.9,0.000
+"levels-1, 400 clients",pc-1427,container,boogle-pc-1427-consul-1,10,0.003,172.9,0.004
+"levels-1, 400 clients",pc-1427,container,boogle-pc-1427-mongo-1,10,0.128,4928.5,0.519
+"levels-1, 800 clients",pc-1415,host,pc-1415,10,3.365,3202.8,27.505
+"levels-1, 800 clients",pc-1415,container,boogle-pc-1415-worker-1,10,2.550,299.1,27.519
+"levels-1, 800 clients",pc-1415,container,boogle-pc-1415-sampler-1,10,0.001,9.5,0.000
+"levels-1, 800 clients",pc-1415,container,boogle-pc-1415-consul-1,10,0.013,163.3,0.003
+"levels-1, 800 clients",pc-1416,host,pc-1416,10,2.097,3301.8,14.187
+"levels-1, 800 clients",pc-1416,container,boogle-pc-1416-worker-1,10,1.541,303.4,13.000
+"levels-1, 800 clients",pc-1416,container,boogle-pc-1416-sampler-1,10,0.001,9.5,0.000
+"levels-1, 800 clients",pc-1416,container,boogle-pc-1416-consul-1,10,0.009,163.5,0.004
+"levels-1, 800 clients",pc-1423,host,pc-1423,10,3.425,7546.6,27.105
+"levels-1, 800 clients",pc-1423,container,boogle-pc-1423-worker-1,10,2.860,321.5,26.296
+"levels-1, 800 clients",pc-1423,container,boogle-pc-1423-consul-1,10,0.014,164.9,0.003
+"levels-1, 800 clients",pc-1423,container,boogle-pc-1423-sampler-1,10,0.001,9.7,0.000
+"levels-1, 800 clients",pc-1423,container,boogle-pc-1423-mongo-1,10,0.032,4343.1,0.004
+"levels-1, 800 clients",pc-1424,host,pc-1424,10,3.395,7803.1,27.266
+"levels-1, 800 clients",pc-1424,container,boogle-pc-1424-worker-1,10,2.774,316.4,26.370
+"levels-1, 800 clients",pc-1424,container,boogle-pc-1424-sampler-1,10,0.001,9.8,0.000
+"levels-1, 800 clients",pc-1424,container,boogle-pc-1424-consul-1,10,0.021,165.4,0.003
+"levels-1, 800 clients",pc-1424,container,boogle-pc-1424-mongo-1,10,0.117,4342.1,0.004
+"levels-1, 800 clients",pc-1426,host,pc-1426,10,11.729,7363.5,98.210
+"levels-1, 800 clients",pc-1426,container,boogle-k6-65450,10,11.006,4622.4,92.593
+"levels-1, 800 clients",pc-1426,container,boogle-pc-1426-sampler-1,10,0.000,10.3,0.000
+"levels-1, 800 clients",pc-1426,container,boogle-pc-1426-consul-1,10,0.010,29.4,0.001
+"levels-1, 800 clients",pc-1426,container,boogle-pc-1426-mirror-1,10,0.007,6.5,0.000
+"levels-1, 800 clients",pc-1427,host,pc-1427,10,2.522,7665.7,195.381
+"levels-1, 800 clients",pc-1427,container,boogle-pc-1427-nginx-1,10,0.829,72.0,188.889
+"levels-1, 800 clients",pc-1427,container,boogle-pc-1427-sampler-1,10,0.001,9.8,0.000
+"levels-1, 800 clients",pc-1427,container,boogle-pc-1427-garage-1,10,0.009,75.3,0.000
+"levels-1, 800 clients",pc-1427,container,boogle-pc-1427-consul-1,10,0.004,172.7,0.004
+"levels-1, 800 clients",pc-1427,container,boogle-pc-1427-mongo-1,10,0.144,4928.6,0.111
+"update batch, 25 clients",pc-1415,host,pc-1415,16,2.287,3114.6,17.682
+"update batch, 25 clients",pc-1415,container,boogle-pc-1415-worker-1,16,1.881,294.1,17.622
+"update batch, 25 clients",pc-1415,container,boogle-pc-1415-sampler-1,16,0.000,9.7,0.000
+"update batch, 25 clients",pc-1415,container,boogle-pc-1415-consul-1,16,0.010,163.2,0.004
+"update batch, 25 clients",pc-1416,host,pc-1416,17,2.372,3244.2,17.081
+"update batch, 25 clients",pc-1416,container,boogle-pc-1416-worker-1,17,1.828,300.6,16.208
+"update batch, 25 clients",pc-1416,container,boogle-pc-1416-sampler-1,17,0.001,9.5,0.000
+"update batch, 25 clients",pc-1416,container,boogle-pc-1416-consul-1,17,0.012,163.6,0.004
+"update batch, 25 clients",pc-1423,host,pc-1423,17,2.637,7471.5,18.046
+"update batch, 25 clients",pc-1423,container,boogle-pc-1423-worker-1,17,1.772,312.6,16.875
+"update batch, 25 clients",pc-1423,container,boogle-pc-1423-consul-1,17,0.010,165.1,0.004
+"update batch, 25 clients",pc-1423,container,boogle-pc-1423-sampler-1,17,0.001,9.9,0.000
+"update batch, 25 clients",pc-1423,container,boogle-pc-1423-mongo-1,17,0.337,4378.2,0.548
+"update batch, 25 clients",pc-1424,host,pc-1424,17,3.043,8004.8,25.678
+"update batch, 25 clients",pc-1424,container,boogle-pc-1424-worker-1,17,2.305,458.0,23.896
+"update batch, 25 clients",pc-1424,container,boogle-pc-1424-sampler-1,17,0.001,9.7,0.000
+"update batch, 25 clients",pc-1424,container,boogle-pc-1424-consul-1,17,0.012,165.4,0.004
+"update batch, 25 clients",pc-1424,container,boogle-pc-1424-mongo-1,17,0.391,4378.8,0.515
+"update batch, 25 clients",pc-1426,host,pc-1426,16,8.225,3356.9,69.037
+"update batch, 25 clients",pc-1426,container,boogle-pc-1426-control-run-a06bb8bce098,15,0.012,10.1,0.114
+"update batch, 25 clients",pc-1426,container,boogle-k6-65450,15,7.476,545.5,66.360
+"update batch, 25 clients",pc-1426,container,boogle-pc-1426-sampler-1,16,0.001,10.1,0.000
+"update batch, 25 clients",pc-1426,container,boogle-pc-1426-consul-1,16,0.017,32.7,0.054
+"update batch, 25 clients",pc-1426,container,boogle-pc-1426-mirror-1,16,0.011,5.8,0.000
+"update batch, 25 clients",pc-1427,host,pc-1427,16,2.740,7561.1,150.762
+"update batch, 25 clients",pc-1427,container,boogle-pc-1427-nginx-1,16,0.496,62.7,131.111
+"update batch, 25 clients",pc-1427,container,boogle-pc-1427-sampler-1,16,0.001,10.1,0.000
+"update batch, 25 clients",pc-1427,container,boogle-pc-1427-garage-1,16,0.007,75.7,3.422
+"update batch, 25 clients",pc-1427,container,boogle-pc-1427-consul-1,16,0.013,172.9,0.049
+"update batch, 25 clients",pc-1427,container,boogle-pc-1427-mongo-1,16,0.986,4981.4,8.067
