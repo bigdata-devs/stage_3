@@ -257,6 +257,7 @@ compose() {
     if [[ -f "$repo/$design_dir/${base#deploy/}" ]]; then files+=(-f "$design_dir/${base#deploy/}"); fi
   done
   if [[ "$IS_RS1" == yes ]]; then files+=(-f "$design_dir/compose.rs1.yml"); fi
+  mkdir -p "$repo/dist/samples"
   (cd "$repo" && docker compose --project-directory . -p "boogle-$NODE" "${files[@]}" "$@")
 }
 
