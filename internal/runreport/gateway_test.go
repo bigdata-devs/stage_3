@@ -3,6 +3,7 @@ package runreport
 import (
 	"bytes"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -63,6 +64,41 @@ func TestTimelineAndSummaryCountTheGatewayRetriesAndStaleAnswers(t *testing.T) {
 		if !strings.Contains(output.String(), expected) {
 			t.Fatalf("summary lacks %q:\n%s", expected, output.String())
 		}
+	}
+}
+
+func TestSummaryCountsTheRetriedSearchesOfTheBlockOnceEach(t *testing.T) {
+	run := faultRun()
+	run.GatewayAnswers = []GatewayAnswer{
+		{At: second(-30), Status: 200, Upstreams: []string{"10.0.0.9:7000", "10.0.0.1:7000"}},
+		{At: second(1), Status: 200, Upstreams: []string{"10.0.0.4:7000", "10.0.0.1:7000"}},
+		{At: second(2), Status: 200, Upstreams: []string{"10.0.0.2:7000", "10.0.0.1:7000"}},
+		{At: second(2), Status: 200, Upstreams: []string{"10.0.0.2:7000", "10.0.0.3:7000"}},
+		{At: second(100), Status: 200, Upstreams: []string{"10.0.0.9:7000", "10.0.0.3:7000"}},
+	}
+	output := &bytes.Buffer{}
+
+	if err := WriteSummary(output, run, BuildTimeline(run)); err != nil {
+		t.Fatal(err)
+	}
+
+	summary := output.String()
+	for _, expected := range []string{"retried on another instance in the windows above: 3.", "| 10.0.0.2:7000 | 2 |",
+		"| 10.0.0.4:7000 | 1 |"} {
+		if !strings.Contains(summary, expected) {
+			t.Fatalf("summary lacks %q:\n%s", expected, summary)
+		}
+	}
+	windows, retriedInWindows := Windows(run), 0
+	for position := range windows {
+		retried, _ := strconv.Atoi(gatewayCells(run, windows, position)[0])
+		retriedInWindows += retried
+	}
+	if retriedInWindows != 3 {
+		t.Fatalf("the windows count %d retried searches, want 3: the one in second 1, shared by two windows, once", retriedInWindows)
+	}
+	if strings.Contains(summary, "10.0.0.9:7000") {
+		t.Fatalf("summary counts retries from outside the block's windows:\n%s", summary)
 	}
 }
 

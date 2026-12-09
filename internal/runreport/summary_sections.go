@@ -10,13 +10,14 @@ import (
 
 func (report *markdown) availability(run Run, seconds []Second) {
 	rows := [][]string{}
-	for _, window := range Windows(run) {
+	windows := Windows(run)
+	for position, window := range windows {
 		stats := loadStats(requestsBetween(run.K6.Requests, window.From, window.To))
 		length := window.To.Sub(window.From).Seconds()
 		rows = append(rows, append([]string{window.Name, run.relative(window.From), run.relative(window.To), fixed(length, 1),
 			fixed(float64(stats.Succeeded)/max(length, 0.001), 1), strconv.Itoa(stats.Requests), strconv.Itoa(stats.Failed),
 			strconv.Itoa(stats.TimedOut), fixed(100*stats.ErrorRate(), 2), latency(stats, stats.Median),
-			latency(stats, stats.P95), latency(stats, stats.Max)}, gatewayCells(run, window)...))
+			latency(stats, stats.P95), latency(stats, stats.Max)}, gatewayCells(run, windows, position)...))
 	}
 	report.line("## Availability (§5.2)")
 	report.line("")
@@ -27,13 +28,13 @@ func (report *markdown) availability(run Run, seconds []Second) {
 	report.gatewayRetries(run, seconds)
 }
 
-func gatewayCells(run Run, window Window) []string {
+func gatewayCells(run Run, windows []Window, position int) []string {
 	if len(run.GatewayAnswers) == 0 {
 		return []string{"—", "—"}
 	}
 	retried, stale := 0, 0
 	for _, answer := range run.GatewayAnswers {
-		if answer.At.Before(window.From.Truncate(time.Second)) || !answer.At.Before(window.To) {
+		if !answeredInside(answer, windows, position) {
 			continue
 		}
 		if answer.Retried() {
@@ -54,24 +55,48 @@ func (report *markdown) gatewayRetries(run Run, seconds []Second) {
 	}
 	report.periods("Seconds with a search the gateway retried on another instance", gaps(seconds, hasRetries))
 	report.periods("Seconds with a stale answer (an older snapshot than one already served; Design A)", gaps(seconds, hasStaleAnswers))
-	firstTried := map[string]int{}
-	for _, answer := range run.GatewayAnswers {
-		if answer.Retried() {
-			firstTried[answer.Upstreams[0]]++
-		}
-	}
+	firstTried := retriedByFirstInstance(run.GatewayAnswers, Windows(run))
 	rows := [][]string{}
+	total := 0
 	for _, upstream := range slices.Sorted(maps.Keys(firstTried)) {
 		rows = append(rows, []string{upstream, strconv.Itoa(firstTried[upstream])})
+		total += firstTried[upstream]
 	}
-	report.line("Retried searches by the instance tried first: %d.", len(rows))
+	report.line("Searches the gateway retried on another instance in the windows above: %d.", total)
 	report.line("")
 	if len(rows) > 0 {
 		report.table([]string{"Instance tried first", "Retried searches"}, rows)
 	}
-	report.line("The gateway logs whole seconds: its counts per window start at the second the window starts in. " +
-		"k6 counts a retried search that ended well as answered.")
+	report.line("The gateway logs whole seconds: an answer in the second where two windows meet counts in the later one, " +
+		"so each answer counts once. k6 counts a retried search that ended well as answered.")
 	report.line("")
+}
+
+func retriedByFirstInstance(answers []GatewayAnswer, windows []Window) map[string]int {
+	firstTried := map[string]int{}
+	for _, answer := range answers {
+		if answer.Retried() && answeredInsideAny(answer, windows) {
+			firstTried[answer.Upstreams[0]]++
+		}
+	}
+	return firstTried
+}
+
+func answeredInsideAny(answer GatewayAnswer, windows []Window) bool {
+	for position := range windows {
+		if answeredInside(answer, windows, position) {
+			return true
+		}
+	}
+	return false
+}
+
+func answeredInside(answer GatewayAnswer, windows []Window, position int) bool {
+	end := windows[position].To
+	if position+1 < len(windows) {
+		end = windows[position+1].From.Truncate(time.Second)
+	}
+	return !answer.At.Before(windows[position].From.Truncate(time.Second)) && answer.At.Before(end)
 }
 
 func hasRetries(second Second) bool {
