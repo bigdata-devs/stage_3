@@ -2,8 +2,11 @@
 # (tag lab-2026-12-07-2; DECISIONS.md #20). The same five machines as lab.hosts. In the lab, check
 # every IP against scripts/lab_inventory.sh and the laptop's ipconfig, fix them here and publish the
 # file with scripts/bundle.sh hosts. The file committed after the session is the record of what ran.
-MIRROR_URL=http://10.195.38.167:8080
-RESULTS_URL=http://10.195.38.167:8090/upload
+# The sixth computer, pc-1426, is the load generator (loadgen, DECISIONS.md #22), first used in the
+# rehearsal of 2026-12-09 (tag lab-2026-12-09). It serves the book mirror, so there is no
+# MIRROR_URL. RESULTS_URL is the laptop that receives the results: its IP changes between
+# sessions (ipconfig).
+RESULTS_URL=http://10.195.113.2:8090/upload
 # Design B: MONGO_SHARDED, MONGO_POSTINGS_SPLIT_TERM, SEARCH_INDEX, PUBLISH_QUIET and the WiredTiger
 # caches come from deploy/design-b/design.env.
 DESIGN=b
@@ -16,3 +19,4 @@ pc-1424    10.22.146.88    worker  ingestion,indexing,search  data
 pc-1423    10.22.146.87    worker  ingestion,indexing,search  data
 pc-1415    10.22.146.79    worker  ingestion,indexing,search  rs1
 pc-1416    10.22.146.80    worker  ingestion,indexing,search  rs1
+pc-1426    10.22.146.90    loadgen  -
