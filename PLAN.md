@@ -180,7 +180,12 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     - [x] 6, la etiqueta `lab-2026-12-09` y su paquete (2026-12-08): etiqueta en `8bc801a`,
       paquete en `dist/lab-2026-12-09/` y en el USB (`D:\dist\lab-2026-12-09`).
 - [ ] **L4. Miércoles 9, 12:30–16:30: ensayo en el laboratorio.** Lo dirige el Integrador del
-  momento; Alejandro y Carlos atienden máquinas, como el resto. Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
+  momento; Alejandro y Carlos atienden máquinas, como el resto. **Hecho el ensayo el 2026-12-09**
+  (dirigió Tomás): `lab-2026-12-09-a-load`, `-a-levels`, `-a-f1`, `-a-f1-2` y `-b-load`, con
+  `pc-1426` como sexto ordenador. Niveles `1,25,100,200` y lo aprendido, en #28 ("Ensayo del
+  2026-12-09"); sus cuatro fallos se arreglan en L5. **Falta:** subir sus `results/` a `main`
+  (copia comprobada en el USB, `D:\lab-2026-12-09`), con el inventario de `pc-1426`.
+  Guion: `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)".
   - Qué se hace:
     - montar el sexto ordenador;
     - probar las herramientas con un bloque de un diseño;
@@ -195,20 +200,26 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
   - Hecha si: sus `results/` están en `main`, los niveles de clientes están en #28 y los fallos en
     el Inbox.
   - Pasa a: Tomás.
-- [ ] **L5. Arreglos del ensayo y etiqueta para la S3.** Lo hace Tomás.
+- [ ] **L5. Arreglos del ensayo y etiqueta para la S3.** Lo hace Tomás. **Arreglos hechos el
+  2026-12-09** (rama `fix/rehearsal-findings`): permisos de `dist/`, envío de logs por ventana y
+  comprimido, `fault.sh` ejecutable, aviso de `block.sh`, ficheros del clúster con `pc-1426`, y el
+  `RUNBOOK.md` del jueves como una cola con horas y el viernes de reserva. **Falta:** fusionar,
+  etiquetar `lab-2026-12-10`, construir el paquete y copiarlo al USB.
   - Entra si: L4 y E4 están hechas.
   - Hecha si: el Inbox está procesado y la etiqueta subida con el paquete construido.
   - Pasa a: todos (S3).
-- [ ] **L6. S3, jueves 10, 14:30–18:30 (y 19:30–21:30 si hace falta): experimentos emparejados,
-  caídas, integridad y vídeo.** La dirige el Integrador del momento; Alejandro y Carlos se
+- [ ] **L6. S3, jueves 10, 14:30–18:30 (sin margen: a las 18:30 el aula tiene clase):
+  experimentos emparejados, caídas, integridad y vídeo.** Una cola con horas en `RUNBOOK.md`
+  ("Fifth lab session"); al ritmo del ensayo llega hasta `b-f1`. La dirige el Integrador del momento; Alejandro y Carlos se
   encargan del vídeo (P4).
   - Entra si: L5 está hecha y el guion del vídeo está listo.
   - Hecha si: todas las ejecuciones previstas en #28 están en `main`, con su README, y el vídeo
     está grabado.
   - Pasa a: Tomás (A1) y Aythami (reproducción).
-- [ ] **L7. Viernes 11, desde las 12:30: sesión de reserva**, solo para repetir lo que haya
-  fallado. La dirige el Integrador del momento.
-  - Entra si: A1 dice qué hay que repetir.
+- [ ] **L7. Viernes 11, desde las 12:30: sesión de reserva**, para los números de la cola del
+  jueves que no se hicieron y para repetir lo que haya fallado (`RUNBOOK.md`, "Reserve lab
+  session"). La dirige el Integrador del momento.
+  - Entra si: el Inbox dice qué números de la cola faltan o hay que repetir.
   - Hecha si: lo repetido está en `main`.
   - Pasa a: Tomás.
 
@@ -320,18 +331,19 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 4. **E1, el diseño del experimento, E2, sus herramientas, E3, el sexto ordenador, y E4, la S3 en
    `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
    L1 y L2 hechas el lunes 7 (S1 y S2); L3 hecha el martes 8 (etiqueta `lab-2026-12-09` y su
-   paquete). **Lo siguiente es L4, el ensayo del miércoles 9 (12:30–16:30),** que dirige el
-   Integrador del momento con el guion de `RUNBOOK.md`, "Rehearsal lab session (2026-12-09)". Allí se elige el
-   sexto ordenador, se apunta en el inventario y se pone su línea `loadgen` en `lab.hosts` y
-   `lab-b.hosts`, quitando su `MIRROR_URL`. Alejandro y Carlos tienen que revisar el borrador del
-   guion del vídeo (P4, `docs/video_script.md`).
+   paquete). L4, el ensayo, hecho el miércoles 9 (falta subir sus resultados). **Lo siguiente es
+   cerrar L5 hoy:** fusionar `fix/rehearsal-findings`, etiquetar `lab-2026-12-10`, construir el
+   paquete y copiarlo al USB. Después, los resultados del ensayo a `main` (decidiendo dónde van
+   los logs de más de 100 MB). **La S3 (L6) es el jueves 10, 14:30–18:30, sin un minuto más:** una
+   cola con horas en `RUNBOOK.md`; lo que no quepa va al viernes desde las 12:30 (L7). Alejandro
+   y Carlos tienen que revisar el borrador del guion del vídeo (P4, `docs/video_script.md`).
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-08.
-**Último commit (asunto):** `docs: add a corpus scale analysis to the results task`
+**Última actualización:** 2026-12-09.
+**Último commit (asunto):** `docs: close the rehearsal fixes in the plan`
 
 ---
 
@@ -827,7 +839,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-*(Vacío: el repaso de Aythami del 2026-12-07 se procesó el 2026-12-08, en P1 y L3.)*
+*(Vacío: los cuatro fallos del ensayo del 2026-12-09 se procesaron el mismo día, en L5 y #28.)*
 
 ## Historial comprimido
 
