@@ -271,15 +271,19 @@ run_fault() {
   wait "$k6_pid" || true
   wait "$batch_pid" || true
   control_step reconcile-after -reconcile
-  check_takeover
+  check_takeover $((second_0 + KILL_AT_S))
 }
 
 # A fault run must catch tasks in flight on the failed machines (DECISIONS.md #28): when the last
-# reconciliation found no retried task, the takeover was not observed and the run is repeated.
+# reconciliation lists no retried task claimed again at or after the planned kill, the takeover was
+# not observed and the run is repeated. Retries from before the kill (an earlier run on the same
+# cluster) do not count: on 2026-12-09 they hid a fault run that caught no task.
 check_takeover() {
-  local retried
-  retried="$(sed -n 's/.*\[CONTROL\] reconcile finished.* retried_tasks=\([0-9]*\).*/\1/p' \
-    "$results/control-reconcile-after.txt" 2>/dev/null | tail -n 1 || true)"
+  local kill_at retried
+  kill_at="$(at_second "$1")"
+  retried="$(awk -v kill_at="$kill_at" '/\[CONTROL\] task retried/ {
+      if (match($0, /claimed_at=[^ ]+/) && substr($0, RSTART + 11, RLENGTH - 11) >= kill_at) count++
+    } END { print count + 0 }' "$results/control-reconcile-after.txt" 2>/dev/null || echo 0)"
   [[ "$retried" == 0 ]] || return 0
   echo "block.sh: WARNING: no task was in flight on the failed machines: takeover not observed." \
     "Repeat this fault run as $run_id-2 (RUNBOOK.md)." >&2
