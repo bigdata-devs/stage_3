@@ -3,6 +3,12 @@
 Draft by the Integrador (2026-12-08) for task P4 in `PLAN.md`. **Alejandro and Carlos own the video:**
 they review this script, change what they want, record it during the Thursday session and edit it.
 
+Revised by Alejandro and Carlos (2026-12-10), on top of the recording decisions of 2026-12-09: the
+fault scenes now show the batch submitted one second before the kill (the takeover is then
+guaranteed to be visible) and both reconciliations of a fault block (`stale`/`in_progress` while
+the node is down, `lost=0` after the window), and the phone at the sixth computer films until the
+final integrity line (about second 480), not until just after the restoration.
+
 ## What the statement asks (§7.1)
 
 - Recorded in the lab, on the assigned hardware.
@@ -133,34 +139,54 @@ A still frame with the title of the video and the group's five names.
 
 The longest scene: it shows the fault, the surviving instances, the takeover and the recovery.
 Start recording both screens (the phone at the sixth computer, the recorder on `pc-1427`) **before
-second 0** printed by `block.sh`; the phone at `pc-1424` starts once `fault.sh` is launched. Stop
-about 30 s after the restoration (second 180). The edit speeds up the waits (×4–×8, with a
-caption saying so).
+second 0** printed by `block.sh`; the phone at `pc-1424` starts once `fault.sh` is launched. The
+recorder on `pc-1427` can stop about 30 s after the restoration (second 180), but **the phone at
+the sixth computer keeps filming until `block.sh` prints the `control reconcile-after` line, about
+second 480**: the final integrity line only arrives when the measurement window closes, five
+minutes after the restoration. The edit speeds up the waits (×4–×8, with a caption saying so).
 
 - **Sixth computer screen:** `block.sh fault lab-2026-12-10-a-f1 …` printing second 0 and the
-  command for `pc-1424`.
+  command for `pc-1424`. The block submits the batch of 20 new books at **second 59, one second
+  before the kill** (`BATCH_LEAD_S=1`), on purpose: `pc-1424` dies holding tasks of the batch, so
+  the takeover is guaranteed to be visible.
 - **Phone, at `pc-1424`:** the person running `fault.sh kill`, and its output at second 60.
 - **`pc-1427` screen, the gateway counter:**
   - the `pc-1424` column disappears about 5 s after the kill;
   - a `>>>` line: the routing pool without `pc-1424`;
   - the other three columns grow, still `errors=0`;
   - after the restoration, a `>>>` line with `pc-1424` again, and its column back.
-- **A surviving worker's screen**, about 30 s after the kill:
+- **A surviving worker's screen**, about 30 s after the kill (leases are 30 s long):
   `docker logs boogle-$M-worker-1 2>&1 | grep "attempt=2"`. The tasks `pc-1424` held, claimed again
   by another worker once their lease ran out.
-- **Sixth computer screen, at the end:** the `reconcile finished` line `block.sh` prints, with
-  `lost=0` and `duplicated=0`.
+- **Sixth computer screen, second 150, while `pc-1424` is still down:** the line `block.sh` prints
+  for `control reconcile-during`: `[CONTROL] reconcile finished … lost=0 … stale=… in_progress=…`.
+  Books indexed after the loaded snapshot was exported are `stale`, and the books the dead machine
+  was working on are `in_progress`: delayed or temporarily unreachable, **not lost**. This is
+  exactly the distinction §5.3 of the statement asks for.
+- **Sixth computer screen, about second 480, when the window closes:** the `control reconcile-after`
+  line: `lost=0 corrupt=0 duplicated=0 … stale=0 in_progress=0 intact=… retried_tasks=N`, where
+  `retried_tasks` counts the tasks another worker took over. (The run's repository summary,
+  `results/<run_id>/summary.md`, section "Integrity (§5.3)", puts the two reconciliations side by
+  side.)
+
+In the captions, `N` is a placeholder: replace it with the real `retried_tasks` number of the
+recorded run when editing.
 
 > Captions, in order:
-> - *Second 60: every container of `pc-1424` is killed while searches and a batch of 20 new books
->   are running. Run `lab-2026-12-10-a-f1`.*
+> - *Second 59: a batch of 20 new books is submitted, one second before the fault, so the failing
+>   machine holds real tasks. Second 60: every container of `pc-1424` is killed while searches are
+>   running. Run `lab-2026-12-10-a-f1`.*
 > - *About 5 s later the gateway drops `pc-1424`; the other three instances keep answering, with no
 >   errors.*
-> - *The books `pc-1424` was indexing are taken over by another worker when their lease expires
+> - *The tasks `pc-1424` held are taken over by another worker when their lease expires
 >   (`attempt=2`).*
+> - *Second 150, reconciliation while the node is down: `lost=0`. Its unfinished books are
+>   `in_progress`; books newer than the loaded snapshot are `stale`. Temporarily invisible, not
+>   lost.*
 > - *Second 180: `pc-1424` is restored, loads the current snapshot and joins the pool again.*
-> - *Reconciliation: every acknowledged book is stored, indexed and found; none lost, none
->   duplicated.*
+> - *End of the window, second reconciliation: `lost=0`, `stale=0`, every book intact, and
+>   `retried_tasks=N` is the proof of the takeover. Nothing was lost; what was delayed became
+>   visible.*
 
 ### 6. Design B deployed
 
@@ -178,11 +204,19 @@ caption saying so).
 
 ### 7. A node fails in Design B
 
-The same recording as scene 5, shorter in the edit: the gateway counter losing `pc-1424` with
-`errors=0`, `attempt=2` in a surviving worker, and the `reconcile finished` line.
+The same recording as scene 5, shorter in the edit: the batch submitted one second before the kill,
+the gateway counter losing `pc-1424` with `errors=0`, `attempt=2` in a surviving worker, and the
+two `reconcile finished` lines on the sixth computer. Design B has no snapshots, so no book is ever
+`stale`: while the node is down its unfinished books are `in_progress`, and every published book
+stays visible through the surviving members of the shard; after the window, `lost=0` and
+`retried_tasks=N`, as in Design A.
 
-> Caption: *The same fault in Design B: `pc-1424` also holds a copy of the lower shard, which keeps
-> two of its three members and goes on serving. Run `lab-2026-12-10-b-f1`.*
+> Captions:
+> - *The same fault in Design B: `pc-1424` also holds a copy of the lower shard, which keeps two of
+>   its three members and goes on serving. Run `lab-2026-12-10-b-f1`.*
+> - *Reconciliation while the node is down: `lost=0`; its unfinished tasks are `in_progress`, and
+>   the shard's surviving members keep every published book visible. After the window: `lost=0`,
+>   `retried_tasks=N`.*
 
 ### 8. Where the evidence is
 
