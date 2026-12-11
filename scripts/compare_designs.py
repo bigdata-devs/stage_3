@@ -46,6 +46,10 @@ COST_LINE = re.compile(
     r"\*\*Cost per capacity:\*\* ([\d.]+) CPU cores and (\d+) MB of memory per 1,000 searches/s "
     r"\(the cluster used ([\d.]+) cores and (\d+) MB on (\d+) computers\)"
 )
+SHARD_CLIENTS = 25
+SPLIT_TERM = "lentement"
+SHARDS = ("lower", "upper", "both", "none")
+SHARD_NAMES = {"lower": "lower shard", "upper": "upper shard", "both": "both shards", "none": "none (stop word)"}
 DURATION = re.compile(r"^([\d.]+)(ms|s)$")
 NOTES = (
     "`lab-2026-12-10-a-c2`: repetitions 2 and 3 are contaminated by foreign use of `pc-1415`, one of",
@@ -79,6 +83,9 @@ class Run:
     capacity: dict[str, float] = field(default_factory=dict)
     cost: dict[str, float] = field(default_factory=dict)
     computers: dict[int, dict[str, float]] = field(default_factory=dict)
+    network: dict[int, dict[str, float]] = field(default_factory=dict)
+    cluster_network: dict[int, float] = field(default_factory=dict)
+    shards: dict[int, dict[str, dict[str, float]]] = field(default_factory=dict)
     batch: dict[str, str] = field(default_factory=dict)
 
 
@@ -159,13 +166,35 @@ def parse_cost(text: str) -> dict[str, float]:
     return dict(zip(keys, map(float, match.groups())))
 
 
-def parse_computers(text: str) -> dict[int, dict[str, float]]:
+def level_clients(window: str) -> int | None:
+    count = window.split(" ")[0]
+    return int(count) if window.endswith(" clients") and count.isdigit() else None
+
+
+def parse_per_computer(text: str, column: str) -> dict[int, dict[str, float]]:
     rows = tables_in(section_lines(text, "## Resources"))[1]
     by_clients: dict[int, dict[str, float]] = {}
     for row in rows:
-        window = row["Window"]
-        if window.endswith(" clients") and window.split(" ")[0].isdigit():
-            by_clients.setdefault(int(window.split(" ")[0]), {})[row["Computer"]] = float(row["CPU cores"])
+        clients = level_clients(row["Window"])
+        if clients is not None:
+            by_clients.setdefault(clients, {})[row["Computer"]] = float(row[column])
+    return by_clients
+
+
+def parse_cluster_network(text: str) -> dict[int, float]:
+    rows = tables_in(section_lines(text, "## Resources"))[0]
+    return {level_clients(row["Window"]): float(row["Network MB/s"]) for row in rows
+            if level_clients(row["Window"]) is not None}
+
+
+def parse_shards(text: str) -> dict[int, dict[str, dict[str, float]]]:
+    rows = tables_in(section_lines(text, "### Latency by Design B shard"))[0]
+    by_clients: dict[int, dict[str, dict[str, float]]] = {}
+    for row in rows:
+        mean, mean_ci = value_and_ci(row["Mean ms"])
+        p95, p95_ci = value_and_ci(row["p95 ms"])
+        by_clients.setdefault(int(row["Clients"]), {})[row["Shard"]] = {
+            "searches": float(row["Searches"]), "mean_ms": mean, "mean_ms_ci": mean_ci, "p95_ms": p95, "p95_ms_ci": p95_ci}
     return by_clients
 
 
@@ -181,7 +210,8 @@ def load_run(results: Path, design: str, config: str, suffix: str, workers: int)
     text = (results / run_id / "summary.md").read_text(encoding="utf-8")
     return Run(design=design, config=config, workers=workers, run_id=run_id,
                levels=parse_levels(text), capacity=parse_capacity(text), cost=parse_cost(text),
-               computers=parse_computers(text), batch=parse_batch(text))
+               computers=parse_per_computer(text, "CPU cores"), network=parse_per_computer(text, "Network MB/s"),
+               cluster_network=parse_cluster_network(text), shards=parse_shards(text), batch=parse_batch(text))
 
 
 def load_cores(inventory: Path) -> dict[str, int]:
@@ -258,10 +288,41 @@ def bottleneck_table(runs: list[Run], cores: dict[str, int]) -> list[str]:
 
 def cost_table(runs: list[Run]) -> list[str]:
     header = ["Config", "Design", "CPU cores per 1,000 searches/s", "Memory MB per 1,000 searches/s",
-              "Cluster CPU cores", "Cluster memory MB", "Computers"]
-    rows = [[run.config, run.design, number(run.cost["cores_per_1000"], 2), number(run.cost["mb_per_1000"], 0),
-             number(run.cost["cluster_cores"], 2), number(run.cost["cluster_mb"], 0),
-             str(int(run.cost["computers"]))] for run in runs]
+              "Network MB/s per 1,000 searches/s", "Cluster CPU cores", "Cluster memory MB", "Cluster network MB/s",
+              "Computers"]
+    rows = []
+    for run in runs:
+        network = run.cluster_network[int(run.capacity["clients"])]
+        rows.append([run.config, run.design, number(run.cost["cores_per_1000"], 2), number(run.cost["mb_per_1000"], 0),
+                     number(network * 1000 / run.capacity["searches_per_s"], 2), number(run.cost["cluster_cores"], 2),
+                     number(run.cost["cluster_mb"], 0), number(network, 2), str(int(run.cost["computers"]))])
+    return table(header, rows)
+
+
+def network_table(runs: list[Run]) -> list[str]:
+    computers = sorted({name for run in runs for name in run.network[int(run.capacity["clients"])]})
+    header = ["Config", "Design", "Clients", *[f"{name} MB/s" if name != LOAD_GENERATOR else f"{name} (load generator) MB/s"
+                                               for name in computers]]
+    rows = []
+    for run in runs:
+        clients = int(run.capacity["clients"])
+        usage = run.network[clients]
+        rows.append([run.config, run.design, str(clients),
+                     *[number(usage[name], 2) if name in usage else "—" for name in computers]])
+    return table(header, rows)
+
+
+def shard_table(pairs: list[tuple[Run, Run]]) -> list[str]:
+    header = ["Config", "Words in", "A searches", "A mean ms", "A p95 ms", "B searches", "B mean ms", "B p95 ms"]
+    rows = []
+    for run_a, run_b in pairs:
+        shards_a, shards_b = run_a.shards[SHARD_CLIENTS], run_b.shards[SHARD_CLIENTS]
+        for shard in SHARDS:
+            a, b = shards_a[shard], shards_b[shard]
+            rows.append([run_a.config, SHARD_NAMES[shard], number(a["searches"], 0),
+                         with_ci(a["mean_ms"], a["mean_ms_ci"]), with_ci(a["p95_ms"], a["p95_ms_ci"]),
+                         number(b["searches"], 0), with_ci(b["mean_ms"], b["mean_ms_ci"]),
+                         with_ci(b["p95_ms"], b["p95_ms_ci"])])
     return table(header, rows)
 
 
@@ -314,6 +375,19 @@ def report(pairs: list[tuple[Run, Run]], cores: dict[str, int]) -> str:
         "computer's used memory, including the operating system and the data layer.",
         "",
         *cost_table(by_design),
+        "",
+        "Network is what each computer received plus what it sent. At the capacity level:",
+        "",
+        *network_table(by_design),
+        "",
+        "## Remote access in Design B: searches by shard",
+        "",
+        f"At {SHARD_CLIENTS} clients, where Design B has its capacity. Searches are grouped by where their words sit",
+        f"against Design B's split term `{SPLIT_TERM}`: all in the lower shard (`boogle`), all in the upper",
+        "shard (`boogle-rs1`), on both sides, which needs both shards, or none (a lone stop word, answered",
+        "without reading the index). Design A has no shards: its columns are the control.",
+        "",
+        *shard_table(pairs),
         "",
         "## Freshness of the update batch",
         "",

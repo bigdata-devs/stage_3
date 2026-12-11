@@ -25,6 +25,8 @@ list in a MongoDB replica set (#26), and the lab computers; only the index diffe
 | Capacity, 1 worker to 4 | 20,127 → 33,781 searches/s | 189 → 206 searches/s | the four paired configurations |
 | What stopped it | the load generator `pc-1426` from C3 on (11.2 of 12 cores) | one `mongod` on `pc-1427` (11.98 of 12 cores) at every size | "Where each design stops scaling" |
 | CPU per 1,000 searches/s (C4) | 0.47 cores | 69 cores | "Cost of the capacity" |
+| Network per 1,000 searches/s (C4), received plus sent | 9.1 MB/s | 36.2 MB/s | "Cost of the capacity" |
+| Searches needing one shard against both (B's remote access), C4, 25 clients | 0.7–0.8 ms mean in every group (control) | 116 ms (lower) and 125 ms (upper) mean; 125 ms with both shards | "Remote access in Design B" |
 | Median search latency by band, C4, 25 clients | 0.5–0.7 ms in every band | 0.7 ms (stop word) to 135 ms (common) | [`corpus_scale.md`](corpus_scale.md) |
 | Freshness of a new book (median) | 44–57 s | 1–4 ms | "Freshness of the update batch" |
 | Indexing rate during the update | 41,084–54,177 postings/s | 18,966–29,363 postings/s | same table |
