@@ -258,8 +258,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     tamaño por libro y extrapolación a 10.000 y 70.000 libros. El tamaño de MongoDB se midió en el
     portátil con los 1.220 libros (`results/laptop-2026-12-11-b-size/`), porque el laboratorio no lo
     guardó. Y la recomendación (`docs/analysis/recommendation.md`, #30): el Diseño A, con sus
-    límites, lo que la cambiaría y lo no concluyente. **Siguiente:** la revisión de fin de la
-    Fase 4.
+    límites, lo que la cambiaría y lo no concluyente. Y la revisión de fin de la Fase 4 (abajo,
+    en la Fase 4). **Siguiente:** su hueco 1, la red por nodo en la tabla de coste de
+    `scaling.md` y una tabla de latencia por trozo del B (abajo, lower / upper / both) frente al
+    A, desde los `summary.md` y `resources.csv` que ya hay.
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -322,6 +324,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       integración, entrega, despliegue y monitorización), cada bloque con sus carpetas;
     - `docs/architecture.md` describe los dos diseños, no solo la base común de la Fase 1
       (revisión de las Fases 2 y 3);
+    - el informe junta las diferencias inevitables entre A y B (§4.1; `DECISIONS.md` #3 punto 10,
+      #28 y las notas de `scaling.md` y `faults.md`) y dice que la velocidad del enlace de red no
+      se apuntó (revisión de la Fase 4);
+    - `RUNBOOK.md` corrige lo que se esperaba de F3, con lo que pasó en `a-f3` y `b-f3`;
     - la revisión de fin de la Fase 5 está hecha.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
@@ -345,10 +351,14 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     ✅; A7b sigue 🔶 hasta la caída del A con carga (L4); A1 sigue 🔶 hasta que un paquete
     registre los hilos. Su aviso para L3.6 se cumple: `lab-2026-12-09` incluye `31d007e`. Las dos
     observaciones del Integrador sobre A7b (2026-12-06) están corregidas en la matriz.
-- [ ] **P2. Reproducir una ejecución de cada tipo desde `RUNBOOK.md`.** Lo hace Aythami; es el
-  "Hecho cuando" de la Fase 4.
-  - Entra si: es el ensayo del miércoles o la S3.
-  - Hecha si: su `results/` está en `main`.
+- [ ] **P2. Reproducir una ejecución desde `RUNBOOK.md`.** Lo hace Alejandro (cambiado por Tomás el
+  2026-12-11: Aythami no llegó a hacerlo en el laboratorio); es el "Hecho cuando" de la Fase 4.
+  El enunciado no lo pide (§6.2 pide que se pueda reproducir); es un control propio y opcional.
+  - Entra si: tiene el repo y los libros (`mirror.tar.gz` del paquete `lab-2026-12-10`, por USB o
+    Drive). Unas 1–1,5 h.
+  - Hecha si: en su portátil, siguiendo "Rehearsing on one computer" de `RUNBOOK.md`, levanta un
+    diseño, carga los libros y la comprobación da 29 de 29; su `results/` está en `main` antes de
+    cerrar el informe (sábado 12). El informe dice que fue en un portátil, no en el laboratorio.
   - Pasa a: Tomás.
 - [ ] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos.
   - Borrador del guion: `docs/video_script.md` (Integrador, 2026-12-08). Alejandro y Carlos lo
@@ -408,7 +418,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `docs: recommend design a for the tested workload`
+**Último commit (asunto):** `docs: record the end review of phase 4`
 
 ---
 
@@ -742,40 +752,61 @@ Estado: ✅ hecha (2026-12-07, revisión de fin de fase abajo). Evidencia del "H
 **Hecho cuando:** igual que Fase 2, con el Diseño B.
 
 ### Fase 4 — Experimentos
-Estado: 🔲 pendiente (bloqueada por Fases 2 y 3).
+Estado: 🟡 experimentos hechos (S3, 2026-12-10, y reserva, 2026-12-11) y revisión hecha el
+2026-12-11; se cierra cuando entre P2 (Alejandro).
 
-- [ ] Preparar el sexto ordenador (`DECISIONS.md` #22): proponer cómo le llegan los libros cada
+- [x] Preparar el sexto ordenador (`DECISIONS.md` #22): proponer cómo le llegan los libros cada
       sesión (por ejemplo, el archivo del corpus dentro del paquete) y cómo los sirve sin Go, y un
       tipo de máquina propio en el fichero de clúster. El inventario apunta además la velocidad de
-      su enlace de red.
+      su enlace de red. Hecho en E3 (`pc-1426`, #22); la velocidad del enlace no se apuntó (va al
+      informe, A2).
 - [x] Antes de medir: escribir la carga de trabajo y la pregunta que responde la comparación
       (2026-12-04, `DECISIONS.md` #28).
 - [x] Reequilibrado del Diseño B (§3.2, de la revisión de las Fases 2 y 3): decidido el
       2026-12-08, no se mide y se justifica en el informe (balanceador apagado y corte fijo,
       `DECISIONS.md` #3, punto 2).
-- [ ] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
+- [x] Comprobar que los dos diseños devuelven los mismos resultados para el mismo estado lógico del
       índice antes de comparar velocidad: `control -check-queries` con el fichero del montón cargado
-      (`DECISIONS.md` #23).
-- [ ] Benchmarks pareados con la disciplina del Stage 2 (herencia H12) corrigiendo sus debilidades
+      (`DECISIONS.md` #23). 29 de 29 con 1.020 libros en `lab-2026-12-10-a-load` y
+      `lab-2026-12-11-b-load`.
+- [x] Benchmarks pareados con la disciplina del Stage 2 (herencia H12) corrigiendo sus debilidades
       (H13): baseline + ≥3 configuraciones de escalado, ≥3 repeticiones, k6 en su propio nodo;
       métricas de `CLAUDE.md` §3.2 (ingestion, indexing, search, index freshness, recursos por
       nodo, recuperación).
 - ~~Ejecuciones de ingesta "fuente real" contra gutenberg.pglaf.org, y el `-timeout` de la ingesta
   que necesitaban~~: quitadas el 2026-12-08 porque el enunciado no las pide (`DECISIONS.md` #8,
   "Cambio").
-- [ ] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
+- [x] Pruebas de caos en cada diseño, escribiendo antes línea base sana, comportamiento esperado,
       límite declarado y procedimiento de restauración: 1 nodo (obligatorio); 2–3 nodos
       concurrentes (si la topología lo permite; si no, justificar); restaurar y repetir. Lo que
       supere el límite declarado se etiqueta como *limit test*. Cada caída registra su tipo:
       parada del proceso, desconexión de red o reinicio (nodo vacío, `DECISIONS.md` #9).
-- [ ] Disponibilidad e integridad medidas y reportadas **por separado** (IDs de documento,
+- [x] Disponibilidad e integridad medidas y reportadas **por separado** (IDs de documento,
       checksums, versiones de índice; trabajo perdido, duplicado u obsoleto).
-- [ ] Cada ejecución en `results/<run_id>/` con config, logs, salida de k6, CPU/RAM/red por nodo y
+- [x] Cada ejecución en `results/<run_id>/` con config, logs, salida de k6, CPU/RAM/red por nodo y
       hora exacta y tipo de cada caída provocada, copiada fuera del laboratorio al terminar
       (`scripts/collect.sh`, `DECISIONS.md` #24).
-- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+- [x] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
+      **Hecha el 2026-12-11** y presentada a Tomás en el chat. Revisados el §4 (4.1–4.3) y el §5
+      (5.1–5.3) del enunciado y los puntos "Experiments" y "Fault tolerance" de `CLAUDE.md` §3.2:
+      - **Con evidencia:** pregunta y carga (#28); equivalencia de consultas (arriba); base y
+        C2–C4 con 3 repeticiones, ordenadores e instancias por separado (`docs/analysis/scaling.md`);
+        ingesta, indexación, búsqueda, frescura, CPU y memoria (`scaling.md`); decisión
+        (`docs/analysis/recommendation.md`, #30); F1–F3 en los dos diseños y F4 en el B, con
+        *limit tests* marcados, parada de procesos (`docs/analysis/faults.md`); disponibilidad,
+        reintentos, respuestas viejas, preparación, grupo de la pasarela, relevo y vuelta
+        (`faults.md`, `docs/figures/faults_timeline`, los README); integridad y resumen por diseño
+        de §5.3 (`faults.md`).
+      - **Huecos y adónde van:**
+        1. La red por nodo (§4.2) solo está en `resources.csv`, y el efecto del acceso remoto del
+           B (§3.2, un trozo frente a los dos) solo en cada `summary.md` → A1, una tabla más.
+        2. Las diferencias inevitables (§4.1) están repartidas en #3, #28 y las notas de las
+           tablas, y la velocidad del enlace de red no se apuntó → A2, en el informe.
+        3. Lo esperado de F3 en `RUNBOOK.md` no coincide con lo que pasó → A2.
+        4. Nadie fuera del Integrador ha reproducido una ejecución desde `RUNBOOK.md` (el "Hecho
+           cuando") → P2, ahora de Alejandro, en su portátil.
 
 **Hecho cuando:** todas las ejecuciones previstas están en `results/` con su run ID; existe, por
 diseño, el resumen de cuántas caídas concurrentes se probaron, qué runs no tuvieron interrupción y
