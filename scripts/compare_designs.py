@@ -341,7 +341,7 @@ def csv_rows(pairs: list[tuple[Run, Run]]) -> list[dict[str, object]]:
 
 def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -355,7 +355,7 @@ def main() -> None:
     pairs = [tuple(load_run(args.results, design, config, suffix, workers) for design in DESIGNS)
              for config, suffix, workers in CONFIGS]
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "scaling.md").write_text(report(pairs, load_cores(args.inventory)), encoding="utf-8")
+    (args.out / "scaling.md").write_text(report(pairs, load_cores(args.inventory)), encoding="utf-8", newline="\n")
     write_csv(args.out / "scaling.csv", csv_rows(pairs))
     print(f"wrote {args.out / 'scaling.md'} and {args.out / 'scaling.csv'}")
 
