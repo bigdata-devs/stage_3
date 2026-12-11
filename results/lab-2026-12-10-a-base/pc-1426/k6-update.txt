@@ -1,0 +1,264 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: test/load/search_benchmark.js
+        output: csv (results/lab-2026-12-10-a-base/k6-update-raw.csv.gz)
+
+     scenarios: (100.00%) 1 scenario, 25 max VUs, 15m50s max duration (incl. graceful stop):
+              * default: Up to 25 looping VUs for 15m20s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+time="2026-12-10T16:56:37Z" level=warning msg="corpus size unknown: GET http://10.22.146.91:7003/index/status answered HTTP 404" source=console
+time="2026-12-10T16:56:37Z" level=warning msg="queries whose total differs from the workload file: love (737 instead of 674), death (777 instead of 706), heart (773 instead of 707), night (792 instead of 721), house (795 instead of 721), life (844 instead of 769), sea (718 instead of 654), father (739 instead of 675), mother (728 instead of 668), friend (718 instead of 650), peace (666 instead of 610), water (800 instead of 728), world (823 instead of 751), time (865 instead of 785), king (652 instead of 598), war (698 instead of 640), ship (532 instead of 485), queen (479 instead of 435), garden (590 instead of 537), letter (661 instead of 601), money (702 instead of 635), church (598 instead of 547), gold (701 instead of 644), horse (605 instead of 557), journey (576 instead of 525), river (625 instead of 570), history (687 instead of 627), adventure (394 instead of 368), dinner (548 instead of 502), storm (582 instead of 528), soldier (426 instead of 380), winter (640 instead of 586), marriage (503 instead of 457), fortune (634 instead of 572), mountain (512 instead of 470), forest (470 instead of 429), doctor (538 instead of 483), prison (482 instead of 441), sword (436 instead of 397), captain (507 instead of 465), battle (577 instead of 524), science (509 instead of 457), ocean (448 instead of 404), castle (367 instead of 330), island (495 instead of 447), wedding (318 instead of 295), tiger (212 instead of 192), whale (127 instead of 119), monster (313 instead of 286), elephant (190 instead of 172), rabbit (187 instead of 171), telescope (123 instead of 112), volcano (105 instead of 97), balloon (95 instead of 85), telegraph (253 instead of 229), detective (117 instead of 107), vampire (36 instead of 30), guillotine (46 instead of 40), locomotive (86 instead of 77), microscope (76 instead of 68), alice (125 instead of 115), hamlet (194 instead of 178), ahab (24 instead of 21), spaceship (10 instead of 9), old man (831 instead of 758), father mother (683 instead of 628), dark night (714 instead of 649), young lady (631 instead of 576), king queen (428 instead of 390), sea ship (487 instead of 446), love letter (603 instead of 550), war peace (574 instead of 529), poor child (650 instead of 595), gold money (584 instead of 535), storm sea (517 instead of 467), horse soldier (353 instead of 317), river mountain (433 instead of 398), captain ship (387 instead of 354), white whale (124 instead of 116)" source=console
+
+running (00m01.0s), 03/25 VUs, 1878 complete and 0 interrupted iterations
+default   [   0% ] 03/25 VUs  00m00.9s/15m20.0s
+
+running (00m02.0s), 05/25 VUs, 7090 complete and 0 interrupted iterations
+default   [   0% ] 05/25 VUs  00m01.9s/15m20.0s
+
+running (00m03.0s), 08/25 VUs, 14958 complete and 0 interrupted iterations
+default   [   0% ] 08/25 VUs  00m02.9s/15m20.0s
+
+running (00m04.0s), 10/25 VUs, 25526 complete and 0 interrupted iterations
+default   [   0% ] 10/25 VUs  00m03.9s/15m20.0s
+
+running (00m05.0s), 12/25 VUs, 38253 complete and 0 interrupted iterations
+default   [   1% ] 12/25 VUs  00m04.9s/15m20.0s
+
+running (00m06.0s), 15/25 VUs, 52817 complete and 0 interrupted iterations
+default   [   1% ] 15/25 VUs  00m05.9s/15m20.0s
+
+running (00m07.0s), 17/25 VUs, 68496 complete and 0 interrupted iterations
+default   [   1% ] 17/25 VUs  00m06.9s/15m20.0s
+
+running (00m08.0s), 20/25 VUs, 85175 complete and 0 interrupted iterations
+default   [   1% ] 20/25 VUs  00m07.9s/15m20.0s
+
+running (00m09.0s), 22/25 VUs, 102266 complete and 0 interrupted iterations
+default   [   1% ] 22/25 VUs  00m08.9s/15m20.0s
+
+running (00m10.0s), 24/25 VUs, 120013 complete and 0 interrupted iterations
+default   [   1% ] 24/25 VUs  00m09.9s/15m20.0s
+
+running (00m11.0s), 25/25 VUs, 138179 complete and 0 interrupted iterations
+default   [   1% ] 25/25 VUs  00m10.9s/15m20.0s
+
+running (00m12.0s), 25/25 VUs, 151873 complete and 0 interrupted iterations
+default   [   1% ] 25/25 VUs  00m11.9s/15m20.0s
+
+running (00m13.0s), 25/25 VUs, 167557 complete and 0 interrupted iterations
+default   [   1% ] 25/25 VUs  00m12.9s/15m20.0s
+
+running (00m14.0s), 25/25 VUs, 183263 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m13.9s/15m20.0s
+
+running (00m15.0s), 25/25 VUs, 199830 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m14.9s/15m20.0s
+
+running (00m16.0s), 25/25 VUs, 218191 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m15.9s/15m20.0s
+
+running (00m17.0s), 25/25 VUs, 236403 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m16.9s/15m20.0s
+
+running (00m18.0s), 25/25 VUs, 254635 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m17.9s/15m20.0s
+
+running (00m19.0s), 25/25 VUs, 272878 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m18.9s/15m20.0s
+
+running (00m20.0s), 25/25 VUs, 291075 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m19.9s/15m20.0s
+
+running (00m21.0s), 25/25 VUs, 309763 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m20.9s/15m20.0s
+
+running (00m22.0s), 25/25 VUs, 328506 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m21.9s/15m20.0s
+
+running (00m23.0s), 25/25 VUs, 347331 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m22.9s/15m20.0s
+
+running (00m24.0s), 25/25 VUs, 365691 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m23.9s/15m20.0s
+
+running (00m25.0s), 25/25 VUs, 384263 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m24.9s/15m20.0s
+
+running (00m26.0s), 25/25 VUs, 403034 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m25.9s/15m20.0s
+
+running (00m27.0s), 25/25 VUs, 419148 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m26.9s/15m20.0s
+
+running (00m28.0s), 25/25 VUs, 435256 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m27.9s/15m20.0s
+
+running (00m29.0s), 25/25 VUs, 451014 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m28.9s/15m20.0s
+
+running (00m30.0s), 25/25 VUs, 467710 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m29.9s/15m20.0s
+
+running (00m31.0s), 25/25 VUs, 482500 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m30.9s/15m20.0s
+
+running (00m32.0s), 25/25 VUs, 498884 complete and 0 interrupted iterations
+default   [   3% ] 25/25 VUs  00m31.9s/15m20.0s
+
+running (00m33.0s), 25/25 VUs, 514340 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m32.9s/15m20.0s
+
+running (00m34.0s), 25/25 VUs, 530714 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m33.9s/15m20.0s
+
+running (00m35.0s), 25/25 VUs, 547012 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m34.9s/15m20.0s
+
+running (00m36.0s), 25/25 VUs, 562876 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m35.9s/15m20.0s
+
+running (00m37.0s), 25/25 VUs, 580404 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m36.9s/15m20.0s
+
+running (00m38.0s), 25/25 VUs, 595391 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m37.9s/15m20.0s
+
+running (00m39.0s), 25/25 VUs, 611810 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m38.9s/15m20.0s
+
+running (00m40.0s), 25/25 VUs, 628066 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m39.9s/15m20.0s
+
+running (00m41.0s), 25/25 VUs, 644236 complete and 0 interrupted iterations
+default   [   4% ] 25/25 VUs  00m40.9s/15m20.0s
+
+running (00m42.0s), 25/25 VUs, 661658 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m41.9s/15m20.0s
+
+running (00m43.0s), 25/25 VUs, 677077 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m42.9s/15m20.0s
+
+running (00m44.0s), 25/25 VUs, 694177 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m43.9s/15m20.0s
+
+running (00m45.0s), 25/25 VUs, 709999 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m44.9s/15m20.0s
+
+running (00m46.0s), 25/25 VUs, 726503 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m45.9s/15m20.0s
+
+running (00m47.0s), 25/25 VUs, 744632 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m46.9s/15m20.0s
+
+running (00m48.0s), 25/25 VUs, 760561 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m47.9s/15m20.0s
+
+running (00m49.0s), 25/25 VUs, 779115 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m48.9s/15m20.0s
+
+running (00m50.0s), 25/25 VUs, 794120 complete and 0 interrupted iterations
+default   [   5% ] 25/25 VUs  00m49.9s/15m20.0s
+
+running (00m51.0s), 25/25 VUs, 811866 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m50.9s/15m20.0s
+
+running (00m52.0s), 25/25 VUs, 828031 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m51.9s/15m20.0s
+
+running (00m53.0s), 25/25 VUs, 845115 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m52.9s/15m20.0s
+
+running (00m54.0s), 25/25 VUs, 862846 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m53.9s/15m20.0s
+
+running (00m55.0s), 25/25 VUs, 879096 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m54.9s/15m20.0s
+
+running (00m56.0s), 25/25 VUs, 898691 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m55.9s/15m20.0s
+
+running (00m57.0s), 25/25 VUs, 914182 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m56.9s/15m20.0s
+
+running (00m58.0s), 25/25 VUs, 931017 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m57.9s/15m20.0s
+
+running (00m59.0s), 25/25 VUs, 948684 complete and 0 interrupted iterations
+default   [   6% ] 25/25 VUs  00m58.9s/15m20.0s
+
+running (01m00.0s), 25/25 VUs, 964966 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  00m59.9s/15m20.0s
+
+running (01m01.0s), 25/25 VUs, 984114 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m00.9s/15m20.0s
+
+running (01m02.0s), 25/25 VUs, 999129 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m01.9s/15m20.0s
+
+running (01m03.0s), 25/25 VUs, 1016477 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m02.9s/15m20.0s
+
+running (01m04.0s), 25/25 VUs, 1035585 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m03.9s/15m20.0s
+
+running (01m05.0s), 25/25 VUs, 1051034 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m04.9s/15m20.0s
+
+running (01m06.0s), 25/25 VUs, 1065470 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m05.9s/15m20.0s
+
+running (01m07.0s), 25/25 VUs, 1082166 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m06.9s/15m20.0s
+
+running (01m08.0s), 25/25 VUs, 1100217 complete and 0 interrupted iterations
+default   [   7% ] 25/25 VUs  01m07.9s/15m20.0s
+
+running (01m09.0s), 00/25 VUs, 1104558 complete and 25 interrupted iterations
+default ✗ [   7% ] 20/25 VUs  01m08.2s/15m20.0s
+
+Boogle Engine search benchmark  http://10.22.146.91:7003/search
+profile: levels 25 VUs, ramp 10s, hold 900s, think time 0s, seed 2026
+corpus: unknown number of published books (GET http://10.22.146.91:7003/index/status, MIN_BOOKS 1020)
+workload smoke+base: 6 of 85 queries return the total the workload file expects
+
+Steady state per concurrency level (hold phases only)
+  VUs  requests     req/s    avg ms    p95 ms    p99 ms    max ms    errors
+   25    983094  16619.23      1.28      3.24      4.64    211.04        0%
+
+Per Design B shard of the query words (in Design A, a control)
+  VUs     shard   queries    avg ms    p95 ms    max ms
+   25     lower    347977      1.27      3.24    211.04
+   25     upper    528190      1.29      3.24     209.9
+   25      both    102438      1.31      3.28    208.15
+   25      none      4489      1.03      3.15        16
+
+Query response time, whole run: avg 1.24 ms, p95 3.11 ms, p99 4.52 ms over 1104558 successful queries
+Requests: 1104645, failed 0%, empty pages 26.7%
+
+Checks
+  ok   status is 200: 100% of 1104558
+  ok   results is a JSON array: 100% of 1104558
+  ok   page respects limit: 100% of 1104558
+  ok   pagination is echoed: 100% of 1104558
+
+Thresholds
+  ok   checks: rate>0.99
+  ok   http_req_failed: rate<0.01
+  ok   http_req_failed{phase:hold-25vus}: rate<0.01
+  ok   http_reqs{phase:hold-25vus}: count>0
+  ok   query_response_time: avg<200
+  ok   query_response_time: p(95)<500
+  ok   query_response_time{phase:hold-25vus}: p(95)<500
+
+Saved dist/blocks/lab-2026-12-10-a-base/update/search_benchmark_2026-12-10T16-57-46-514Z.csv, dist/blocks/lab-2026-12-10-a-base/update/search_benchmark_2026-12-10T16-57-46-514Z_shards.csv and dist/blocks/lab-2026-12-10-a-base/update/search_benchmark_2026-12-10T16-57-46-514Z.json
+
+running (01m09.2s), 00/25 VUs, 1104558 complete and 25 interrupted iterations
+default ✗ [   7% ] 20/25 VUs  01m08.2s/15m20.0s
+time="2026-12-10T16:57:46Z" level=error msg="test run stopped from REST API"

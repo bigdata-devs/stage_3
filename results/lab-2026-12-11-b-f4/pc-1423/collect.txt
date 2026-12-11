@@ -1,0 +1,9 @@
+run lab-2026-12-11-b-f4
+machine pc-1423
+kind worker
+hostname pc-1423
+collected 2026-12-11T10:40:57Z
+logs_since 2026-12-11T10:23:05Z
+ref lab-2026-12-10
+commit cce11a94f4b10855c514522e37972c7a71822a48
+built 2026-12-09T18:59:50Z

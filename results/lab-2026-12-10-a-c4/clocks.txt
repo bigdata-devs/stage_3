@@ -1,0 +1,9 @@
+# Milliseconds each machine's clock is ahead of pc-1426's (the load generator), from the chrony
+# "System time" lines read at 14:58-14:59 UTC on 2026-12-10, all synced to the same source
+# (Reference ID 0A1693CA), Leap status Normal. pc-1426 was 0.000030 ms fast of NTP time.
+pc-1427 -0.003
+pc-1426 0
+pc-1424 0.000
+pc-1423 -0.001
+pc-1415 -0.002
+pc-1416 0.008

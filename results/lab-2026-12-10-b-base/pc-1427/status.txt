@@ -1,0 +1,61 @@
+NAME                            IMAGE                          COMMAND                  SERVICE        CREATED       STATUS                 PORTS
+boogle-pc-1427-consul-1         hashicorp/consul:2.0.4         "docker-entrypoint.s…"   consul         2 hours ago   Up 2 hours (healthy)   8302/tcp, 8302/udp, 0.0.0.0:8300-8301->8300-8301/tcp, [::]:8300-8301->8300-8301/tcp, 0.0.0.0:8301->8301/udp, [::]:8301->8301/udp, 8600/tcp, 8600/udp, 127.0.0.1:8500->8500/tcp
+boogle-pc-1427-garage-1         dxflrs/garage:v2.5.0           "/garage server --si…"   garage         2 hours ago   Up 2 hours (healthy)   0.0.0.0:3900->3900/tcp, [::]:3900->3900/tcp
+boogle-pc-1427-mongo-1          mongo:7                        "docker-entrypoint.s…"   mongo          2 hours ago   Up 2 hours (healthy)   0.0.0.0:27017->27017/tcp, [::]:27017->27017/tcp
+boogle-pc-1427-mongo-config-1   mongo:7                        "docker-entrypoint.s…"   mongo-config   2 hours ago   Up 2 hours (healthy)   0.0.0.0:27019->27017/tcp, [::]:27019->27017/tcp
+boogle-pc-1427-mongo-rs1-1      mongo:7                        "docker-entrypoint.s…"   mongo-rs1      2 hours ago   Up 2 hours (healthy)   0.0.0.0:27018->27017/tcp, [::]:27018->27017/tcp
+boogle-pc-1427-mongos-1         mongo:7                        "mongos --configdb b…"   mongos         2 hours ago   Up 2 hours (healthy)   27017/tcp
+boogle-pc-1427-nginx-1          boogle-engine/gateway:latest   "consul-template -co…"   nginx          2 hours ago   Up 2 hours (healthy)   80/tcp, 0.0.0.0:7003->7003/tcp, [::]:7003->7003/tcp, 127.0.0.1:8081->8081/tcp
+boogle-pc-1427-sampler-1        docker:29-cli                  "/bin/sh /sampler/sa…"   sampler        2 hours ago   Up 2 hours             
+
+Node     Address            Status  Type    Build  Protocol  DC   Partition  Segment
+pc-1427  10.22.146.91:8301  alive   server  2.0.4  2         dc1  default    <all>
+pc-1415  10.22.146.79:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1416  10.22.146.80:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1423  10.22.146.87:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1424  10.22.146.88:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1426  10.22.146.90:8301  alive   client  2.0.4  2         dc1  default    <default>
+
+MongoDB replica set (boogle):
+10.22.146.91:27017 PRIMARY up
+10.22.146.88:27017 SECONDARY up
+10.22.146.87:27017 SECONDARY up
+
+MongoDB replica set (boogle-config):
+10.22.146.91:27019 PRIMARY up
+10.22.146.88:27019 SECONDARY up
+10.22.146.87:27019 SECONDARY up
+
+MongoDB replica set (boogle-rs1):
+10.22.146.91:27018 SECONDARY up
+10.22.146.79:27018 PRIMARY up
+10.22.146.80:27018 SECONDARY up
+
+MongoDB shards (mongos):
+boogle boogle/10.22.146.87:27017,10.22.146.88:27017,10.22.146.91:27017 zones=postings-lower
+boogle-rs1 boogle-rs1/10.22.146.79:27018,10.22.146.80:27018,10.22.146.91:27018 zones=postings-upper
+balancer: false
+
+Index placement (sharded postings collections):
+boogle.postings_v1 key={"term":1}
+  chunk MinKey -> lentement on boogle
+  chunk lentement -> MaxKey on boogle-rs1
+  postings on boogle: 3512424
+  postings on boogle-rs1: 3374818
+
+Clocks of the shard members against this machine (DECISIONS.md #3, leases depend on them):
+boogle 10.22.146.87:27017 offset_ms=1 round_trip_ms=1
+boogle 10.22.146.88:27017 offset_ms=1 round_trip_ms=1
+boogle 10.22.146.91:27017 offset_ms=0 round_trip_ms=0
+boogle-rs1 10.22.146.79:27018 offset_ms=1 round_trip_ms=1
+boogle-rs1 10.22.146.80:27018 offset_ms=0 round_trip_ms=1
+boogle-rs1 10.22.146.91:27018 offset_ms=0 round_trip_ms=1
+
+Search routing pool (gateway):
+# Rendered by consul-template: the boogle-search instances whose readiness check passes in Consul.
+upstream search_replicas {
+    zone search_replicas 64k;
+    least_conn;
+    server 10.22.146.80:7000 max_fails=3 fail_timeout=10s; # boogle-search-pc-1416
+    keepalive 64;
+}

@@ -1,0 +1,30 @@
+run lab-2026-12-10-a-base
+block scaling
+machine pc-1426
+machine_kind loadgen
+design a
+hostname pc-1426
+batch scaling-4
+gateway http://10.22.146.91:7003
+k6 grafana/k6:2.4.0 (docker)
+clients 25 levels 1,25,100,200 repetitions 3 ramp_s 10 hold_s 30 warmup_s 20
+block_started_at 2026-12-10T16:47:20.876Z
+k6_warmup_started_at 2026-12-10T16:47:20.877Z
+k6_warmup_finished_at 2026-12-10T16:48:01.544Z
+k6_warmup_exit 0
+k6_levels-1_started_at 2026-12-10T16:48:01.548Z
+k6_levels-1_finished_at 2026-12-10T16:50:53.402Z
+k6_levels-1_exit 0
+k6_levels-2_started_at 2026-12-10T16:50:53.405Z
+k6_levels-2_finished_at 2026-12-10T16:53:45.265Z
+k6_levels-2_exit 0
+k6_levels-3_started_at 2026-12-10T16:53:45.268Z
+k6_levels-3_finished_at 2026-12-10T16:56:37.144Z
+k6_levels-3_exit 0
+k6_update_started_at 2026-12-10T16:56:37.148Z
+control_batch_started_at 2026-12-10T16:56:48.214Z
+control_batch_finished_at 2026-12-10T16:57:45.533Z
+control_batch_exit 0
+k6_update_finished_at 2026-12-10T16:57:46.653Z
+k6_update_exit 103
+block_finished_at 2026-12-10T16:57:52.940Z

@@ -1,0 +1,10 @@
+# scripts/node.sh control pc-1426 -- -retry-failed (started 2026-12-11T10:19:16Z)
+ Container boogle-pc-1426-control-run-a366a305828b Creating 
+ Container boogle-pc-1426-control-run-a366a305828b Created 
+time=2026-12-11T10:19:17.037Z level=INFO msg="[CONTROL] task list connected" datamart="mongodb database \"boogle\""
+time=2026-12-11T10:19:17.048Z level=INFO msg="[CONTROL] failed tasks offered again" books=6
+time=2026-12-11T10:19:17.048Z level=INFO msg="[CONTROL] starting run" books=6 wait_timeout=30m0s
+time=2026-12-11T10:19:17.050Z level=INFO msg="[CONTROL] ingest tasks submitted" new=0 already_listed=6 already_indexed=0
+time=2026-12-11T10:19:18.052Z level=INFO msg="[CONTROL] progress" indexed=2 failed=0 in_progress=4
+time=2026-12-11T10:19:19.054Z level=INFO msg="[CONTROL] progress" indexed=6 failed=0 in_progress=0
+time=2026-12-11T10:19:19.054Z level=INFO msg="[CONTROL] run finished" indexed=6 skipped=0 failed=0 pending=0 elapsed=2.005s books_per_second=2.99 ingest_step_total=452ms ingest_step_avg=75ms index_step_total=6.503s index_step_avg=1.084s books=6

@@ -1,0 +1,15 @@
+run lab-2026-12-10-a-f1
+machine pc-1424
+hostname pc-1424
+signal SIGKILL
+planned_kill_at 2026-12-10T17:21:10.000Z
+action kill
+kill_started_at 2026-12-10T17:21:10.002Z
+kill_finished_at 2026-12-10T17:21:10.594Z
+killed boogle-pc-1424-worker-1,boogle-pc-1424-consul-1,boogle-pc-1424-mongo-1
+kept boogle-pc-1424-sampler-1
+planned_restore_at 2026-12-10T17:23:10.000Z
+action restore
+restore_started_at 2026-12-10T17:23:10.003Z
+healthy_at 2026-12-10T17:23:16.221Z
+restored boogle-pc-1424-worker-1,boogle-pc-1424-consul-1,boogle-pc-1424-mongo-1

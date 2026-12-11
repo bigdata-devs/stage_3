@@ -243,3 +243,85 @@ desfase de cada una frente a `pc-1426`. Con el B arrancado, `node.sh status` dio
   las seis, y `node.sh control` no podía escribir (arreglado en L5, `f7c819c`).
 - Para el vídeo se probó en un séptimo ordenador libre el grabador de pantalla de Fedora: funciona.
   El vídeo de prueba está en el USB.
+
+## Sesión 2026-12-10 (S3, los experimentos)
+
+Paquete desplegado: el de `lab-2026-12-10` (`cce11a9`); lo dicen todos los `collect.txt`.
+Ejecuciones: `results/lab-2026-12-10-a-load/`, `-a-c4/`, `-a-c3/`, `-a-c2/`, `-a-base/`, `-a-f1/`,
+`-a-f2/`, `-a-f3/`, `-b-load/`, `-b-c4/`, `-b-c2/`, `-b-f1/`, `-b-c3/` y `-b-base/`. Dirigió Tomás,
+con su portátil, de 14:30 a 21:00 (hora de la sala). Faltaron `b-f2` y `b-f3`, que se hicieron el
+viernes.
+
+Las seis máquinas de siempre, con las mismas IPs y puestos que el 2026-12-09 (A con `lab.hosts`, B
+con `lab-b.hosts`).
+
+### Relojes (2026-12-10, hacia las 14:58 UTC)
+
+`chronyc tracking` en las seis. Todas con el servidor NTP del laboratorio (`0A1693CA`, `atlante`) y
+`Leap status: Normal`.
+
+| hostname | hora UTC al mirar | `System time` (desfase con el NTP) |
+|---|---|---|
+| pc-1427 | 14:58:34.389 | 2,998 µs lento |
+| pc-1423 | 14:58:49.631 | 0,724 µs lento |
+| pc-1426 | 14:58:55.668 | 0,030 µs rápido |
+| pc-1424 | 14:58:58.029 | 0,156 µs rápido |
+| pc-1416 | 14:59:09.409 | 7,778 µs rápido |
+| pc-1415 | 14:59:21.459 | 2,120 µs lento |
+
+La mayor diferencia entre dos máquinas es de unos 11 µs. El `clocks.txt` de cada ejecución da el
+desfase de cada una frente a `pc-1426`. Con el B arrancado, `node.sh status` dio 1 ms como máximo
+(`offset_ms`).
+
+### Red
+
+- Entre las máquinas del laboratorio: `net_check.sh` desde `pc-1426` dio todos los puertos `open`,
+  con cada diseño arrancado.
+- El portátil, en la wifi eduroam, tenía la IP `10.195.11.252`. Se corrigió `RESULTS_URL` en
+  `lab.hosts` y `lab-b.hosts` en la sala.
+
+### Incidencias de las máquinas
+
+- **`pc-1415`:** un compañero lo usó (un juego en el navegador) desde las 16:32, durante
+  `a-c2`, que tenía a `pc-1415` como uno de sus dos trabajadores. Gastó 1,5–2,3 núcleos fuera de
+  los contenedores (`results/lab-2026-12-10-a-c2/README.md`).
+- **`pc-1415`, MongoDB:** su miembro de `boogle-rs1` (el primario) se cayó solo durante la carga
+  base del B, a las 19:01:12, con un pánico de WiredTiger. Docker lo rearrancó en 2 s
+  (`results/lab-2026-12-10-b-load/README.md`).
+
+## Sesión 2026-12-11 (reserva)
+
+Paquete desplegado: el mismo, `lab-2026-12-10` (`cce11a9`). Ejecuciones:
+`results/lab-2026-12-11-b-load/`, `-b-f2/`, `-b-f3/` y `-b-f4/`. Dirigió Tomás, con su portátil, de
+09:15 a 10:45 (hora de la sala). Solo el Diseño B, con `lab-b.hosts`, en las mismas seis máquinas.
+
+### Relojes (2026-12-11, hacia las 09:21 UTC)
+
+`chronyc tracking` en las seis. Todas con `0A1693CA` (`atlante`) y `Leap status: Normal`.
+
+| hostname | hora UTC al mirar | `System time` (desfase con el NTP) |
+|---|---|---|
+| pc-1416 | 09:21:07.132 | 0,040 µs rápido |
+| pc-1426 | 09:21:34.399 | 0,039 µs rápido |
+| pc-1415 | 09:21:34.468 | 2,759 µs lento |
+| pc-1423 | 09:21:51.335 | 0,031 µs lento |
+| pc-1424 | 09:21:57.429 | 0,015 µs rápido |
+| pc-1427 | 09:22:16.178 | 0,104 µs rápido |
+
+La mayor diferencia entre dos máquinas es de unos 3 µs. `node.sh status` dio 1 ms como máximo.
+
+### Red
+
+- `net_check.sh` desde `pc-1426` dio todos los puertos `open`.
+- El portátil tenía la IP `10.195.34.124`. Se corrigió `RESULTS_URL` en `lab.hosts` y
+  `lab-b.hosts` antes de servir el paquete.
+
+### Incidencias de las máquinas
+
+- **`pc-1415`, MongoDB:** su miembro de `boogle-rs1` se cayó otra vez solo durante la carga base, a
+  las 09:33:23, esta vez con una violación de segmento. Docker lo rearrancó
+  (`results/lab-2026-12-11-b-load/README.md`). Dos caídas del mismo proceso en la misma máquina, las
+  dos en la carga base: no se sabe si es la máquina o MongoDB.
+- **`pc-1416`:** se apagó solo hacia las 10:38, justo después de la ventana medida de `b-f4`. Se
+  encendió a mano y Docker rearrancó sus contenedores con sus logs
+  (`results/lab-2026-12-11-b-f4/README.md`).

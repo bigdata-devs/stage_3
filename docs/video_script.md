@@ -159,18 +159,18 @@ minutes after the restoration. The edit speeds up the waits (×4–×8, with a c
   `docker logs boogle-$M-worker-1 2>&1 | grep "attempt=2"`. The tasks `pc-1424` held, claimed again
   by another worker once their lease ran out.
 - **Sixth computer screen, second 150, while `pc-1424` is still down:** the line `block.sh` prints
-  for `control reconcile-during`: `[CONTROL] reconcile finished … lost=0 … stale=… in_progress=…`.
-  Books indexed after the loaded snapshot was exported are `stale`, and the books the dead machine
-  was working on are `in_progress`: delayed or temporarily unreachable, **not lost**. This is
-  exactly the distinction §5.3 of the statement asks for.
+  for `control reconcile-during`. In the recorded run it reads `lost=0 … stale=0 in_progress=0
+  intact=1180 retried_tasks=4`: by second 150 the four tasks `pc-1424` held had been taken over
+  (second 89) and the batch was already visible on the three surviving workers (second 146), so
+  every book is intact while a machine is still down. A book still being worked on would show as
+  `in_progress`, and one indexed but not yet in the served snapshot as `stale`: delayed, **not
+  lost**. This is the distinction §5.3 of the statement asks for.
 - **Sixth computer screen, about second 480, when the window closes:** the `control reconcile-after`
-  line: `lost=0 corrupt=0 duplicated=0 … stale=0 in_progress=0 intact=… retried_tasks=N`, where
-  `retried_tasks` counts the tasks another worker took over. (The run's repository summary,
+  line: `lost=0 corrupt=0 duplicated=0 … stale=0 in_progress=0 intact=1180 retried_tasks=4`.
+  `retried_tasks` counts every task with more than one attempt in the whole database, not only in
+  this block; in `a-f1` the four are all from this fault. (The run's repository summary,
   `results/<run_id>/summary.md`, section "Integrity (§5.3)", puts the two reconciliations side by
-  side.)
-
-In the captions, `N` is a placeholder: replace it with the real `retried_tasks` number of the
-recorded run when editing.
+  side and lists those tasks.)
 
 > Captions, in order:
 > - *Second 59: a batch of 20 new books is submitted, one second before the fault, so the failing
@@ -180,13 +180,12 @@ recorded run when editing.
 >   errors.*
 > - *The tasks `pc-1424` held are taken over by another worker when their lease expires
 >   (`attempt=2`).*
-> - *Second 150, reconciliation while the node is down: `lost=0`. Its unfinished books are
->   `in_progress`; books newer than the loaded snapshot are `stale`. Temporarily invisible, not
->   lost.*
+> - *Second 150, reconciliation while the node is down: `lost=0`, all 1,180 books intact. The 4
+>   tasks of `pc-1424` were already taken over, and the new batch is visible on the three
+>   surviving workers.*
 > - *Second 180: `pc-1424` is restored, loads the current snapshot and joins the pool again.*
-> - *End of the window, second reconciliation: `lost=0`, `stale=0`, every book intact, and
->   `retried_tasks=N` is the proof of the takeover. Nothing was lost; what was delayed became
->   visible.*
+> - *End of the window, second reconciliation: `lost=0`, 1,180 books intact, and
+>   `retried_tasks=4`: the four tasks taken over. Nothing was lost.*
 
 ### 6. Design B deployed
 
@@ -207,16 +206,17 @@ recorded run when editing.
 The same recording as scene 5, shorter in the edit: the batch submitted one second before the kill,
 the gateway counter losing `pc-1424` with `errors=0`, `attempt=2` in a surviving worker, and the
 two `reconcile finished` lines on the sixth computer. Design B has no snapshots, so no book is ever
-`stale`: while the node is down its unfinished books are `in_progress`, and every published book
-stays visible through the surviving members of the shard; after the window, `lost=0` and
-`retried_tasks=N`, as in Design A.
+`stale`, and every published book stays visible through the surviving members of the shard. In
+the recorded run both lines read `lost=0 … intact=1110 retried_tasks=3`. Only 1 of those 3 tasks
+is from this fault (book 24967, taken over by `pc-1423` at second 89); the other 2 are from the
+base load of `b-load`, because `retried_tasks` counts the whole database
+(`results/lab-2026-12-10-b-f1/README.md`).
 
 > Captions:
 > - *The same fault in Design B: `pc-1424` also holds a copy of the lower shard, which keeps two of
 >   its three members and goes on serving. Run `lab-2026-12-10-b-f1`.*
-> - *Reconciliation while the node is down: `lost=0`; its unfinished tasks are `in_progress`, and
->   the shard's surviving members keep every published book visible. After the window: `lost=0`,
->   `retried_tasks=N`.*
+> - *Reconciliation while the node is down and after the window: `lost=0`, all 1,110 books intact.
+>   The one task `pc-1424` held was taken over by `pc-1423` (`attempt=2`).*
 
 ### 8. Where the evidence is
 

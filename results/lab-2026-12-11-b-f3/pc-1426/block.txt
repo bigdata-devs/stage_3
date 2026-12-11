@@ -1,0 +1,29 @@
+run lab-2026-12-11-b-f3
+block fault
+machine pc-1426
+machine_kind loadgen
+design b
+hostname pc-1426
+batch fault-3
+failed pc-1424,pc-1415,pc-1416
+gateway http://10.22.146.91:7003
+k6 grafana/k6:2.4.0 (docker)
+clients 25 levels 1,25,100,200 repetitions 3 ramp_s 10 hold_s 30 warmup_s 20
+lead_s 120 k6_lead_s 30 kill_at_s 60 batch_lead_s 1 during_at_s 150 restore_at_s 180 window_s 480
+block_started_at 2026-12-11T10:03:19.021Z
+second_0 2026-12-11T10:05:19.000Z
+planned_kill_at 2026-12-11T10:06:19.000Z
+planned_restore_at 2026-12-11T10:08:19.000Z
+k6_fault_started_at 2026-12-11T10:04:49.003Z
+control_batch_started_at 2026-12-11T10:05:19.003Z
+control_reconcile-during_started_at 2026-12-11T10:07:49.002Z
+control_reconcile-during_finished_at 2026-12-11T10:07:54.691Z
+control_reconcile-during_exit 0
+control_batch_finished_at 2026-12-11T10:13:19.305Z
+control_batch_exit 0
+k6_fault_finished_at 2026-12-11T10:13:31.816Z
+k6_fault_exit 99
+control_reconcile-after_started_at 2026-12-11T10:13:32.384Z
+control_reconcile-after_finished_at 2026-12-11T10:13:37.001Z
+control_reconcile-after_exit 0
+block_finished_at 2026-12-11T10:13:37.005Z

@@ -1,0 +1,15 @@
+run lab-2026-12-11-b-f2
+machine pc-1416
+hostname pc-1416
+signal SIGKILL
+planned_kill_at 2026-12-11T09:49:01.000Z
+action kill
+kill_started_at 2026-12-11T09:49:01.002Z
+kill_finished_at 2026-12-11T09:49:01.572Z
+killed boogle-pc-1416-worker-1,boogle-pc-1416-mongos-1,boogle-pc-1416-consul-1,boogle-pc-1416-mongo-rs1-1
+kept boogle-pc-1416-sampler-1
+planned_restore_at 2026-12-11T09:51:01.000Z
+action restore
+restore_started_at 2026-12-11T09:51:01.003Z
+healthy_at 2026-12-11T09:51:07.395Z
+restored boogle-pc-1416-worker-1,boogle-pc-1416-mongos-1,boogle-pc-1416-consul-1,boogle-pc-1416-mongo-rs1-1
