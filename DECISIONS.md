@@ -2793,13 +2793,16 @@ descarga solo las de su tipo.)*
   Markdown, con sus run IDs y unidades, y un CSV con los valores de cada tabla y cada gráfica.
   - Leen lo que `runreport` ya escribió en `results/<run_id>/` (`summary.md`, `timeline.csv`,
     `resources.csv`): no se vuelve a medir ni a calcular nada que `runreport` ya calcula.
-  - Python 3.10 o posterior. Las tablas solo usan la biblioteca estándar; las gráficas usarán
-    matplotlib, que se anota junto al script que la necesite.
+  - Python 3.10 o posterior. Las tablas solo usan la biblioteca estándar; las gráficas usan
+    matplotlib 3.7 o posterior, que se anota en el script que la necesita. Cada gráfica sale a
+    `docs/figures/` en PDF (para el informe) y PNG (para el README), sin fecha en sus metadatos,
+    para que repetir el script dé los mismos ficheros. Su vista en tabla es la tabla de
+    `docs/analysis/` de la que sale.
   - Lo generado no se edita a mano: se cambia el script y se vuelve a ejecutar.
 - **Alternativa descartada:** hacerlo en Go, dentro de `runreport`. Todo quedaría en un lenguaje,
   pero la biblioteca estándar de Go no dibuja gráficas y habría que añadir una dependencia nueva.
 - **Primer script:** `scripts/compare_designs.py`, las tablas de escala A frente a B
-  (`docs/analysis/scaling.md` y `scaling.csv`).
+  (`docs/analysis/scaling.md` y `scaling.csv`); sus gráficas, `scripts/scaling_figures.py`.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
