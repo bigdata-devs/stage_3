@@ -257,8 +257,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     `docs/figures/corpus_*`, de `scripts/corpus_figures.py`): tiempo por franja de frecuencia,
     tamaño por libro y extrapolación a 10.000 y 70.000 libros. El tamaño de MongoDB se midió en el
     portátil con los 1.220 libros (`results/laptop-2026-12-11-b-size/`), porque el laboratorio no lo
-    guardó. **Siguiente:** decidir si se arregla en `runreport` el grupo de la pasarela (abajo) y
-    después la recomendación.
+    guardó. **Siguiente:** la recomendación.
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -301,9 +300,11 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       medida limpia.
     - **Respuestas viejas al cambiar de snapshot** en el A (`a-c4`, `a-c3`, `a-f2`), como en el
       ensayo.
-    - **`runreport` no da el grupo de la pasarela** ("not recorded" en todos los `summary.md`): el
-      log recogido empieza con el bloque y no hay ninguna línea de grupo antes de la caída. El
-      tamaño segundo a segundo sí está en `timeline.csv` (`routing_backends`).
+    - ~~**`runreport` no da el grupo de la pasarela** en F2–F4 ("not recorded" en `summary.md`)~~:
+      arreglado el 2026-12-11. La pasarela solo apunta su grupo cuando cambia y el log recogido
+      empieza con el bloque; si no hay línea antes de la caída, el grupo de antes son las
+      instancias que respondieron por la pasarela en los 30 s previos (4 en todas). Resúmenes y
+      `timeline.csv` de las 5 caídas regenerados.
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
   antes de la entrega (decidido por Tomás el 2026-12-05: el informe va al final, sin borradores
@@ -405,7 +406,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `feat: add the corpus scale analysis of design a and design b`
+**Último commit (asunto):** `fix: infer the gateway's routing pool before a fault from its answers`
 
 ---
 

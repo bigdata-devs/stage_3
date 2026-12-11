@@ -118,13 +118,15 @@ Every computer and container, window by window, is in resources.csv.
 
 |  | Ready instances (probe) | Routing pool (gateway) |
 |---|---|---|
-| Size before the fault → while down | not recorded | not recorded |
-| First left (s after the kill) | — | — |
-| All failed ones left (s after the kill) | — | — |
-| First back (s after healthy) | — | — |
-| All back (s after healthy) | — | — |
+| Size before the fault → while down | not recorded | 4 → 0 |
+| First left (s after the kill) | — | 5.506 |
+| All failed ones left (s after the kill) | — | 11.965 |
+| First back (s after healthy) | — | -20.444 |
+| All back (s after healthy) | — | -1.993 |
 
 Kill: the first kill started; healthy: the last failed machine passed its health checks again. A negative delay means the pool changed before that moment.
+
+The gateway logs its routing pool only when it changes, and its log of this run records no change before the kill: the routing pool before the fault is the 4 backends that answered searches through the gateway in the 30 s before the kill (10.22.146.79:7000, 10.22.146.80:7000, 10.22.146.87:7000, 10.22.146.88:7000).
 
 ## Integrity (§5.3)
 

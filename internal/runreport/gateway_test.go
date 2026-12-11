@@ -113,3 +113,70 @@ func TestSummarySaysWhenTheRunHasNoGatewayLog(t *testing.T) {
 		t.Fatalf("summary:\n%s", output.String())
 	}
 }
+
+func runWithoutPoolBeforeTheKill() Run {
+	run := faultRun()
+	run.Membership = []MembershipChange{{At: second(2.2), Backends: []string{"x"}}, {At: second(4.1), Backends: []string{"x", "y"}}}
+	run.GatewayAnswers = []GatewayAnswer{
+		{At: second(-40), Status: 200, Upstreams: []string{"v"}},
+		{At: second(0.5), Status: 200, Upstreams: []string{"x"}},
+		{At: second(1), Status: 200, Upstreams: []string{"z", "y"}},
+		{At: second(1.5), Status: 503, Upstreams: []string{"w"}},
+		{At: second(2.5), Status: 200, Upstreams: []string{"u"}},
+	}
+	return run
+}
+
+func TestRoutingPoolBeforeTheFaultComesFromTheAnswersWhenTheLogHasNone(t *testing.T) {
+	run := runWithoutPoolBeforeTheKill()
+
+	inferred, found := run.InferredPool()
+	routing := poolChanges(routingPoints(run.RoutingChanges()), run.FirstKill(), run.FirstRestore())
+
+	if !found || !slices.Equal(inferred.Backends, []string{"x", "y"}) || !inferred.At.Equal(second(-28.1)) {
+		t.Fatalf("inferred pool = %+v, found %v; want x and y, 30 s before the kill", inferred, found)
+	}
+	if routing.Before != 2 || routing.Smallest != 1 || !routing.FirstLeft.Equal(second(2.2)) || !routing.AllBack.Equal(second(4.1)) {
+		t.Fatalf("routing pool = %+v", routing)
+	}
+	if seconds := BuildTimeline(run); seconds[0].Routing != 2 || seconds[2].Routing != 1 {
+		t.Fatalf("routing in seconds 0 and 2 = %d, %d; want 2 and 1", seconds[0].Routing, seconds[2].Routing)
+	}
+}
+
+func TestSummarySaysWhereTheRoutingPoolBeforeTheFaultCameFrom(t *testing.T) {
+	run := runWithoutPoolBeforeTheKill()
+	output := &bytes.Buffer{}
+
+	if err := WriteSummary(output, run, BuildTimeline(run)); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, expected := range []string{"| Size before the fault → while down | 2 → 1 | 2 → 1 |",
+		"the routing pool before the fault is the 2 backends that answered searches through the gateway in the 30 s before the kill (x, y)."} {
+		if !strings.Contains(output.String(), expected) {
+			t.Fatalf("summary lacks %q:\n%s", expected, output.String())
+		}
+	}
+}
+
+func TestRoutingPoolIsOnlyInferredWhenTheLogHasNoneBeforeTheKill(t *testing.T) {
+	recorded := faultRun()
+	recorded.GatewayAnswers = runWithoutPoolBeforeTheKill().GatewayAnswers
+	silent := runWithoutPoolBeforeTheKill()
+	silent.GatewayAnswers = []GatewayAnswer{}
+	output := &bytes.Buffer{}
+
+	if _, found := recorded.InferredPool(); found || len(recorded.RoutingChanges()) != len(recorded.Membership) {
+		t.Fatalf("inferred a pool although the log records one before the kill: %+v", recorded.RoutingChanges())
+	}
+	if _, found := silent.InferredPool(); found {
+		t.Fatal("inferred a pool with no answer before the kill")
+	}
+	if err := WriteSummary(output, silent, BuildTimeline(silent)); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "| Size before the fault → while down | 2 → 1 | not recorded |") {
+		t.Fatalf("summary:\n%s", output.String())
+	}
+}

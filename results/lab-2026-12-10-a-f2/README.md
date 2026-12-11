@@ -29,10 +29,12 @@ machines killed at second 60 and restored at second 180: `pc-1424` and `pc-1416`
 - **Routing**, from the gateway log (`pc-1427/boogle-pc-1427-nginx-1.txt.gz`, `[GATEWAY] routing
   membership`): 4 → 3 instances at 17:47:53.2 (6.2 s after the kill), 3 → 2 at 17:47:57.8
   (10.8 s), and back to 4 at 17:49:49.3, 3.9 s before the last machine passed its health checks.
-  `summary.md` says "not recorded" for the gateway column because this run's gateway log has no
-  membership line before the kill to start from (each send covers only its own run). The probe
-  column there has the same story: 4 → 2, the first left 6.0 s and the second 11.0 s after the
-  kill.
+  This run's gateway log has no membership line before the kill (each send covers only its own
+  run), so the gateway column of `summary.md` takes the pool before the fault, 4, from the
+  backends that answered searches through the gateway in the 30 s before the kill (added to
+  `runreport` on 2026-12-11; it said "not recorded" before). Its "All back" (-5.853 s) is a 3 ms
+  return to 4 instances at 17:49:47.381, before the lasting one at 17:49:49.3. The probe column
+  tells the same story: 4 → 2, the first left 6.0 s and the second 11.0 s after the kill.
 - **Takeover:** 7 index tasks that the two machines held were claimed again at 17:48:16.3–16.9,
   29 s after the kill: 5 by `pc-1415` and 2 by `pc-1423`. All ended `done`. With the 4 of `a-f1`,
   they are the 11 `retried_tasks` of the reconciliations (the count covers the whole database).
