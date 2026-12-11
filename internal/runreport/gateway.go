@@ -3,6 +3,8 @@ package runreport
 import (
 	"bufio"
 	"io"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -111,4 +113,44 @@ func upstreamList(text string) []string {
 		}
 	}
 	return upstreams
+}
+
+const answeringWindow = 30 * time.Second
+
+// RoutingChanges lists the changes of the gateway's routing pool. The gateway logs its pool only
+// when it changes, so a log collected from the start of the block may record none before the
+// first kill: then the list starts with InferredPool.
+func (run Run) RoutingChanges() []MembershipChange {
+	inferred, found := run.InferredPool()
+	if !found {
+		return run.Membership
+	}
+	return append([]MembershipChange{inferred}, run.Membership...)
+}
+
+// InferredPool is the gateway's routing pool before the first kill when its log records no pool
+// at or before that kill: the backends that answered searches through the gateway, with status
+// 200, in the 30 s before the kill, dated at the start of those 30 s. Found is false when the log
+// records the pool, when no machine was failed, or when no search was answered in those 30 s.
+func (run Run) InferredPool() (MembershipChange, bool) {
+	kill := run.FirstKill()
+	if kill.IsZero() || slices.ContainsFunc(run.Membership, func(change MembershipChange) bool { return !change.At.After(kill) }) {
+		return MembershipChange{}, false
+	}
+	from := kill.Add(-answeringWindow)
+	backends := answeringBackends(run.GatewayAnswers, from, kill)
+	if len(backends) == 0 {
+		return MembershipChange{}, false
+	}
+	return MembershipChange{At: from, Backends: backends}, true
+}
+
+func answeringBackends(answers []GatewayAnswer, from time.Time, to time.Time) []string {
+	answering := map[string]bool{}
+	for _, answer := range answers {
+		if answer.Status == 200 && len(answer.Upstreams) > 0 && !answer.At.Before(from) && answer.At.Before(to) {
+			answering[answer.Upstreams[len(answer.Upstreams)-1]] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(answering))
 }

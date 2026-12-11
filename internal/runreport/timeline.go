@@ -13,7 +13,8 @@ const unknown = -1
 
 // Second is one second of the timeline, counted from the block's second 0: the searches that
 // ended in it, and at its end the k6 clients, the ready search instances the probe saw and the
-// backends of the gateway's routing pool (unknown, -1, before the first record of each), the
+// backends of the gateway's routing pool (unknown, -1, before the first record of each; for the
+// pool, before the first change or the pool inferred from the gateway's answers), the
 // requests the gateway retried on another instance and the stale answers it passed on (unknown
 // without a gateway log), plus what happened in it.
 type Second struct {
@@ -45,7 +46,7 @@ func BuildTimeline(run Run) []Second {
 		start := origin.Add(time.Duration(offset) * time.Second)
 		end := start.Add(time.Second)
 		seconds = append(seconds, Second{Offset: offset, Start: start, LoadStats: loadStats(bySecond[offset]),
-			Clients: clientsAt(run.K6.Clients, end), Ready: readyAt(readyChanges, end), Routing: routingAt(run.Membership, end),
+			Clients: clientsAt(run.K6.Clients, end), Ready: readyAt(readyChanges, end), Routing: routingAt(run.RoutingChanges(), end),
 			Retried: unknown, StaleAnswers: unknown, Events: []string{}})
 	}
 	addGatewayAnswers(seconds, run.GatewayAnswers, origin)

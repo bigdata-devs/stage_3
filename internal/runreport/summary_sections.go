@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -170,7 +171,7 @@ func (report *markdown) pools(run Run) {
 		return
 	}
 	ready := poolChanges(readyPoints(run.ReadyChanges()), kill, restore)
-	routing := poolChanges(routingPoints(run.Membership), kill, restore)
+	routing := poolChanges(routingPoints(run.RoutingChanges()), kill, restore)
 	rows := [][]string{
 		{"Size before the fault → while down", sizes(ready), sizes(routing)},
 		{"First left (s after the kill)", delay(ready.FirstLeft, kill), delay(routing.FirstLeft, kill)},
@@ -184,6 +185,12 @@ func (report *markdown) pools(run Run) {
 	report.line("Kill: the first kill started; healthy: the last failed machine passed its health checks again. " +
 		"A negative delay means the pool changed before that moment.")
 	report.line("")
+	if inferred, found := run.InferredPool(); found {
+		report.line("The gateway logs its routing pool only when it changes, and its log of this run records no change "+
+			"before the kill: the routing pool before the fault is the %d backends that answered searches through the gateway "+
+			"in the %.0f s before the kill (%s).", len(inferred.Backends), answeringWindow.Seconds(), strings.Join(inferred.Backends, ", "))
+		report.line("")
+	}
 }
 
 func sizes(changes PoolChanges) string {
