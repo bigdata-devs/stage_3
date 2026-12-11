@@ -47,3 +47,6 @@ deploy/cluster/single-host-b.hosts
 
 # Lab bundles built by scripts/bundle.sh (DECISIONS.md #21)
 dist/
+
+# Bytecode Python writes when an analysis script loads another (DECISIONS.md #29)
+__pycache__/
