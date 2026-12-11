@@ -2825,6 +2825,23 @@ descarga solo las de su tipo.)*
   con otras lecturas o más shards, y la extrapolación lineal a 70.000 libros. El documento dice
   qué experimento resolvería cada uno.
 
+## #31 — La página web de búsqueda entra en el repositorio como extra
+
+- **Fecha:** 2026-12-11. **Decidida por:** Tomás (Integrador), en el chat, antes de pasar el relevo
+  a Javier. La página la hizo Javier; se dejó fuera de git hasta después de la S3 (decidido por
+  Tomás el 2026-12-07), para no tocar nada probado antes de medir.
+- **Decisión:** `web/` entra tal cual: una página estática (HTML, CSS y JavaScript, sin
+  compilación ni dependencias) que llama solo a la API pública de la pasarela (`GET /search`,
+  `GET /search/filters`, `GET /books/{id}`, puerto 7003) con la política CORS que ya tiene el rol
+  de búsqueda. Tiene un modo sin clúster (`?demo=1`) con las respuestas esperadas de las consultas
+  fijas. Cómo usarla, en `web/README.md`.
+- **Por qué:**
+  - No cambia ningún servicio, despliegue ni medida: lo medido en el laboratorio sigue valiendo.
+  - Sirve para enseñar el buscador en la defensa; con ella en git, el árbol de trabajo queda limpio.
+- **Lo que no es:** no puntúa (el enunciado no pide interfaz y `CLAUDE.md` §1 dice "no UI"), así
+  que el informe la nombra como mucho como extra. No se cambia CORS para que la página lea
+  `X-Served-By`: tocaría código ya probado en el laboratorio.
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

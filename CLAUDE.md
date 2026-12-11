@@ -410,6 +410,7 @@ stage_3/
 ├── dist/<ref>/                  # lab bundle built by scripts/bundle.sh (source + images + fetch.sh); ignored (DECISIONS #21)
 ├── dist/{control,outbox,incoming}/  # results on their way off the lab (scripts/collect.sh); ignored (DECISIONS #24)
 ├── test/load/results/
+├── web/                         # static demo search page over the gateway's public API; not graded (DECISIONS #31)
 └── results/<run_id>/            # raw benchmark/chaos output, one folder per run, never overwritten
 ```
 
