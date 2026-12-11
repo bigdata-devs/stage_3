@@ -248,8 +248,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     - la revisión de fin de la Fase 4 está hecha.
   - **Hecho (2026-12-11):** las tablas de escala A frente a B, con run IDs y unidades
     (`docs/analysis/scaling.md`, de `scripts/compare_designs.py`, #29): capacidad con garantía,
-    búsquedas/s y p95 por nivel de clientes, dónde se para cada diseño, coste y frescura.
-    **Siguiente:** sus gráficas.
+    búsquedas/s y p95 por nivel de clientes, dónde se para cada diseño, coste y frescura. Y sus
+    cuatro gráficas (`docs/figures/scaling_*`, de `scripts/scaling_figures.py`): capacidad,
+    latencia en C4, CPU a 200 clientes y frescura. **Siguiente:** la comparación de las caídas
+    (disponibilidad e integridad, F1–F3).
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -390,7 +392,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `fix: write the analysis tables with lf line endings`
+**Último commit (asunto):** `feat: add the scaling figures of design a and design b`
 
 ---
 
