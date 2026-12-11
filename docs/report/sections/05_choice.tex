@@ -1,0 +1,146 @@
+\section{Design choice}
+\label{sec:choice}
+
+\subsection{Recommendation}
+\label{sec:recommendation}
+
+\begin{keybox}
+\textbf{We recommend Design~A (complete local index copies) for the tested workload}: a digital library with
+many searches and occasional updates, on the order of a thousand books. Its price is freshness: a new book
+becomes searchable after about a minute instead of milliseconds, which such a library can accept.
+\end{keybox}
+
+\begin{table}[H]
+\centering\small
+\caption{The results behind the choice, side by side (details and run IDs in Section~\ref{sec:results}).}
+\label{tab:sidebyside}
+\begin{tabularx}{\textwidth}{L{4.3cm}YYL{3.0cm}}
+\toprule
+\textbf{Measure} & \textbf{Design A} & \textbf{Design B} & \textbf{Runs} \\
+\midrule
+Capacity with guarantee, 4 workers & 33,781 $\pm$ 462 searches/s (200 clients, p95 11.9 ms) & 206 $\pm$ 2 searches/s (25 clients, p95 199 ms) & \run{lab-2026-12-10-a-c4}, \run{-b-c4} \\
+Capacity from 1 to 4 workers & 20,127 $\to$ 33,781 searches/s & 189 $\to$ 206 searches/s & base to C4 \\
+What stopped it & the load generator (11.2 of 12 cores) from C3 on & one \code{mongod} on \code{pc-1427} (11.98 of 12) at every size & Table~\ref{tab:stop} \\
+CPU per 1,000 searches/s (C4) & 0.47 cores & 69 cores & Table~\ref{tab:cost} \\
+Median latency by band, C4 & 0.5--0.7 ms in every band & 0.7 ms (stop word) to 135 ms (common) & Table~\ref{tab:bands} \\
+Freshness of a new book (median) & 44--57 s & 1--4 ms & Table~\ref{tab:freshness} \\
+Indexing during the update & 41,084--54,177 postings/s & 18,966--29,363 postings/s & Table~\ref{tab:freshness} \\
+1 and 2 computers down (F1, F2) & no failed search, no second without service & no failed search, no second without service & Table~\ref{tab:availability} \\
+3 computers down (F3) & 4 failed of 2,114,045; no second without service (within A's limit) & 10,951 failed of 31,951; 6 s without service (limit test) & \run{-a-f3}, \run{-b-f3} \\
+Books lost after the faults & none in 3 runs & none in 4 runs (6 index tasks failed in F3, retried after the window) & Table~\ref{tab:integrity} \\
+Stale answers during faults & 5 to 22,453 per run, while switching snapshots & none & Table~\ref{tab:availability} \\
+Index memory per search instance & $\sim$285 KB per book (291 MB for 1,020 books) & none & Table~\ref{tab:size} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+What decided it:
+
+\begin{enumerate}
+  \item \textbf{Capacity.} A serves between 107 and 173 times more searches per second than B at every size, and
+    its measured ceiling is the load generator's, not its own. B does not scale with the workers at all: every
+    search goes through the primary of \code{boogle}, and that one process saturates \code{pc-1427} with one worker
+    as with four.
+  \item \textbf{Latency that does not depend on the word.} A answers a common word as fast as a rare one. B's time
+    grows with the length of the postings list (about 11 times from a rare word to a common one), and the lists
+    grow with the corpus.
+  \item \textbf{Availability under faults.} A kept serving with 3 of its 5 computers down, with 4 failed searches
+    in 2.1~million and no second without service. B was continuously available within its declared limit (2
+    computers) and lost service for 6~s and 16~s beyond it, when a shard had no primary.
+  \item \textbf{Cost.} About 0.5 CPU cores per 1,000 searches/s against 69, on the same five computers and about
+    the same total memory.
+\end{enumerate}
+
+\subsection{Trade-offs that mattered}
+\label{sec:tradeoffs}
+
+\begin{itemize}
+  \item \textbf{Speed against freshness.} A searches a local copy, so it is fast and independent of MongoDB while
+    searching, and it pays with about a minute of delay and with stale answers during a snapshot switch, when for
+    a few seconds one instance answers from the new version and another from the old one. B always answers from
+    the latest index.
+  \item \textbf{Memory against a shared bottleneck.} A copies the whole index into every search instance; B keeps
+    one partitioned copy, but then every search depends on the shard primaries, and in this lab on one computer.
+  \item \textbf{Fault tolerance against partitioning.} With five computers, A tolerates three losses and B two:
+    splitting the index into two replica sets means each one can lose only one of its members.
+  \item \textbf{Indexing.} A indexed the updates about twice as fast; in B the writes compete with every search
+    for the same primaries. These runs do not isolate the cause.
+\end{itemize}
+
+\subsection{Checking the hypotheses}
+\label{sec:hyp}
+
+\begin{itemize}
+  \item \emph{A searches faster and scales almost linearly with the instances:} faster, yes, by two orders of
+    magnitude. Linear scaling could not be confirmed past C2, because the load generator saturated first.
+  \item \emph{A uses more memory and shows updates later (about 34~s to 2.5~min):} yes, about 285~KB per book in
+    each instance and 44--57~s of freshness.
+  \item \emph{B sees updates within seconds:} yes, within milliseconds.
+  \item \emph{B can saturate on \code{pc-1427}, where every search is merged:} yes, but the saturated process is the
+    \code{mongod} primary of \code{boogle} on that computer, not the \code{mongos} that merges the results.
+  \item \emph{B's searches suffer while indexing:} partly. Its p95 rose from 199 to about 321~ms while a batch was
+    indexed, with the mean barely changing (121 to 128~ms); A's went from 1.1 to about 1.6~ms.
+\end{itemize}
+
+\subsection{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{The index must fit in each search instance's memory.} At about 285~KB per book, a worker's
+    15.5~GiB holds about 58,000 books before counting the operating system, the other containers, Go's garbage
+    collector and the second snapshot held during a switch; Project Gutenberg has about 70,000.
+  \item \textbf{A minute of freshness, and stale answers while it passes,} measured with batches of 35 books; a
+    much larger update means a larger snapshot to export and load.
+  \item \textbf{Components A still depends on.} The gateway, the Consul server and Garage (one node) run on
+    \code{pc-1427}, outside A's declared limit, and no fault test stopped it. Ingestion and indexing need two of
+    the three MongoDB members; without that majority A's searches should keep answering from the last snapshot,
+    but no run of A took the majority away.
+  \item \textbf{A small corpus}: 1,220 books against about 70,000; the extrapolation assumes every size grows in
+    proportion to the books.
+  \item \textbf{One kind of fault}: process stops. Network disconnection and empty replacement nodes were not
+    compared.
+\end{itemize}
+
+\subsection{What would change the decision}
+\label{sec:change}
+
+\begin{itemize}
+  \item \textbf{A catalogue beyond about 50,000 books}, or search instances with less memory: A's full copies stop
+    fitting. Then Design~B, or a Design~A whose instances each hold one partition in memory.
+  \item \textbf{Updates that must be searchable within seconds}, such as a news archive: Design~B, whose freshness
+    was milliseconds.
+  \item \textbf{A write-heavy workload} with frequent snapshots, where A's export and load would run almost
+    continuously.
+\end{itemize}
+
+\subsection{Inconclusive results and the experiments that would resolve them}
+\label{sec:inconclusive}
+
+\begin{itemize}
+  \item \textbf{A's real capacity.} From C3 on the load generator used 11.2 of its 12 cores while A's busiest
+    worker used 3.3--4.4 of 8, so 33,781 searches/s is a lower bound for four workers. Running k6 from two load
+    generators at once would find A's own ceiling.
+  \item \textbf{B's capacity with other read settings.} B was limited by one \code{mongod} primary on
+    \code{pc-1427}, read with \code{primaryPreferred}. Reading from secondaries (\code{nearest}), more shards, or
+    shard primaries away from the infrastructure computer might raise it; a paired run with only that setting
+    changed would tell how far.
+  \item \textbf{The extrapolation to 70,000 books}, linear from 1,220. Loading 10,000 real books in both designs
+    and repeating the C4 run would test it, at the cost of hours of loading per design.
+  \item \textbf{Why B's routing pool empties} under saturation or during an election (Section~\ref{sec:availability}):
+    a run that logs the readiness check's duration and MongoDB's connection pool would confirm or reject the
+    readiness-budget explanation.
+\end{itemize}
+
+\subsection{Remaining work}
+\label{sec:remaining}
+
+\begin{itemize}
+  \item Remove the single computer both designs depend on: three Garage nodes on the data computers, three
+    Consul servers, and more than one gateway entry point.
+  \item Design~B: separate readiness from MongoDB's momentary saturation (a longer budget or a cached result), and
+    a task retry budget longer than a shard election, so that index tasks do not fail during one (\run{-b-f3}).
+  \item Design~A: a restored worker should not re-enter the pool before loading its snapshot
+    (\run{lab-2026-12-10-a-f3}); incremental snapshots would shorten freshness and publication cost.
+  \item Measure what was not: network disconnection and empty replacement nodes, the nominal link speed of the lab
+    network, and rebalancing in Design~B.
+\end{itemize}

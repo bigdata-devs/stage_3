@@ -330,6 +330,16 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       se apuntó (revisión de la Fase 4);
     - `RUNBOOK.md` corrige lo que se esperaba de F3, con lo que pasó en `a-f3` y `b-f3`;
     - la revisión de fin de la Fase 5 está hecha.
+  - **Hecho (2026-12-11, Javier):** el informe completo, `docs/report/report.tex` (con
+    `sections/`) y `docs/report/report.pdf`, 34 páginas, en inglés: las seis partes del §6.1 del
+    enunciado, con portada (nombres e IDs), diagramas de los dos diseños, matrices nodo×tarea,
+    trazas, método, resultados de `docs/analysis/` con run IDs, la elección (#30), las diferencias
+    inevitables (con la velocidad del enlace no apuntada) y el mapa run ID → tabla o figura. Se
+    compila con `latexmk -pdf report.tex` desde `docs/report/`.
+  - **Falta en A2:** el enlace del vídeo (portada y sección 4.8) y los minutos de sus 8 escenas
+    (los huecos `TO FILL`, en rojo); la revisión de Aythami; `README.md` con la estructura del
+    repo; `docs/architecture.md` con los dos diseños; lo esperado de F3 en `RUNBOOK.md`; la matriz
+    en verde; la revisión de fin de la Fase 5.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
@@ -414,12 +424,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
    Release `lab-2026-12-10` (#28, "Logs grandes"). **Lo siguiente es A1, el análisis** (con la
    lista de lo que dejaron la S3 y la reserva para mirar), **y A2, el informe.**
 
-**Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
-2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
-contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
-resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
+**Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
+comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `feat: add the static search page as an ungraded extra`
+**Último commit (asunto):** `docs: add the stage 3 report`
 
 ---
 

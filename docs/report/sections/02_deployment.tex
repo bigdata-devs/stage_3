@@ -1,0 +1,278 @@
+\section{Deployment and coordination}
+\label{sec:deployment}
+
+\subsection{Physical hosts}
+\label{sec:hosts}
+
+All runs used computers of the lab assigned to the course, booted into Fedora Linux~44 with Docker~29.6.2
+and Compose~5.3.1, on the lab's wired network (\code{docs/cluster/inventory.md} records every session).
+Five computers form the cluster; a sixth one, \code{pc-1426}, generates the load and is never
+fault-injected (\#22). \code{pc-1427}, the computer with different hardware, holds the supporting
+infrastructure, so that the four worker computers are identical.
+
+\begin{table}[H]
+\centering\small
+\caption{Computers and what each one runs in each design. Supporting infrastructure is listed apart from the application worker.}
+\label{tab:hosts}
+\begin{tabularx}{\textwidth}{l L{2.6cm} YY}
+\toprule
+\textbf{Computer} & \textbf{Hardware} & \textbf{Design A} & \textbf{Design B} \\
+\midrule
+\code{pc-1427} & i5-12400F, 12 threads, 31.2 GiB & \emph{infra:} gateway, Consul server, Garage, \code{mongod} of \code{rs0} (preferred primary) & \emph{infra:} as in A, plus \code{mongos}, a member of \code{boogle-rs1} and a config server \\
+\code{pc-1424} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent, \code{mongod} of \code{rs0} & worker; Consul agent, \code{mongos}, member of \code{boogle} (= \code{rs0}), config server \\
+\code{pc-1423} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent, \code{mongod} of \code{rs0} & worker; Consul agent, \code{mongos}, member of \code{boogle}, config server \\
+\code{pc-1415} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent & worker; Consul agent, \code{mongos}, member of \code{boogle-rs1} (preferred primary) \\
+\code{pc-1416} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent & worker; Consul agent, \code{mongos}, member of \code{boogle-rs1} \\
+\code{pc-1426} & i5-12400F, 12 threads, 31.2 GiB & \multicolumn{2}{>{\raggedright\arraybackslash}p{10.8cm}}{\emph{load generator:} k6, book mirror, Consul agent, \code{control}, freshness probe, fault launcher, sampler; never fault-injected} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Service replicas, data replicas and threads}
+\label{sec:replicas}
+
+The statement separates a \emph{service replica} (a process that can answer) from a \emph{data replica}
+(a copy of a document, an index or a partition). Table~\ref{tab:replicas} counts both, for the
+four-worker deployment used by the fault runs and the C4 configuration.
+
+\begin{table}[H]
+\centering\small
+\caption{Hosts, worker identities, process replicas, threads and data replicas, reported separately (statement \sect2.1).}
+\label{tab:replicas}
+\begin{tabularx}{\textwidth}{L{4.2cm}YY}
+\toprule
+ & \textbf{Design A} & \textbf{Design B} \\
+\midrule
+Computers with an application worker & 4: \code{pc-1415}, \code{pc-1416}, \code{pc-1423}, \code{pc-1424} & the same 4 \\
+Worker processes & 1 per computer (\code{boogle-<node>-worker-1}) & 1 per computer \\
+Instances of ingestion / indexing / search & 4 / 4 / 4, each on a different computer & 4 / 4 / 4, each on a different computer \\
+Threads inside each worker & 8 ingest claim loops, 8 concurrent index updates, \code{GOMAXPROCS} 8 of 8 CPUs; one goroutine per search request & the same \\
+\midrule
+Books (documents) & 1 copy in Garage (\code{pc-1427}) & 1 copy in Garage (\code{pc-1427}) \\
+Task list & 3 copies (replica set \code{rs0}) & 3 copies (shard \code{boogle}) \\
+Authoritative index (postings, catalogue) & 3 copies (\code{rs0}) & 2 partitions $\times$ 3 copies \\
+Index served to searches & 4 in-memory copies, one per search instance, plus the published snapshot in Garage & none in the search instances: every query reads the shards \\
+Supporting processes & gateway, Consul server, Garage, 3 \code{mongod}, 4 Consul agents & gateway, Consul server, Garage, 6 shard members, 3 config servers, 5 \code{mongos}, 4 Consul agents \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The thread counts are logged by every worker at start-up (\code{[WORKER] concurrency}) and reported in the
+\emph{Threads per worker} table of each fault run's \code{summary.md}, for instance
+\run{lab-2026-12-10-a-f1} and \run{lab-2026-12-11-b-f3}. The scaling configurations (Section~\ref{sec:configs})
+add \emph{computers}, one worker each, so none of them is process-only scaling.
+
+\subsection{Design A: complete local index copies}
+\label{sec:designA}
+
+Figure~\ref{fig:designA} shows Design~A in the lab, as deployed by \code{deploy/design-a/} (cluster file
+\code{deploy/cluster/lab.hosts}, \code{DESIGN=a}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+  comp/.style={draw=#1!75!black, fill=#1!14, rounded corners=2pt, text width=3.55cm, minimum height=0.48cm, align=center, inner sep=1.2pt},
+  ttl/.style={font=\sffamily\scriptsize\bfseries, align=center},
+  machine/.style={draw=infra, thick, rounded corners=4pt, inner sep=3pt, fill=gray!5},
+  sq/.style={draw=#1!75!black, fill=#1!14, rounded corners=1pt, minimum width=0.32cm, minimum height=0.28cm, inner sep=0pt}]
+  \node[ttl] (t26) at (1.9,0.95) {pc-1426 (load generator)};
+  \node[comp=infra] (mir) at (1.9,0.4) {book mirror, Consul agent};
+  \node[comp=infra] (k6) at (1.9,-0.2) {k6 (1--200 clients)};
+  \node[comp=infra] (ctl) at (1.9,-0.95) {control, freshness probe, fault launcher, sampler};
+  \begin{scope}[on background layer]\node[machine, fit=(t26)(mir)(k6)(ctl)] (m26) {};\end{scope}
+  \node[ttl] (t27) at (8.7,0.95) {pc-1427 (infrastructure, data)};
+  \node[comp=infra] (cs) at (6.8,0.4) {Consul server};
+  \node[comp=designA] (gw) at (6.8,-0.4) {gateway :7003\\nginx + consul-template};
+  \node[comp=rszero] (m0) at (10.6,0.4) {\texttt{mongod} rs0 primary};
+  \node[comp=infra] (ga) at (10.6,-0.25) {Garage: books + snapshots};
+  \coordinate (b27) at (8.7,-0.95);
+  \begin{scope}[on background layer]\node[machine, fit=(t27)(cs)(gw)(m0)(ga)(b27)] (m27) {};\end{scope}
+  \draw[->, very thick, designA] (k6.east) -- (k6.east -| gw.west);
+  \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (4.35,-0.2) {GET /search};
+  \foreach \x/\n/\d in {2.0/1424/1, 6.2/1423/1, 10.4/1415/0, 14.6/1416/0} {
+    \ifnum\d=1 \node[ttl] (t\n) at (\x,-2.75) {pc-\n\ (worker, data)};
+    \else \node[ttl] (t\n) at (\x,-2.75) {pc-\n\ (worker)}; \fi
+    \node[comp=designA] (w\n) at (\x,-3.25) {ingest $\cdot$ index $\cdot$ search};
+    \node[comp=designA, fill=designA!35] (r\n) at (\x,-3.85) {index in RAM: snapshot $n$};
+    \node[comp=infra] (a\n) at (\x,-4.45) {Consul agent};
+    \ifnum\d=1 \node[comp=rszero] (d\n) at (\x,-5.05) {\texttt{mongod} rs0 secondary};
+    \else \node[text width=3.55cm, minimum height=0.48cm] (d\n) at (\x,-5.05) {}; \fi
+    \begin{scope}[on background layer]\node[machine, fit=(t\n)(w\n)(r\n)(a\n)(d\n)] (m\n) {};\end{scope}
+  }
+  \draw[very thick, designA] (gw.south) -- (6.8,-1.85);
+  \draw[very thick, designA] (1.4,-1.85) -- (14.0,-1.85);
+  \foreach \x in {1.4, 5.6, 9.8, 14.0} \draw[->, very thick, designA] (\x,-1.85) -- (\x,-2.47);
+  \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (3.5,-1.85) {only to ready instances};
+  \draw[thick, dashed, designA!60!black] (ga.south) -- (10.6,-2.15);
+  \draw[thick, dashed, designA!60!black] (2.6,-2.15) -- (15.2,-2.15);
+  \foreach \x in {2.6, 6.8, 11.0, 15.2} \draw[->, thick, dashed, designA!60!black] (\x,-2.15) -- (\x,-2.47);
+  \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (12.9,-2.15) {download + SHA-256 check};
+  \begin{scope}[shift={(0.3,-6.0)}, every node/.style={anchor=west}]
+    \node[sq=designA] at (0,0) {}; \node at (0.25,0) {application worker};
+    \node[sq=rszero] at (3.4,0) {}; \node at (3.65,0) {MongoDB replica set rs0 (3 members, majority writes)};
+    \node[sq=infra] at (10.9,0) {}; \node at (11.15,0) {supporting infrastructure};
+    \draw[->, very thick, designA] (0,-0.45) -- (0.6,-0.45); \node at (0.7,-0.45) {search requests, routed by readiness};
+    \draw[->, thick, dashed, designA!60!black] (6.0,-0.45) -- (6.6,-0.45); \node at (6.7,-0.45) {snapshot distribution (pointer in MongoDB)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Design A in the lab. Every worker writes postings to the replica set \texttt{rs0} and reads books from Garage (lines omitted). A \texttt{publish} task exports the whole index to Garage; every search instance downloads, verifies and loads it, and answers from memory.}
+\label{fig:designA}
+\end{figure}
+
+\textbf{Where documents and the index live} (Table~\ref{tab:placementA}, from \code{docs/design_a.md}).
+
+\begin{table}[H]
+\centering\small
+\caption{Design A: placement and durability of documents and index.}
+\label{tab:placementA}
+\begin{tabularx}{\textwidth}{L{3.6cm}L{4.2cm}cY}
+\toprule
+\textbf{What} & \textbf{Where} & \textbf{Copies} & \textbf{Durability} \\
+\midrule
+Books & Garage bucket \code{boogle-datalake}, \code{pc-1427} & 1 & survive any worker loss; lost with \code{pc-1427}'s disk (declared dependency) \\
+Task list & MongoDB replica set \code{rs0} & 3 & \code{w: majority}: an acknowledged task survives the loss of one member \\
+Datamart: postings, catalogue, version & \code{rs0} & 3 & as the task list; the authoritative index, from which snapshots are exported \\
+Snapshot pointer & \code{rs0} (\code{index_snapshots}) & 3 & moved by a conditional write, only after the snapshot is uploaded and read back \\
+Published snapshots & Garage (\code{index/snapshots/<n>.snapshot}) & 1 & current and previous kept; can be exported again from the datamart \\
+Index served to searches & memory of each search instance & 1 each & rebuilt from the published snapshot when an instance starts, with no manual copying \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Publication and replication of the index.} Indexers write each book's postings to the datamart.
+Every indexing worker checks every 2~s, on MongoDB's clock, which index tasks finished after the current
+snapshot's export began, and submits \code{publish:<pointer+1>} 10~s after the last of them (quiet time X) or
+2~min after the first (T\textsubscript{max}). All workers submit the same task ID, so there is no leader and
+only one task. The worker that claims it exports the index in one MongoDB snapshot session, writes the file,
+uploads it, reads it back to check its SHA-256 and only then moves the pointer. Every search instance reads
+the pointer every 2~s, downloads a newer snapshot into memory, checks its size and SHA-256, builds the
+in-memory index and swaps it in at once; a request keeps the version it started with.
+
+\textbf{When a search sees an update.} A book is visible on an instance once that instance has loaded a
+snapshot that includes it; every answer carries the header \code{X-Index-Version}, and the gateway logs it.
+While a snapshot rolls out, two versions coexist for a few seconds, which the fault runs count as
+\emph{stale answers} (Section~\ref{sec:availability}).
+
+\textbf{Readiness.} A search instance is ready while it has a verified snapshot loaded and does not know of a
+published snapshot more than T~=~2~min newer that it failed to load for a reason of its own. Failures every
+instance shares (MongoDB or Garage unreachable) keep it ready with the snapshot it holds, so search does not
+stop because of them; a new instance is not ready until it has loaded the published snapshot.
+
+\subsection{Design B: a partitioned index in sharded MongoDB}
+\label{sec:designB}
+
+Figure~\ref{fig:designB} shows Design~B, as deployed by \code{deploy/design-b/} (cluster file
+\code{deploy/cluster/lab-b.hosts}, \code{DESIGN=b}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+  comp/.style={draw=#1!75!black, fill=#1!14, rounded corners=2pt, text width=3.55cm, minimum height=0.48cm, align=center, inner sep=1.2pt},
+  ttl/.style={font=\sffamily\scriptsize\bfseries, align=center},
+  machine/.style={draw=infra, thick, rounded corners=4pt, inner sep=3pt, fill=gray!5},
+  sq/.style={draw=#1!75!black, fill=#1!14, rounded corners=1pt, minimum width=0.32cm, minimum height=0.28cm, inner sep=0pt}]
+  \node[ttl] (t26) at (1.9,0.95) {pc-1426 (load generator)};
+  \node[comp=infra] (mir) at (1.9,0.4) {book mirror, Consul agent};
+  \node[comp=infra] (k6) at (1.9,-0.2) {k6 (1--200 clients)};
+  \node[comp=infra] (ctl) at (1.9,-0.95) {control, freshness probe, fault launcher, sampler};
+  \begin{scope}[on background layer]\node[machine, fit=(t26)(mir)(k6)(ctl)] (m26) {};\end{scope}
+  \node[ttl] (t27) at (10.6,0.95) {pc-1427 (infrastructure, data, both shards)};
+  \node[comp=infra] (cs) at (6.8,0.4) {Consul server};
+  \node[comp=designB] (gw) at (6.8,-0.4) {gateway :7003\\nginx + consul-template};
+  \node[comp=infra] (ga) at (10.6,0.4) {Garage: books};
+  \node[comp=infra] (ms) at (10.6,-0.2) {\texttt{mongos}};
+  \node[comp=rszero] (p0) at (14.4,0.4) {boogle primary (+ merge, tasks)};
+  \node[comp=rsone] (p1) at (14.4,-0.2) {boogle-rs1 secondary};
+  \node[comp=cfgsrv] (c0) at (14.4,-0.8) {config server};
+  \begin{scope}[on background layer]\node[machine, fit=(t27)(cs)(gw)(ga)(ms)(p0)(p1)(c0)] (m27) {};\end{scope}
+  \draw[->, very thick, designB] (k6.east) -- (k6.east -| gw.west);
+  \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (4.35,-0.2) {GET /search};
+  \foreach \x/\n/\d in {2.0/1424/0, 6.2/1423/0, 10.4/1415/1, 14.6/1416/2} {
+    \ifnum\d=0 \node[ttl] (t\n) at (\x,-2.75) {pc-\n\ (worker, data)};
+    \else \node[ttl] (t\n) at (\x,-2.75) {pc-\n\ (worker, rs1)}; \fi
+    \node[comp=designB] (w\n) at (\x,-3.25) {ingest $\cdot$ index $\cdot$ search};
+    \node[comp=infra] (s\n) at (\x,-3.85) {\texttt{mongos} (no index copy)};
+    \node[comp=infra] (a\n) at (\x,-4.45) {Consul agent};
+    \ifnum\d=0
+      \node[comp=rszero] (d\n) at (\x,-5.05) {boogle secondary};
+      \node[comp=cfgsrv] (e\n) at (\x,-5.65) {config server};
+    \else\ifnum\d=1
+      \node[comp=rsone] (d\n) at (\x,-5.05) {boogle-rs1 primary};
+      \node[text width=3.55cm, minimum height=0.48cm] (e\n) at (\x,-5.65) {};
+    \else
+      \node[comp=rsone] (d\n) at (\x,-5.05) {boogle-rs1 secondary};
+      \node[text width=3.55cm, minimum height=0.48cm] (e\n) at (\x,-5.65) {};
+    \fi\fi
+    \begin{scope}[on background layer]\node[machine, fit=(t\n)(w\n)(s\n)(a\n)(d\n)(e\n)] (m\n) {};\end{scope}
+  }
+  \draw[very thick, designB] (gw.south) -- (6.8,-1.95);
+  \draw[very thick, designB] (2.0,-1.95) -- (14.6,-1.95);
+  \foreach \x in {2.0, 6.2, 10.4, 14.6} \draw[->, very thick, designB] (\x,-1.95) -- (\x,-2.47);
+  \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (4.1,-1.95) {only to ready instances};
+  \begin{scope}[shift={(0.3,-6.7)}, every node/.style={anchor=west}]
+    \node[sq=designB] at (0,0) {}; \node at (0.25,0) {application worker};
+    \node[sq=rszero] at (3.0,0) {}; \node at (3.25,0) {shard boogle (rs0): terms before \texttt{lentement}};
+    \node[sq=rsone] at (9.7,0) {}; \node at (9.95,0) {shard boogle-rs1: terms from \texttt{lentement}};
+    \node[sq=cfgsrv] at (0,-0.45) {}; \node at (0.25,-0.45) {config server set};
+    \node[sq=infra] at (3.0,-0.45) {}; \node at (3.25,-0.45) {supporting infrastructure};
+    \draw[->, very thick, designB] (6.7,-0.45) -- (7.3,-0.45); \node at (7.4,-0.45) {search requests, routed by readiness};
+  \end{scope}
+\end{tikzpicture}
+\caption{Design B in the lab. Each shard is a 3-member replica set; \texttt{pc-1427} holds a member of each. Every query goes from the worker to the \texttt{mongos} of its own computer, which sends it to the shards that own its terms; the partial results are merged on the primary of \texttt{boogle} (\texttt{pc-1427}).}
+\label{fig:designB}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Design B: placement and durability of documents and index.}
+\label{tab:placementB}
+\begin{tabularx}{\textwidth}{L{3.7cm}L{4.4cm}cY}
+\toprule
+\textbf{What} & \textbf{Where} & \textbf{Copies} & \textbf{Durability} \\
+\midrule
+Books & Garage, \code{pc-1427} & 1 & as in Design A \\
+Task list, catalogue \code{books_v<n>}, version pointer & shard \code{boogle}, unsharded & 3 & \code{w: majority} \\
+Postings, terms before \code{lentement} & \code{boogle}: \code{pc-1427}, \code{pc-1424}, \code{pc-1423} & 3 & \code{w: majority} \\
+Postings, terms from \code{lentement} & \code{boogle-rs1}: \code{pc-1427}, \code{pc-1415}, \code{pc-1416} & 3 & \code{w: majority}, in its own replica set \\
+Chunk ranges (cluster metadata) & config servers on \code{pc-1427}, \code{pc-1424}, \code{pc-1423} & 3 & majority writes; change only when a new index version is sharded \\
+Index served to searches & not copied & 0 & a new or replaced instance needs only its local \code{mongos} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{How the index is split.} \code{postings_v<n>} is sharded on \texttt{\{term: 1\}} by range; a hashed key
+would not allow the unique index \texttt{\{term, book\_id\}}. The split term \code{lentement} halves the postings
+of the base set (3,003,880 before it, 3,003,907 from it) and is computed from the mirror, not from the
+cluster (\code{go run ./cmd/corpus split-term -set base}). Zones pin \code{MinKey}$\to$\code{lentement} to
+\code{boogle} and \code{lentement}$\to$\code{MaxKey} to \code{boogle-rs1}, so every chunk is created on its
+shard and no data ever moves. \textbf{The balancer is off by design} (\#3): a fixed placement keeps the
+queries that touch one shard and those that touch both comparable across runs, and with this corpus the
+split stays balanced (51.6\,\% and 48.4\,\% of the postings after the update set,
+\run{lab-2026-12-07-fault-b}). Rebalancing is therefore not measured; a catalogue that grows unevenly around
+the split term would need a manual \code{moveChunk} or the balancer, which is a limit of this design.
+\code{scripts/node.sh status} prints the chunks and the postings of each shard in every run folder.
+
+\textbf{How a query reaches its data.}\label{sec:queryB} A search is one aggregation on \code{postings_v<n>}
+through the computer's own \code{mongos} (checked with \code{explain}): (1) \code{mongos} compares the
+query's terms with the chunk ranges and targets only the shards that own them (\code{alice} goes to
+\code{boogle}, \code{whale} to \code{boogle-rs1}, \code{alice whale} to both); (2) each targeted shard runs
+the match and a partial group by book; (3) the primary shard \code{boogle} merges the partial groups, keeps
+the books that matched every term and joins them with the unsharded catalogue; (4) \code{mongos} returns the
+page. With \code{readPreference: primaryPreferred}, step~3 runs on \code{pc-1427}. Of the 85 queries of the
+workload, 30 touch only the lower shard, 45 only the upper one, 9 both, and 1 (a lone stop word) none.
+
+\textbf{When a search sees an update.} An indexer writes a book's postings with \code{w: majority} through its
+\code{mongos} and writes the catalogue entry with \code{status=published} \emph{last}; until then the join drops
+the book, so a search never sees a book half indexed, and a retried task rewrites the same postings
+idempotently. Searches read with \code{readConcern: majority}, so a book is visible as soon as its catalogue
+entry reaches the majority commit point. There is no snapshot and no publication step.
+
+\textbf{Readiness.} A search instance is ready while its \code{mongos} answers and it can read the version
+pointer and one document of the catalogue and of the postings. That posting is read without a filter, so the
+read reaches both shards and fails if either one cannot answer: an instance is ready only while both halves
+of the index can be read, and it never returns partial results silently. A shard without a primary but with a
+readable member keeps instances ready (reads use \code{primaryPreferred}); a shard that cannot be read takes
+\emph{every} instance out of the pool at once. That is the price of a shared index, and the fault runs
+measure it.
+
+\input{sections/02b_coordination}

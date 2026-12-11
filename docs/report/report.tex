@@ -1,0 +1,136 @@
+% Stage 3 report of Boogle Engine (statement section 6.1). Build: latexmk -pdf report.tex (from docs/report/).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[margin=2.2cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,calc,backgrounds,shapes.geometric}
+\usepackage[hyphens,obeyspaces,spaces]{url}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\definecolor{designA}{HTML}{2780E3}
+\definecolor{designB}{HTML}{F26B2A}
+\definecolor{rszero}{HTML}{3BAA6F}
+\definecolor{rsone}{HTML}{7B5CD6}
+\definecolor{cfgsrv}{HTML}{D9A21B}
+\definecolor{infra}{HTML}{5A6A7A}
+
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\run}[1]{\nolinkurl{#1}}
+\newcommand{\tofill}[1]{\textcolor{red}{\textbf{[TO FILL: #1]}}}
+\newcommand{\repourl}{https://github.com/bigdata-devs/stage_3}
+\newcommand{\videourl}{\tofill{YouTube link of the unlisted video}}
+\newcommand{\sect}{\S}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.15em,topsep=0.3em,parsep=0.15em}
+\renewcommand{\arraystretch}{1.18}
+\captionsetup{font=small,labelfont=bf,margin=0.5cm}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\titleformat{\section}{\Large\bfseries\sffamily}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily Boogle Engine --- Stage 3}
+\fancyhead[R]{\small\sffamily bigdata-devs}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{keybox}[1][]{colback=blue!3,colframe=blue!40!black,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,#1}
+
+\hypersetup{pdftitle={Stage 3: Building and Evaluating a Distributed Search Cluster},pdfauthor={bigdata-devs}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \sffamily
+  {\large Universidad de Las Palmas de Gran Canaria\par}
+  {\normalsize Grado en Ciencia e Ingeniería de Datos\par}
+  \vspace{0.6cm}
+  {\large\bfseries Big Data\par}
+  {\normalsize Academic year 2026--2027\par}
+  \vspace{2.4cm}
+  {\Huge\bfseries Search Engine Project\par}
+  \vspace{0.5cm}
+  {\LARGE Stage 3: Building and Evaluating\\[0.2em] a Distributed Search Cluster\par}
+  \vspace{0.5cm}
+  {\large Boogle Engine: two distributed designs, measured and compared\par}
+  \vspace{2.2cm}
+  {\large Group: \textbf{bigdata-devs}\par}
+  \vspace{0.8cm}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Student} & \textbf{ID} \\
+    \midrule
+    Tomás Santana Suárez & \\
+    Javier Ruano Hernández & \\
+    Alejandro Delgado Valera & \\
+    Carlos Montesdeoca Vega & \\
+    Aythami Lorenzo Padilla & \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{1.6cm}
+  \begin{tabular}{rl}
+    Repository: & \url{\repourl} \\
+    Video: & \videourl \\
+  \end{tabular}
+  \vfill
+  {\normalsize December 2026\par}
+\end{titlepage}
+
+\begin{keybox}
+\textbf{Summary.} We deployed Boogle Engine on five physical lab computers in two architecturally
+different designs. In \textbf{Design~A} every search instance holds a full copy of the inverted index in
+memory, published as versioned snapshots. In \textbf{Design~B} the index is partitioned by term across a
+sharded MongoDB cluster that every search reads through its local router. Both designs run four
+interchangeable workers (each computer ingests, indexes and searches), discover instances with Consul and
+route only to ready instances through an nginx gateway. Paired runs with the same corpus, queries, seed and
+client levels show that Design~A serves 107--173 times more searches per second within a 500~ms p95
+guarantee (33,781 against 206 searches/s with four workers), keeps its latency independent of the word
+searched, and kept serving with three of its five computers down. Design~B makes a new book searchable in
+milliseconds instead of about a minute. \textbf{We recommend Design~A} for the tested workload, a digital
+library with many searches and occasional updates, and we state where that choice stops holding: a catalogue
+beyond roughly 50,000 books or updates that must be visible within seconds.
+\end{keybox}
+
+\tableofcontents
+\clearpage
+
+\input{sections/01_objectives}
+\input{sections/02_deployment}
+\input{sections/03_method}
+\input{sections/04_results}
+\input{sections/05_choice}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

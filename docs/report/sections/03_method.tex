@@ -1,0 +1,220 @@
+\section{Experimental method}
+\label{sec:method}
+
+The experiment was designed and written down before any measurement (\#28, 2026-12-04), rehearsed on a
+laptop and in the lab (2026-12-09), and run in the lab on 2026-12-10 (session S3, both designs) and
+2026-12-11 (reserve session, the Design~B runs that did not fit on the 10th).
+
+\subsection{Workload}
+\label{sec:workload}
+
+Every design goes through the same four phases, in this order:
+
+\begin{enumerate}
+  \item \textbf{Base load:} the smoke and base sets (1,020 books), with no searches. Its completion point is
+    the last book indexed, as reported by \code{control} (\code{run finished}).
+  \item \textbf{Query check:} the 29 fixed queries against their expected answers
+    (\code{control -check-queries}, \#23). The expected answers are computed by an oracle from the mirror,
+    not from the cluster. If any answer differs, the run is not valid.
+  \item \textbf{Normal day:} searches only, at 1, 25, 100 and 200 concurrent clients.
+  \item \textbf{Update day:} searches at a fixed 25 clients while a batch of new books is ingested and
+    indexed, to measure ingestion, indexing and freshness under load.
+\end{enumerate}
+
+\textbf{Searches} are the Stage~2 traffic mix (\code{corpus/workload.json}, generated from
+\code{corpus/search_vocabulary.txt}): 85 words and phrases with traffic weights, 20\,\% of them two-word
+queries, some with no result, some with filters, sent by k6 (\code{test/load/search_benchmark.js}) with the
+seed 2026, so that both designs receive the same request sequence. Each query is tagged with its
+document-frequency band (stop word, no match, rare, mid, common; recalibrated on the 1,020 base books) and with
+the Design~B shard it touches (lower, upper, both, none); in Design~A the shard tag is a control group.
+
+\textbf{Updates.} The 200 update books are split into 4 batches of 35 (one per scaling configuration) and 3
+of 20 (one per fault), the same batches in the same order in both designs.
+
+\subsection{Configurations}
+\label{sec:configs}
+
+A matched baseline and three scaling configurations, identical in both designs (Table~\ref{tab:configs}).
+Each one adds a \emph{physical computer}, with one worker running the three roles, so the scaling axis is
+computers and service instances together, and there is no process-only scaling to label. The data layer does
+not change between configurations and is reported apart: three computers with MongoDB in Design~A, five with
+shard members (plus the \code{mongos} and config servers) in Design~B. No container has CPU or memory limits in
+either design.
+
+\begin{table}[H]
+\centering\small
+\caption{Scaling configurations. Workers are added computer by computer.}
+\label{tab:configs}
+\begin{tabularx}{0.8\textwidth}{llcY}
+\toprule
+\textbf{Config} & \textbf{Workers} & \textbf{Instances per role} & \textbf{Runs} \\
+\midrule
+Base & \code{pc-1416} & 1 & \run{lab-2026-12-10-a-base}, \run{lab-2026-12-10-b-base} \\
+C2 & + \code{pc-1415} & 2 on 2 computers & \run{lab-2026-12-10-a-c2}, \run{lab-2026-12-10-b-c2} \\
+C3 & + \code{pc-1423} & 3 on 3 computers & \run{lab-2026-12-10-a-c3}, \run{lab-2026-12-10-b-c3} \\
+C4 & + \code{pc-1424} & 4 on 4 computers & \run{lab-2026-12-10-a-c4}, \run{lab-2026-12-10-b-c4} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each design was deployed in C4, loaded once and checked; then C4, C3, C2 and the base were measured in turn,
+pausing one worker before each block with \code{scripts/node.sh pause}, which stops only the worker and
+leaves the computer's MongoDB members running. A configuration with two instances per computer was discarded:
+Stage~2 had shown it gains nothing, and it did not fit in the lab time.
+
+\subsection{Measurements, warm-up, windows and repetitions}
+\label{sec:measures}
+
+\begin{table}[H]
+\centering\small
+\caption{What is measured, with its unit, start, end and tool (statement \sect4.2).}
+\label{tab:measures}
+\begin{tabularx}{\textwidth}{L{2.0cm}L{3.6cm}YYL{2.2cm}}
+\toprule
+\textbf{Measure} & \textbf{Unit} & \textbf{Starts} & \textbf{Ends} & \textbf{Tool} \\
+\midrule
+Ingestion & stored books/s & tasks submitted & last book has its \code{complete/<id>} marker & \code{control} \\
+Indexing & postings/s (same unit in both designs) & first index task claimed & last index task done & task logs \\
+Search & successful searches/s; mean, p95, max ms; \% errors and timeouts & measurement window of the level & end of the window & k6 \\
+Freshness & s: median, p95, max & the book's index task is done & every ready instance returns the book & \code{control -batch} probe \\
+Resources & CPU cores, memory MB, network MB/s, per computer and per container, every 3~s & --- & --- & sampler \\
+Recovery & s without service, s to recover; tasks taken over; books lost, duplicated, stale & the kill & all ready and reconciled & \code{fault.sh}, \code{control -reconcile} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Load model:} closed, with no think time (as in Stage~2). Each client level has a 10~s ramp and
+    a 30~s measurement window; ramps are not counted. Each configuration starts with a 20~s warm-up that is
+    discarded.
+  \item \textbf{Repetitions:} the normal-day phase is repeated 3 times per configuration; tables give the mean
+    and the half-width of its 95\,\% confidence interval.
+  \item \textbf{Capacity with guarantee:} the highest searches/s among the client levels whose p95 is at most
+    500~ms with less than 1\,\% errors. \textbf{Cost of capacity:} cluster CPU, memory and network divided by
+    that capacity. Little's law (clients = searches/s $\times$ response time) is checked as a consistency test.
+  \item \textbf{Freshness} is measured from the eligible backends, not through the gateway: every 250~ms the
+    probe asks Consul for the passing search instances (the set the gateway routes to) and asks each one
+    directly for the book's probe word (the word of that book matched by the fewest books, at most 100). Both
+    ends are timed on the probe's own clock, so clock offsets between computers do not enter the measure.
+  \item \textbf{Where the load runs:} k6, the probe and the fault launcher run on \code{pc-1426}; the sampler
+    runs on all six computers, including the load generator, to show when it is the bottleneck.
+  \item \textbf{Recorded with every run:} the deployed tag and commit (\code{collect.txt} of each computer),
+    software versions, the clock offsets (\code{clocks.txt}), the cluster file and the placement printed by
+    \code{node.sh status}.
+\end{itemize}
+
+\subsection{Query equivalence before comparing speed}
+\label{sec:equivalence}
+
+Before any speed was compared, both designs returned the expected answers to all 29 fixed queries on the same
+logical index state: \code{checked=29 mismatched=0} with 1,020 books in \run{lab-2026-12-10-a-load},
+\run{lab-2026-12-10-b-load} and \run{lab-2026-12-11-b-load}. After the last fault of each design, with all 1,220
+books, the check was repeated against \code{smoke+base+update.json}: 29 of 29 in \run{lab-2026-12-10-a-f3}, and 29
+of 29 in \run{lab-2026-12-11-b-f3} once its 6 failed index tasks were retried (Section~\ref{sec:integrity}).
+
+\subsection{Failure scenarios}
+\label{sec:faultmethod}
+
+Every fault is a \textbf{process stop}: \code{scripts/fault.sh} runs \code{docker kill} on every container of
+the failed computers (worker, Consul agent and MongoDB members), at second 60 of the run, and restores them at
+second 180 with \code{node.sh}; the run then continues until about second 480 (Table~\ref{tab:faultplan}). In
+flight tasks are not released, so the runs also test lease expiry and takeover. Network disconnection and
+empty replacement nodes were not part of the comparison.
+
+\begin{table}[H]
+\centering\small
+\caption{Fault scenarios and their relation to each design's declared limit.}
+\label{tab:faultplan}
+\begin{tabularx}{\textwidth}{llYY}
+\toprule
+\textbf{Scenario} & \textbf{Computers down together} & \textbf{Design A (limit: 3)} & \textbf{Design B (limit: 2)} \\
+\midrule
+F1 & \code{pc-1424} & within & within \\
+F2 & \code{pc-1424}, \code{pc-1416} & within & within, at the limit \\
+F3 & \code{pc-1424}, \code{pc-1415}, \code{pc-1416} & within & \textbf{limit test}: \code{boogle-rs1} loses its majority \\
+F4 & \code{pc-1424}, \code{pc-1423} & not run (a limit test of B only) & \textbf{limit test}: \code{boogle} and the config servers lose their majority \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Each fault run}, about 8 minutes:
+\begin{enumerate}
+  \item \textbf{healthy baseline}: one minute with 25 clients searching; a batch of 20 update books is submitted
+    1~s before the kill, so that its ingestion and indexing tasks are in flight when the computers fall;
+  \item \textbf{the fault} at second 60, every affected computer killed at once, kept down together for 2~min;
+  \item \textbf{restoration} at second 180 (\code{node.sh up}, then waiting for a healthy \code{status});
+  \item \textbf{after}: searches continue until about second 480; two reconciliations (\code{control -reconcile})
+    run during the fault (second 150) and after the window.
+\end{enumerate}
+
+\textbf{Expected behaviour, written before the runs} (\#28, \code{docs/design_a.md}, \code{docs/design_b.md}):
+the routing pool loses the failed instances about 5~s after the kill (the kill also stops the computer's Consul
+agent), and the gateway retries what reaches a dead instance in that gap; tasks held by the failed computers
+are taken over about 30~s later (the lease), with \code{attempt=2}; F1 and F2 kill no MongoDB primary; in
+F3 Design~B's upper shard loses its majority, so its indexing stops for the whole fault while searches keep
+reading it from \code{pc-1427}; on restore, an instance may enter the pool shortly before it is ready, covered
+by the gateway's retry.
+
+\textbf{Availability} (\sect5.2) is measured second by second from k6's raw results and the gateway log:
+successes, failures, timeouts, latency, searches retried by the gateway, stale answers (Design~A: an answer from
+an older snapshot than one already served), and every second with clients but no answered search, which is
+reported as a period with no service. These are correlated with the probe's readiness changes, the gateway's
+routing pool and the task takeovers (\code{timeline.csv} of each run). \textbf{Integrity} (\sect5.3) is
+checked book by book by the reconciliation: every book acknowledged before and during the fault must be in
+Garage with its checksum, published in the index and findable by its probe word; it counts books lost,
+corrupt, duplicated, stale, not yet visible, inaccessible or failed, and lists every task with more than one
+attempt, which separates temporary inaccessibility from permanent loss.
+
+\subsection{Unavoidable differences between the paired runs}
+\label{sec:differences}
+
+The paired runs share the corpus, tokenizer, queries, seed, expected answers, client levels, windows,
+repetitions, computers, routing (the same gateway and checks) and the absence of caches. The differences we
+could not remove, and their effect on the conclusions:
+
+\begin{enumerate}
+  \item \textbf{More MongoDB processes on Design~B's computers.} B runs shard members, config servers and a
+    \code{mongos} on every computer; with no CPU limits, B's workers share the CPU with more processes than A's.
+    This is part of what each design costs (\sect4.2 asks for the cost of data replicas and supporting
+    processes), so it is measured per container rather than equalised. All of B's MongoDB traffic, the task
+    list included, goes through \code{mongos}.
+  \item \textbf{Each configuration indexes different books} (one batch each), so indexing is compared in
+    postings/s, not books/s.
+  \item \textbf{Run order.} In B, C2 and F1 ran before C3 and the base, so each B configuration found up to 55
+    more update books than its A pair (out of about 1,100, 5\,\%).
+  \item \textbf{Two days.} B's F2, F3 and F4 ran on 2026-12-11, on Design~B loaded again from empty with the
+    same batches (\run{lab-2026-12-11-b-load}); A's three fault runs ran on 2026-12-10.
+  \item \textbf{A contaminated repetition.} In \run{lab-2026-12-10-a-c2}, repetitions 2 and 3 were disturbed by
+    foreign use of \code{pc-1415}; repetition 1 is the clean measurement, and the interval of C2 in A is wider.
+  \item \textbf{The network link speed was not recorded.} Every computer is on the lab's wired network and the
+    per-computer traffic is measured, but the nominal speed of each link is unknown, so network figures are
+    absolute MB/s, not a fraction of the link.
+  \item \textbf{The load generator saturates first in Design~A.} From C3 on, \code{pc-1426} used 11.2 of its 12
+    cores; A's capacity in C3 and C4 is therefore a lower bound (Section~\ref{sec:inconclusive}).
+\end{enumerate}
+
+\subsection{Reproducing the experiments}
+\label{sec:reproduce}
+
+Everything needed is in the repository (Appendix~\ref{app:runs} maps every run to the tables and figures that
+use it):
+
+\begin{itemize}
+  \item \textbf{Deployment:} \code{scripts/bundle.sh} builds a lab bundle (source, images, scripts) from a tag;
+    every computer fetches it with \code{fetch.sh} and runs \code{scripts/node.sh data|init|up} with the cluster
+    file of the design (\code{deploy/cluster/lab.hosts} for A, \code{lab-b.hosts} for B). \code{RUNBOOK.md},
+    sections \emph{Fifth lab session} and \emph{Reserve lab session}, gives every command in order, per computer.
+  \item \textbf{Dataset:} \code{corpus/manifest.csv} (IDs and SHA-256), \code{corpus/README.md} and
+    \code{cmd/corpus} (\code{select}, \code{fetch}, \code{verify}, \code{serve}); expected answers in
+    \code{corpus/expected/}.
+  \item \textbf{Each block is one command} on the load generator: \code{scripts/block.sh scaling <run> <lg>
+    <batch> <hosts>} or \code{scripts/block.sh fault <run> <lg> <batch> <computers> <hosts>}, for example
+    \code{scripts/block.sh fault lab-2026-12-10-a-f1 pc-1426 fault-1 pc-1424 deploy/cluster/lab.hosts}.
+    \code{scripts/collect.sh} takes each computer's results off the lab.
+  \item \textbf{Per run:} \code{cmd/runreport} turns the raw files into \code{summary.md}, \code{timeline.csv} and
+    \code{resources.csv}; raw k6 results, gateway, worker and MongoDB logs stay in the run folder, and files
+    above 25~MB are assets of the GitHub Releases \code{lab-2026-12-09} and \code{lab-2026-12-10}.
+  \item \textbf{Analysis} (\#29): \code{scripts/compare_designs.py}, \code{compare_faults.py} and
+    \code{corpus_scale.py} write the tables in \code{docs/analysis/}; \code{scaling_figures.py},
+    \code{fault_figures.py} and \code{corpus_figures.py} write the figures in \code{docs/figures/}.
+\end{itemize}

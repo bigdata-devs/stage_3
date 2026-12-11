@@ -1,0 +1,112 @@
+\section{Objectives and alternatives}
+\label{sec:objectives}
+
+Boogle Engine crawls books from Project Gutenberg, builds an inverted index and answers keyword searches.
+Stage~1 compared languages and storage structures; Stage~2 turned the pipeline into three Go
+microservices (ingestion, indexing, search) coordinated by a Control Module on \emph{one} host. Stage~3
+keeps the domain, the hexagonal layout (ports and adapters), the domain model and the idempotent HTTP
+contracts of Stage~2, and moves the system onto a real cluster of physical computers, in two distributed
+designs that are measured and compared under load and under controlled node failures.
+
+\subsection{What changed from Stage 2}
+\label{sec:changes}
+
+Everything that only worked because the whole system ran on one machine was replaced.
+Table~\ref{tab:changes} lists each change and where it is decided; the decisions, with the alternatives
+considered, are in \code{DECISIONS.md} of the repository (\#n below).
+
+\begin{table}[H]
+\centering\small
+\caption{From one host (Stage 2) to a cluster (Stage 3).}
+\label{tab:changes}
+\begin{tabularx}{\textwidth}{L{3.1cm}YYl}
+\toprule
+\textbf{Concern} & \textbf{Stage 2 (one host)} & \textbf{Stage 3 (cluster)} & \textbf{Decision} \\
+\midrule
+Services & three binaries, one role each & one worker binary; its roles (ingest, index, search) are configuration (\code{-roles}) & \#13 \\
+Work assignment & Control Module calls services over HTTP & shared task list in MongoDB: workers claim tasks with a 30~s lease and a fencing token; Control only submits and watches & \#16 \\
+Documents (datalake) & shared local folder & Garage object store (S3 API) with a \code{complete/<id>} marker and the SHA-256 of each book & \#14 \\
+Datamart and index & one \code{mongod}; index rebuilt in place & 3-member MongoDB replica set with majority writes; one posting per (term, book) in versioned collections & \#12, \#26 \\
+Service discovery & Compose DNS names & every role registers in Consul with its host's LAN IP; readiness checks every 2~s & \#18 \\
+Routing & nginx with static upstreams & nginx gateway whose upstream is rendered by consul-template from the instances that pass their readiness check & \#18 \\
+Traceability & per-service logs & task ID, request ID and node on every log line & \#19 \\
+Deployment & one Compose project & a lab bundle (images, scripts, cluster file) served to every computer; one script per computer (\code{scripts/node.sh}) & \#20, \#21 \\
+Measurements & one host, load on the same host & k6, freshness probe and fault launcher on a sixth computer that is never fault-injected; per-computer and per-container sampling & \#22, \#28 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The two designs}
+\label{sec:designs}
+
+The statement asks for two designs that differ in a meaningful architectural decision, not in the
+replica count. Ours differ in \textbf{where the index lives, how an update reaches search, and where a
+query is computed}:
+
+\begin{itemize}
+  \item \textbf{Design A --- complete local index copies} (\#25, statement \sect3.1). Indexers write
+    postings to the MongoDB datamart. A \code{publish} task in the shared task list exports the whole
+    index as a versioned snapshot (gob + gzip, with its SHA-256) to Garage and moves a pointer.
+    Every search instance follows the pointer, downloads and verifies each new snapshot, swaps it in
+    memory and answers \code{/search}, \code{/books/{id}} and \code{/search/filters} from memory, with
+    no network access per query. Every answer names its index version.
+  \item \textbf{Design B --- a partitioned shared index} (\#3, statement \sect3.2). The index lives only in
+    MongoDB, sharded by term (\texttt{\{term: 1\}}, range, split at the fixed term \code{lentement}) in two
+    shards of three members each, with a config server replica set and one \code{mongos} router on
+    every computer. A search is an aggregation sent by the local \code{mongos} to the one or two shards
+    that own its terms and merged on the primary shard. Search instances hold no index; a new book is
+    visible as soon as its catalogue entry is committed by a majority.
+\end{itemize}
+
+\textbf{Alternative considered for Design B.} The statement's example uses Hazelcast. We chose MongoDB
+sharding (\#3, 2026-12-02): the Stage~2 index was already one document per (term, book), which can be
+partitioned by term, and the search adapter already read MongoDB, so the work was mostly deployment.
+Hazelcast would have added a Java cluster, a new data model and new adapters to a Go code base, which
+did not fit before the deadline. The architectural difference with Design~A is real: one copy partitioned
+and read remotely by every query, against full copies read locally. We do not use a distributed executor;
+in Design~B the only distributed computation is MongoDB's: each targeted shard runs the match and a partial
+group by book, and the primary shard merges them (Section~\ref{sec:queryB}).
+
+Both designs keep everything else identical: the same worker binary and roles, the task list, Garage for
+the books, Consul and the gateway, the corpus, tokenizer and queries, and the same five lab computers.
+
+\subsection{The decision the comparison addresses}
+\label{sec:question}
+
+Written before measuring (\#28, statement \sect4.1):
+
+\begin{keybox}
+A digital library puts its search engine into production, with many searches and an update now and then
+(a base of 1,020 books, then batches of new books). \textbf{Which architecture should it deploy?} We compare
+how much load each design sustains with a guaranteed response time (p95~$\le$~500~ms and errors~$<$~1\,\%)
+as computers are added; how long a new book takes to become searchable (freshness); what it costs in CPU,
+memory and network, data replicas and supporting processes included; and which node failures it survives
+without interrupting service or losing data. For Design~A we also look at the cost of full copies and
+publication against querying a local index; for Design~B, at the effect of remote access (one shard
+against two) and of replication.
+\end{keybox}
+
+Our hypotheses (\#28, H14) were: A searches faster and scales almost linearly with the instances, but uses
+more memory and shows updates later (about 34~s to 2.5~min); B sees updates within seconds, may saturate
+on \code{pc-1427}, where every search is merged, and its searches suffer while indexing. Section~\ref{sec:hyp}
+checks each one.
+
+\subsection{The corpus}
+\label{sec:corpus}
+
+The corpus is a fixed list of 1,220 Project Gutenberg books with the SHA-256 of each one
+(\code{corpus/manifest.csv}, \#7), in three sets: \emph{smoke} (the 20 books of Stage~2, with known
+answers), \emph{base} (1,000 books, the index measured by the searches) and \emph{update} (200 different
+books, used for ingestion, indexing and freshness, and to have work in flight during the faults). The books
+were chosen in a reproducible order from the official catalogue (\code{corpus/selection.json} records the
+seed and the catalogue's checksum); the acquisition procedure is in \code{corpus/README.md}, and the crawlers
+download from a mirror on the sixth computer, never from Gutenberg during a run (\#8, \#22).
+
+\textbf{Size and why it is not larger.} The corpus holds 1,220 real, distinct books (about 485~MB) and
+7.3~million postings, against 100 books repeated to simulate 10,000 in Stage~1 and about 300 in Stage~2. It
+is still small against the roughly 70,000 books of Project Gutenberg. Downloading 10,000 more books at the
+mirror's courtesy pace would have taken about 25~hours, and every artefact derived from the corpus (expected
+answers, the probe words, the frequency bands of the queries, the split term of Design~B and the lab bundle)
+would have had to be rebuilt without a rehearsal. We compensate with a corpus-scale analysis
+(Section~\ref{sec:corpusscale}): search time by document-frequency band, size per book of each design and a
+linear extrapolation to 10,000 and 70,000 books.

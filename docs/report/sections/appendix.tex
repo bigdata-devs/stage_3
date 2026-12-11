@@ -1,0 +1,83 @@
+\section{Run IDs and where they are used}
+\label{app:runs}
+
+Every run has a folder \code{results/<run_id>/} with its README (what was run, the deployed tag and commit, what
+went wrong), the logs of every container per computer, \code{collect.txt} and \code{SHA256SUMS}; the experiment
+blocks also have \code{summary.md}, \code{timeline.csv}, \code{resources.csv} and \code{clocks.txt}. Files above
+25~MB are assets of the GitHub Releases \code{lab-2026-12-09} and \code{lab-2026-12-10} (\code{large-files.txt}
+in each run folder lists them).
+
+\begin{table}[H]
+\centering\small
+\caption{Mapping from run IDs to the tables and figures of this report.}
+\label{tab:runmap}
+\begin{tabularx}{\textwidth}{L{5.6cm}YL{4.0cm}}
+\toprule
+\textbf{Run} & \textbf{What it is} & \textbf{Used in} \\
+\midrule
+\run{lab-2026-11-18-phase1} & common base on five lab computers; a role change by configuration & Section~\ref{sec:matrix} \\
+\run{lab-2026-12-07-design-a}, \run{lab-2026-12-07-design-b} & first deployment of each design; node-by-task evidence & Tables~\ref{tab:matrixA}, \ref{tab:matrixB} \\
+\run{lab-2026-12-07-discovery-a}, \run{lab-2026-12-07-discovery-b} & join, leave and recover traces & Table~\ref{tab:traces} \\
+\run{lab-2026-12-07-fault-b} & first one-node fault of Design B; shard balance after the update set & Section~\ref{sec:designB} \\
+\run{lab-2026-12-09-a-load}, \run{-a-levels}, \run{-a-f1}, \run{-a-f1-2}, \run{-b-load} & rehearsal: fixed the client levels and the block tooling & Section~\ref{sec:measures} \\
+\run{lab-2026-12-10-a-load}, \run{lab-2026-12-10-b-load}, \run{lab-2026-12-11-b-load} & base loads and query equivalence (29 of 29) & Sections~\ref{sec:equivalence}, \ref{sec:freshness} \\
+\run{lab-2026-12-10-a-base}, \run{-a-c2}, \run{-a-c3}, \run{-a-c4} & Design A scaling configurations & Tables~\ref{tab:capacity}--\ref{tab:bands}, Figures~\ref{fig:capacity}--\ref{fig:freshness} \\
+\run{lab-2026-12-10-b-base}, \run{-b-c2}, \run{-b-c3}, \run{-b-c4} & Design B scaling configurations & the same \\
+\run{lab-2026-12-10-a-f1}, \run{-a-f2}, \run{-a-f3} & Design A faults F1--F3 & Tables~\ref{tab:faults}--\ref{tab:withstood}, Figure~\ref{fig:faults} \\
+\run{lab-2026-12-10-b-f1}, \run{lab-2026-12-11-b-f2}, \run{-b-f3}, \run{-b-f4} & Design B faults F1--F4 & the same \\
+\run{laptop-2026-12-11-b-size} & MongoDB size with 1,220 books (laptop) & Table~\ref{tab:size}, Figure~\ref{fig:extrapolation} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The generated tables are \code{docs/analysis/scaling.md}, \code{faults.md} and \code{corpus_scale.md} (each with
+its CSV), and the recommendation with its reasoning is \code{docs/analysis/recommendation.md}. The figures are
+\code{docs/figures/scaling_*}, \code{faults_timeline} and \code{corpus_*}, in PDF and PNG.
+
+\section{Versions and configuration of the tools}
+\label{app:config}
+
+\begin{table}[H]
+\centering\small
+\caption{Software versions.}
+\label{tab:versions}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+\textbf{Component} & \textbf{Version} \\
+\midrule
+Lab computers & Fedora Linux 44, Docker 29.6.2, Docker Compose 5.3.1 \\
+Services & Go 1.25 (\code{golang:1.25-alpine} build image), MongoDB Go driver v2.9.2 \\
+MongoDB & \code{mongo:7} (replica sets, shards, config servers, \code{mongos}) \\
+Object store & Garage v2.5.0 (\code{dxflrs/garage}), S3 API \\
+Discovery & Consul (\code{hashicorp/consul:2.0.4}), consul-template 0.43.1 \\
+Gateway & nginx 1.28 (\code{nginx:1.28-alpine}) \\
+Load & k6 2.4.0 (\code{grafana/k6:2.4.0}); analysis in Python 3 (\#29) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Configuration that shapes the results (defaults of the deployed bundle).}
+\label{tab:configvalues}
+\begin{tabularx}{\textwidth}{L{3.3cm}Y}
+\toprule
+\textbf{Area} & \textbf{Setting} \\
+\midrule
+Task list & lease 30 s, renewed every 10 s; claim poll every 500 ms; backoff 2, 4, 8, 16 s; 5 attempts (\code{-task-attempts}); fencing token per claim \\
+Worker & roles from the cluster file (\code{-roles}); 8 ingest claim loops (\code{-workers}); 8 concurrent index updates (\code{-max-concurrent-updates}) \\
+MongoDB & writes \code{w: majority}, reads \code{readConcern: majority}; \code{electionTimeoutMillis} 10 s (default) \\
+Discovery & Consul check every 2 s, timeout 1 s, readiness budget 800 ms; instance critical for 1 min is deregistered; re-registration within 10 s \\
+Gateway & retry on connection error or 1 s connect timeout, two tries; read timeout 20 s (instance write timeout 15 s); \code{503} with \code{Retry-After: 2} when no instance is ready \\
+Design A & \code{SEARCH_INDEX=snapshots}; publication quiet time X = 10 s (\code{PUBLISH_QUIET}), T\textsubscript{max} = 2 min (\code{PUBLISH_MAX_WAIT}); readiness lag T = 2 min; pointer polled every 2 s; current and previous snapshot kept \\
+Design B & \code{SEARCH_INDEX=datamart}; split term \code{lentement} (\code{POSTINGS_SPLIT_TERM}); balancer off; \code{readPreference: primaryPreferred}; WiredTiger cache 2 GB per shard member, 0.5 GB per config server; no publication step (\code{PUBLISH_QUIET=0s}) \\
+Load & closed model, 1/25/100/200 clients, 10 s ramp, 30 s window, 20 s warm-up, 3 repetitions, seed 2026; sampler every 3 s; freshness probe every 250 ms \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The deployment files are \code{deploy/compose.*.yml} (common base), \code{deploy/design-a/} and
+\code{deploy/design-b/} (each with \code{design.env} and a README of its settings), the cluster files in
+\code{deploy/cluster/}, the gateway image in \code{deploy/gateway/} and Garage's configuration in
+\code{deploy/garage/}. \code{README.md} gives the prerequisites and how to deploy each design; \code{RUNBOOK.md},
+the exact commands of every lab session.

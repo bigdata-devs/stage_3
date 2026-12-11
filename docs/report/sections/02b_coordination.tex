@@ -1,0 +1,200 @@
+\subsection{Coordination: how workers find, claim, complete and resume work}
+\label{sec:coordination}
+
+Both designs share the coordination of the common base (\#16, \code{docs/coordination.md}). Nobody assigns
+work: workers pull it from a task list in MongoDB, with majority writes, and never coordinate with each other
+except through it. Figure~\ref{fig:lifecycle} follows one book.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >=Stealth,
+  step/.style={draw=#1!75!black, fill=#1!14, rounded corners=2pt, align=center, minimum height=1.0cm, text width=2.35cm, inner sep=2pt},
+  arr/.style={->, thick, black!70}, lbl/.style={font=\sffamily\tiny\bfseries, text=black!70}]
+  \node[step=infra] (c) at (0,0) {\textbf{control}\\submits \texttt{ingest:<id>}};
+  \node[step=rszero] (t1) at (3.2,0) {\textbf{task list}\\claimed: 30\,s lease, token + 1};
+  \node[step=designA] (i) at (6.4,0) {\textbf{ingestion}\\(any worker) downloads the book};
+  \node[step=infra] (g) at (9.6,0) {\textbf{Garage}\\parts, then \texttt{complete/<id>} + SHA-256};
+  \node[step=rszero] (t2) at (12.8,0) {\textbf{task list}\\\texttt{index:<id>}, then ingest done};
+  \node[step=designA] (x) at (12.8,-1.95) {\textbf{indexing}\\(any worker) reads and verifies};
+  \node[step=rszero] (d) at (9.6,-1.95) {\textbf{MongoDB}\\postings + catalogue, \texttt{w: majority}};
+  \node[step=designA] (pa) at (6.4,-1.95) {\textbf{Design A}: \texttt{publish:<n>}, snapshot to Garage, pointer moved};
+  \node[step=designA, fill=designA!35] (va) at (3.2,-1.95) {each search instance loads it: \textbf{visible}};
+  \node[step=designB] (vb) at (6.4,-3.75) {\textbf{Design B}: catalogue entry \texttt{published} last: \textbf{visible} via \texttt{mongos}};
+  \draw[arr] (c) -- (t1); \draw[arr] (t1) -- (i); \draw[arr] (i) -- (g); \draw[arr] (g) -- (t2);
+  \draw[arr] (t2) -- (x); \draw[arr] (x) -- (d); \draw[arr] (d) -- (pa); \draw[arr] (pa) -- (va);
+  \draw[arr] (d.south) |- (vb.east);
+\end{tikzpicture}
+\caption{The life of a book. The index task exists only after the book is complete in Garage, so an indexer never receives a document that is not ready. Any worker can run each step; the book and the index are reached through Garage and MongoDB, never through a local folder.}
+\label{fig:lifecycle}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Finding work.} Each ingestion or indexing role runs as many claim loops as it has slots (8 and
+    8 in the lab); each loop asks the task list for the oldest claimable task of its kind every 500~ms while
+    there is none.
+  \item \textbf{Claiming.} One atomic \code{findOneAndUpdate} turns a \code{pending} task, or a \code{claimed}
+    one whose lease has expired, into \code{claimed} by this worker, with a 30~s lease, a fencing token one
+    higher than before and one more attempt. All times are MongoDB's clock.
+  \item \textbf{Doing it.} The worker renews the lease every 10~s. Every write is idempotent (Garage
+    overwrites the same object keys; the index upserts by book and term), so doing a task twice gives the
+    result of doing it once.
+  \item \textbf{Completing.} Completing, retrying or failing a task succeeds only if the task is still
+    \code{claimed} with the worker's own token. An ingest task submits its index task \emph{after} the
+    book's completion marker is written and \emph{before} it marks itself done, so an indexer only ever gets
+    a ready document (statement \sect2.3).
+  \item \textbf{Resuming after a failure.} If a worker dies, its lease is no longer renewed; within 30~s the
+    task is claimable again and another worker takes it over with a higher token, and every later write of
+    the old worker is refused (\code{ErrLeaseLost}). A transient error returns the task to \code{pending}
+    after a backoff that doubles (2, 4, 8, 16~s); after 5 attempts, or at once for a permanent error
+    (checksum mismatch, book not in the catalogue), it becomes \code{failed}, and \code{control -retry-failed}
+    offers it again. On \code{SIGTERM} a worker hands its tasks back at once.
+\end{enumerate}
+
+\textbf{Which updates each indexer owns.} The one whose \code{index:<id>} task it has claimed, for as long as it
+holds the lease; ownership moves only through an expired lease and a higher token. In Design~A the single
+\code{publish:<n>} task is owned the same way. \textbf{A newly assigned worker} needs no copied files: books
+are in Garage, the index is in MongoDB (and, in Design~A, in the published snapshot it downloads at start-up).
+Every log line written while a task runs carries \code{node}, \code{task_id}, \code{book_id}, \code{token} and
+\code{attempt}, and every request line \code{request_id} (\#19), so each step can be followed across
+computers with \code{grep}.
+
+\subsection{Interchangeable workers and the node-by-task matrix}
+\label{sec:matrix}
+
+There is one worker binary, \code{cmd/worker}; its roles come from the cluster file
+(\code{deploy/cluster/*.hosts}, one line per computer with its LAN IP, kind and roles), which
+\code{scripts/node.sh} turns into the \code{-roles} flag. In both designs every worker ran the three roles.
+Tables~\ref{tab:matrixA} and \ref{tab:matrixB} are the node-by-task matrices of the first deployment of each
+design, counted from the worker logs by \code{scripts/node_task_matrix.sh}; each entry is linked to a task or
+request ID logged with the node that performed it. The 58 searches per design are two checks of the 29
+expected answers, sent through the gateway.
+
+\begin{table}[H]
+\centering\small
+\caption{Node-by-task matrix, Design A (\texttt{lab-2026-12-07-design-a}, 1,020 books). 777 books were indexed on a different computer from the one that ingested them; none was processed twice.}
+\label{tab:matrixA}
+\begin{tabularx}{\textwidth}{lrrrrY}
+\toprule
+\textbf{Worker} & \textbf{Ingest} & \textbf{Index} & \textbf{Publish} & \textbf{Searches} & \textbf{Example IDs} \\
+\midrule
+\code{pc-1415} & 211 & 262 & 0 & 15 & \code{ingest:10592}, \code{index:1080}, \code{request_id=6cb2e985...} \\
+\code{pc-1416} & 291 & 255 & 2 & 15 & \code{ingest:43}, \code{index:11}, \code{publish:1}, \code{request_id=7d405d3f...} \\
+\code{pc-1423} & 258 & 253 & 0 & 14 & \code{ingest:201}, \code{index:844}, \code{request_id=cd01ed34...} \\
+\code{pc-1424} & 260 & 250 & 0 & 14 & \code{ingest:1080}, \code{index:43}, \code{request_id=f980e764...} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Node-by-task matrix, Design B (\texttt{lab-2026-12-07-design-b}, 1,020 books). 763 books were indexed on a different computer from the one that ingested them; Design B has no publish task.}
+\label{tab:matrixB}
+\begin{tabularx}{\textwidth}{lrrrY}
+\toprule
+\textbf{Worker} & \textbf{Ingest} & \textbf{Index} & \textbf{Searches} & \textbf{Example IDs} \\
+\midrule
+\code{pc-1415} & 276 & 264 & 15 & \code{ingest:1080}, \code{index:844}, \code{request_id=26670a39...} \\
+\code{pc-1416} & 275 & 253 & 15 & \code{ingest:521}, \code{index:1080}, \code{request_id=f78b5dad...} \\
+\code{pc-1423} & 242 & 245 & 14 & \code{ingest:43}, \code{index:1342}, \code{request_id=5671708b...} \\
+\code{pc-1424} & 227 & 258 & 14 & \code{ingest:1952}, \code{index:76}, \code{request_id=605c04ba...} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Changing a role without source changes.} In the first lab session (\run{lab-2026-11-18-phase1}),
+\code{pc-1416} was switched to \code{search} only by editing its line of the cluster file, republishing it
+with \code{scripts/bundle.sh hosts} and running \code{fetch.sh} and \code{node.sh up} on that computer: no
+source change and no new image. Its new container started with \code{roles=search}, it ran no ingestion or
+indexing task afterwards, it re-entered the routing pool about 2~s after its new container was ready, and it
+kept serving searches (for example \code{request_id=c86c8238...}). The supporting infrastructure (gateway, Consul server,
+Garage, MongoDB, \code{mongos}, config servers) is never an application worker and is listed separately in
+Table~\ref{tab:hosts}.
+
+\subsection{Discovery, readiness and routing}
+\label{sec:discovery}
+
+Every worker registers each of its roles in its computer's Consul agent as it starts, with the host's LAN IP
+and published port (never a container IP), as \code{boogle-<role>-<node>}. Consul runs each role's readiness
+check (\code{GET /health/ready/<role>}) every 2~s with a 1~s timeout; a new instance starts \code{critical},
+so it receives no traffic before its first pass. The gateway image runs consul-template, which watches the
+passing \code{boogle-search} instances with a blocking query, renders the nginx upstream, logs a
+\code{[GATEWAY] routing membership} line and reloads nginx. Between a crash and the failed check, nginx retries
+a request on another instance when the connection is refused or not accepted within 1~s (two tries); when no
+instance is ready it answers \code{503 no_ready_instance} with \code{Retry-After: 2}.
+
+\begin{table}[H]
+\centering\small
+\caption{Public API, internal endpoints and path translation (\texttt{docs/discovery.md}).}
+\label{tab:api}
+\begin{tabularx}{\textwidth}{L{4.6cm}L{4.4cm}Y}
+\toprule
+\textbf{Public route (gateway :7003)} & \textbf{Instance endpoint (search role)} & \textbf{Translation} \\
+\midrule
+\code{GET /search} & \code{GET /search} & none \\
+\code{GET /search/filters} & \code{GET /search/filters} & none \\
+\code{GET /books/{book_id}} & \code{GET /books/{book_id}} & none \\
+\code{GET /swagger/search/*} & \code{GET /swagger/search/*} & none; deliberately exposed, documents only the public API \\
+anything else & --- & \code{404} at the gateway \\
+\midrule
+\multicolumn{3}{>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2\tabcolsep\relax}}{\textbf{Internal, never through the gateway} (each worker's own port, lab network only): \code{/health/live}, \code{/health/ready/{role}}, \code{/ingest/*}, \code{/index/*}; the gateway's own \code{:8081/healthz} and \code{/routing} (the effective routing membership), on the loopback interface only.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Readiness reflects the index state, not only the process: in Design~A an instance is ready once it holds the
+published snapshot (Section~\ref{sec:designA}); in Design~B, while both shards can be read
+(Section~\ref{sec:designB}). Each design was traced with \code{scripts/trace_discovery.sh} on the instance of
+\code{pc-1416} while a stream of searches went through the gateway (Table~\ref{tab:traces}); the script records
+Consul states, the rendered pool and every request with its serving node and request ID
+(\code{events.csv}, \code{states.log}, \code{requests.log} in each run folder).
+
+\begin{table}[H]
+\centering\small
+\caption{Discovery traces of the search instance of \texttt{pc-1416}: milliseconds after each action until Consul marked it \texttt{passing} or \texttt{critical}, the gateway's routing pool changed, and it served its first request. Runs \texttt{lab-2026-12-07-discovery-a} and \texttt{lab-2026-12-07-discovery-b}.}
+\label{tab:traces}
+\begin{tabularx}{\textwidth}{clrrrrY}
+\toprule
+\textbf{Design} & \textbf{Phase} & \textbf{Consul} & \textbf{Pool} & \textbf{1st served} & \textbf{Req. / failed} & \textbf{Note} \\
+\midrule
+A & join & 5,364 & 5,367 & 5,604 & 82 / 0 & registered at +3,480; ready only once snapshot 2 was in memory \\
+A & leave (kill) & 547 & 550 & --- & 23 / 0 & one request retried by the gateway on \code{pc-1423} \\
+A & recover & 2,016 & 2,019 & 2,177 & 39 / 0 & snapshot loaded again \\
+\midrule
+B & join & 2,518 & 2,521 & 2,699 & 55 / 0 & registered at +9; no index to load \\
+B & leave (kill) & 2,012 & 2,015 & --- & 34 / 0 & 3 requests retried on \code{pc-1423}, all \code{200} \\
+B & recover & 2,027 & 2,031 & 2,146 & 36 / 0 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No request failed in either trace (144 and 125 searches, all \code{200}), and the gateway followed Consul within
+3--4~ms in every phase. Leaving takes 0--2~s depending on where the kill falls in the 2~s check cycle, so the
+0.55~s against 2.0~s is not a difference between the designs; joining is: 5.4~s in Design~A, which must
+download and load the snapshot first, against 2.5~s in Design~B.
+
+\subsection{What the cluster still depends on, and the declared failure limits}
+\label{sec:dependencies}
+
+Replicating every application service does not remove every single point of failure. Table~\ref{tab:limits}
+states, per design, what the cluster still depends on and the failure limit declared before the fault runs
+(\#26 for A, \#3 for B). The fault runs stopped only worker computers; \code{pc-1427} is outside both limits.
+
+\begin{table}[H]
+\centering\small
+\caption{Remaining dependencies and declared failure limits.}
+\label{tab:limits}
+\begin{tabularx}{\textwidth}{L{3.4cm}YY}
+\toprule
+ & \textbf{Design A} & \textbf{Design B} \\
+\midrule
+Single computer & \code{pc-1427}: gateway (only public entry), Consul server, Garage (one node, one copy) & \code{pc-1427}: the same, plus a member of each shard and of the config servers, and the merge of every search \\
+MongoDB & a majority of \code{rs0} for ingestion and indexing; \textbf{search does not need MongoDB} (it answers from memory) & a readable member of each shard for search; a majority of each shard to index its terms; a majority of \code{boogle} for the task list; the config servers' majority to shard a new version \\
+Outside the cluster & the mirror and the load generator on \code{pc-1426}, never fault-injected & the same \\
+\textbf{Declared limit} & any set without \code{pc-1427} and with at most one of \code{pc-1424}, \code{pc-1423}: \textbf{up to 3 of the 5 computers} & any set without \code{pc-1427}, with at most one of \{\code{pc-1424}, \code{pc-1423}\} and one of \{\code{pc-1415}, \code{pc-1416}\}: \textbf{up to 2 of the 5 computers} \\
+Beyond it (limit tests) & \code{pc-1424} with \code{pc-1423}: ingestion and indexing stop, search keeps the last snapshot (not run) & three computers, or both of a pair: that shard loses its majority; \code{pc-1424} with \code{pc-1423}: also the task list and the config servers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Partitioning the index lowers the number of computer losses the five-computer cluster tolerates, from three to
+two; this is one of the differences the comparison reports.

@@ -1,0 +1,465 @@
+\section{Results}
+\label{sec:results}
+
+Every figure below comes from a table generated from \code{results/} by the analysis scripts
+(\code{docs/analysis/scaling.md}, \code{faults.md}, \code{corpus_scale.md}); each value names its run.
+Values of the scaling runs are the mean of 3 repetitions $\pm$ the half-width of the 95\,\% confidence
+interval.
+
+\subsection{Capacity and search latency}
+\label{sec:capacity}
+
+\begin{table}[H]
+\centering\small
+\caption{Capacity with guarantee (highest searches/s with p95 $\le$ 500 ms and errors $<$ 1\,\%), per configuration.}
+\label{tab:capacity}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcl rrr l rr r}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{Design A}} & \multicolumn{3}{c}{\textbf{Design B}} & \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}
+\textbf{Config} & \textbf{Workers} & \textbf{Run} & \textbf{Searches/s} & \textbf{Clients} & \textbf{p95 ms} & \textbf{Run} & \textbf{Searches/s} & \textbf{p95 ms} & \textbf{A/B} \\
+\midrule
+Base & 1 & \run{a-base} & 20,127 $\pm$ 85 & 200 & 29.6 & \run{b-base} & 188.8 $\pm$ 2.7 & 214.8 & 107$\times$ \\
+C2 & 2 & \run{a-c2} & 31,294 $\pm$ 2,565 & 200 & 12.7 & \run{b-c2} & 200.7 $\pm$ 2.5 & 203.3 & 156$\times$ \\
+C3 & 3 & \run{a-c3} & 33,654 $\pm$ 382 & 200 & 12.0 & \run{b-c3} & 194.0 $\pm$ 3.5 & 209.9 & 173$\times$ \\
+C4 & 4 & \run{a-c4} & 33,781 $\pm$ 462 & 200 & 11.9 & \run{b-c4} & 205.9 $\pm$ 2.2 & 199.1 & 164$\times$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Run IDs abbreviated: \run{a-c4} is \run{lab-2026-12-10-a-c4}, and so on. Design B meets the guarantee only at 25 clients in every configuration.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{scaling_capacity.pdf}
+\caption{Capacity with guarantee by configuration (log scale). From \texttt{docs/figures/scaling\_capacity}, runs \texttt{lab-2026-12-10-\{a,b\}-\{base,c2,c3,c4\}}.}
+\label{fig:capacity}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Searches/s, p95 and errors at every client level (searches/s counts every answered search, failed ones included).}
+\label{tab:levels}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{Design A}} & \multicolumn{4}{c}{\textbf{Design B}} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+\textbf{Config} & \textbf{Clients} & \textbf{Searches/s} & \textbf{p95 ms} & \textbf{Err \%} & \textbf{OK} & \textbf{Searches/s} & \textbf{p95 ms} & \textbf{Err \%} & \textbf{OK} \\
+\midrule
+Base & 1 & 1,151.6 & 0.9 & 0.00 & yes & 29.2 & 52.9 & 0.00 & yes \\
+ & 25 & 18,842.2 & 2.6 & 0.00 & yes & 188.8 & 214.8 & 0.00 & yes \\
+ & 100 & 19,945.1 & 14.7 & 0.00 & yes & 185.2 & 863.2 & 0.00 & no \\
+ & 200 & 20,127.1 & 29.6 & 0.00 & yes & 22,078.3 & 1,453.1 & 99.36 & no \\
+\midrule
+C2 & 1 & 1,069.8 & 1.2 & 0.00 & yes & 30.2 & 51.1 & 0.00 & yes \\
+ & 25 & 23,769.3 & 1.4 & 0.00 & yes & 200.7 & 203.3 & 0.00 & yes \\
+ & 100 & 30,045.1 & 7.3 & 0.00 & yes & 197.3 & 814.6 & 0.00 & no \\
+ & 200 & 31,294.1 & 12.7 & 0.00 & yes & 195.6 & 1,647.0 & 0.00 & no \\
+\midrule
+C3 & 1 & 1,114.9 & 0.9 & 0.00 & yes & 29.5 & 52.9 & 0.00 & yes \\
+ & 25 & 26,079.1 & 1.1 & 0.00 & yes & 194.0 & 209.9 & 0.00 & yes \\
+ & 100 & 33,416.2 & 4.7 & 0.00 & yes & 189.8 & 848.5 & 0.00 & no \\
+ & 200 & 33,654.2 & 12.0 & 0.00 & yes & 189.7 & 1,699.0 & 0.00 & no \\
+\midrule
+C4 & 1 & 1,116.5 & 0.9 & 0.00 & yes & 30.2 & 50.8 & 0.00 & yes \\
+ & 25 & 26,333.1 & 1.1 & 0.00 & yes & 205.9 & 199.1 & 0.00 & yes \\
+ & 100 & 33,575.9 & 4.6 & 0.00 & yes & 202.1 & 801.1 & 0.00 & no \\
+ & 200 & 33,781.3 & 11.9 & 0.00 & yes & 201.7 & 1,611.0 & 0.00 & no \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Confidence intervals are in \texttt{docs/analysis/scaling.md}. In \texttt{lab-2026-12-10-b-base} at 200 clients the only search instance failed its readiness check (800 ms budget), the gateway was left with no instance and answered errors at once: 99.36\,\% failed.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{scaling_latency.pdf}
+\caption{p95 latency against concurrent clients with four workers (C4), log scales. Design B crosses the 500 ms guarantee between 25 and 100 clients.}
+\label{fig:latency}
+\end{figure}
+
+Design~A answers in about 1~ms at 25 clients and stays below 30~ms p95 at 200 clients in every configuration;
+Design~B's p95 is about 50~ms for a single client and 200~ms at 25. With more clients, B's throughput stays at
+about 200 searches/s and its latency grows with the queue, as Little's law predicts for a saturated server
+(200 clients $\div$ 202 searches/s $\approx$ 1~s per search).
+
+\subsection{Where each design stops scaling, and what the capacity costs}
+\label{sec:cost}
+
+\begin{table}[H]
+\centering\small
+\caption{Mean CPU cores used at 200 clients: the busiest cluster computer and the load generator.}
+\label{tab:stop}
+\begin{tabular}{llrlrr}
+\toprule
+\textbf{Config} & \textbf{Design} & \textbf{Clients} & \makecell[l]{\textbf{Busiest cluster}\\\textbf{computer}} & \makecell[r]{\textbf{Its cores}\\\textbf{used}} & \makecell[r]{\textbf{Load generator}\\\textbf{pc-1426, cores used}} \\
+\midrule
+Base & A & 200 & \code{pc-1416} & 7.82 of 8 & 6.26 of 12 \\
+C2 & A & 200 & \code{pc-1415} & 6.70 of 8 & 9.89 of 12 \\
+C3 & A & 200 & \code{pc-1415} & 4.41 of 8 & 11.20 of 12 \\
+C4 & A & 200 & \code{pc-1415} & 3.30 of 8 & 11.17 of 12 \\
+\midrule
+Base & B & 200 & \code{pc-1427} & 10.27 of 12 & 4.85 of 12 \\
+C2 & B & 200 & \code{pc-1427} & 11.98 of 12 & 0.22 of 12 \\
+C3 & B & 200 & \code{pc-1427} & 11.98 of 12 & 0.22 of 12 \\
+C4 & B & 200 & \code{pc-1427} & 11.98 of 12 & 0.23 of 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{scaling_cpu.pdf}
+\caption{CPU use at 200 clients as a share of each computer's cores. Design A is limited by its single worker in the base and by the load generator from C3 on; Design B is limited by \texttt{pc-1427} at every size.}
+\label{fig:cpu}
+\end{figure}
+
+\textbf{Design A} is limited by its only worker in the base (7.82 of 8 cores) and gains 55\,\% with a second
+worker; from C3 on, the load generator \code{pc-1426} uses 11.2 of its 12 cores while A's busiest worker uses
+3.3--4.4 of 8, so A's C3 and C4 capacities are lower bounds. \textbf{Design B} does not scale with the workers
+at all: in every configuration the \code{mongod} primary of \code{boogle} on \code{pc-1427}, which runs the
+lower half of the postings, the merge and the catalogue join of every search, saturates the computer
+(11.98 of 12 cores), while each worker uses about one core.
+
+\begin{table}[H]
+\centering\small
+\caption{Cost of the capacity: the whole cluster without the load generator (5 computers), at the capacity level. Memory is each computer's used memory, operating system and data layer included.}
+\label{tab:cost}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{\textbf{Per 1,000 searches/s}} & \multicolumn{3}{c}{\textbf{Whole cluster}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+\textbf{Config} & \textbf{Design} & \textbf{CPU cores} & \textbf{Memory MB} & \textbf{Net MB/s} & \textbf{CPU cores} & \textbf{Memory MB} & \textbf{Net MB/s} \\
+\midrule
+Base & A & 0.49 & 1,456 & 9.21 & 9.77 & 29,309 & 185.42 \\
+C2 & A & 0.50 & 986 & 9.20 & 15.72 & 30,863 & 287.86 \\
+C3 & A & 0.46 & 875 & 9.09 & 15.53 & 29,441 & 305.95 \\
+C4 & A & 0.47 & 865 & 9.07 & 15.86 & 29,204 & 306.38 \\
+\midrule
+Base & B & 72.61 & 146,353 & 36.65 & 13.71 & 27,625 & 6.92 \\
+C2 & B & 70.31 & 146,127 & 35.13 & 14.11 & 29,331 & 7.05 \\
+C3 & B & 71.78 & 140,577 & 36.70 & 13.92 & 27,267 & 7.12 \\
+C4 & B & 69.42 & 140,729 & 36.23 & 14.29 & 28,973 & 7.46 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both designs use about the same memory in total (27--31~GB on the five computers, mostly the operating system
+and MongoDB), but Design~A serves 107--173 times more searches with it: 0.5 CPU cores per 1,000 searches/s
+against about 70. Per search, A moves less data over the network (9.1 against 36.2~MB/s per 1,000
+searches/s); in absolute terms A's traffic is higher because it serves far more searches, and it concentrates
+on \code{pc-1427} (206~MB/s in C4), where the gateway relays every answer, while each A worker moves about
+25~MB/s. Per-computer traffic for every configuration is in \code{docs/analysis/scaling.md}.
+
+\subsection{Remote access in Design B}
+\label{sec:remote}
+
+\begin{table}[H]
+\centering\small
+\caption{Searches grouped by the Design B shard their words live in, C4 at 25 clients (\texttt{lab-2026-12-10-a-c4}, \texttt{lab-2026-12-10-b-c4}). Design A has no shards: its columns are the control.}
+\label{tab:shards}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Design A}} & \multicolumn{3}{c}{\textbf{Design B}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Words in} & \textbf{Searches} & \textbf{Mean ms} & \textbf{p95 ms} & \textbf{Searches} & \textbf{Mean ms} & \textbf{p95 ms} \\
+\midrule
+lower shard (\code{boogle}) & 838,711 & 0.7 & 1.1 & 6,604 & 116.2 & 189.6 \\
+upper shard (\code{boogle-rs1}) & 1,274,209 & 0.7 & 1.1 & 9,902 & 124.8 & 204.4 \\
+both shards & 246,264 & 0.8 & 1.1 & 1,941 & 125.0 & 195.9 \\
+none (stop word) & 10,796 & 0.5 & 0.8 & 82 & 0.7 & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Touching one shard or two makes little difference in Design~B (116--125~ms mean): every search that returns
+books ends on the primary of \code{boogle} for the merge and the catalogue join, even when its terms are all
+in the upper shard, and that primary is the saturated process. The cost is not the remote access to a second
+shard but the shared primary every search goes through. A stop word, answered without reading the index, takes
+under 1~ms in both designs, which isolates the index access as the difference. The same pattern holds in every
+configuration (\code{scaling.md}, \emph{Remote access in Design B}).
+
+\subsection{Ingestion, indexing and freshness}
+\label{sec:freshness}
+
+\begin{table}[H]
+\centering\small
+\caption{Update batch of 35 books while 25 clients search: freshness from each book's acknowledged indexing to its first correct answer on every eligible search instance.}
+\label{tab:freshness}
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Config} & \textbf{Design} & \textbf{Fresh. median s} & \textbf{p95 s} & \textbf{max s} & \textbf{Ingested books/s} & \textbf{Indexed postings/s} \\
+\midrule
+Base & A & 54.892 & 55.888 & 55.890 & 45.94 & 54,177 \\
+C2 & A & 46.378 & 47.622 & 47.874 & 34.48 & 50,456 \\
+C3 & A & 43.856 & 45.859 & 45.859 & 34.53 & 47,642 \\
+C4 & A & 56.636 & 58.387 & 58.637 & 68.49 & 41,084 \\
+\midrule
+Base & B & 0.001 & 0.031 & 0.031 & 45.48 & 18,966 \\
+C2 & B & 0.001 & 0.282 & 0.300 & 43.96 & 23,691 \\
+C3 & B & 0.002 & 0.073 & 0.119 & 44.33 & 29,363 \\
+C4 & B & 0.004 & 0.074 & 0.077 & 65.49 & 19,122 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Runs \texttt{lab-2026-12-10-\{a,b\}-\{base,c2,c3,c4\}}, batches \texttt{scaling-1} to \texttt{scaling-4}.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{scaling_freshness.pdf}
+\caption{Freshness of the update batch in each configuration (\texttt{docs/figures/scaling\_freshness}).}
+\label{fig:freshness}
+\end{figure}
+
+\textbf{Freshness} is the clearest difference in favour of Design~B: a new book is searchable on every instance
+within milliseconds, against 44--57~s in Design~A, which is the quiet time (10~s), the export and upload of the
+whole index (about 24~s for 1,020 books), and each instance's download and load of the snapshot.
+\textbf{Ingestion} is about the same in both designs (34--68 books/s for a 35-book batch; both store books in
+the same Garage). \textbf{Indexing} is about twice as fast in A (41,084--54,177 against 18,966--29,363
+postings/s): both write postings to MongoDB with majority, but B's writes go to the same shard primaries every
+search reads, and the one on \code{pc-1427} was already saturated, which is the likely cause; these runs do not
+isolate it. The base load shows the same: 1,000 books in 74.6~s (13.4 books/s) in Design~A
+(\run{lab-2026-12-10-a-load}) against 134.1~s (7.5 books/s) and 109.8~s (9.1 books/s) in Design~B
+(\run{lab-2026-12-10-b-load}, \run{lab-2026-12-11-b-load}).
+
+\textbf{Searches while indexing.} At 25 clients in C4, B's p95 went from 199~ms without a batch to about 321~ms
+while the batch was indexed, with the mean barely changing (121 to 128~ms); A's went from 1.1 to about 1.6~ms
+(nearest-rank over every search of the update phase of \code{pc-1426/k6-update-raw.csv.gz} in both C4 runs).
+
+\subsection{Corpus scale}
+\label{sec:corpusscale}
+
+\begin{table}[H]
+\centering\small
+\caption{Search time by document-frequency band, update phase of C4 at 25 clients. A band is the share of the 1,020 base books a query matches.}
+\label{tab:bands}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Design A}} & \multicolumn{2}{c}{\textbf{Design B}} & & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Band} & \makecell[r]{\textbf{Median books}\\\textbf{matched}} & \textbf{p50 ms} & \textbf{p95 ms} & \textbf{p50 ms} & \textbf{p95 ms} & \textbf{B/A p50} & \makecell[r]{\textbf{Matched at}\\\textbf{70,000 books}} \\
+\midrule
+stop word & 0 & 0.5 & 1.2 & 0.7 & 1.0 & 1$\times$ & 0 \\
+no match & 0 & 0.5 & 1.2 & 6.7 & 28.2 & 13$\times$ & 0 \\
+rare ($\le$ 5\,\%) & 21 & 0.6 & 1.3 & 12.6 & 42.9 & 23$\times$ & 1,441 \\
+mid (5--50\,\%) & 361 & 0.7 & 1.5 & 71.2 & 229.9 & 106$\times$ & 24,775 \\
+common ($\ge$ 50\,\%) & 628 & 0.7 & 1.6 & 135.0 & 357.0 & 181$\times$ & 43,098 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Design~A answers a common word as fast as a rare one, because it reads a local map. Design~B's time grows
+with the length of the postings list, about 11 times from a rare word to a common one, and the lists grow with
+the corpus: a median common query reads about 628 postings now and would read about 43,000 at 70,000 books.
+
+\begin{table}[H]
+\centering\small
+\caption{Size per book, measured, and its linear extrapolation (\texttt{docs/analysis/corpus\_scale.md}).}
+\label{tab:size}
+\begin{tabularx}{\textwidth}{Yrrrl}
+\toprule
+\textbf{What} & \textbf{1,220 books} & \textbf{10,000} & \textbf{70,000} & \textbf{Limit in the lab} \\
+\midrule
+Postings & 7.3 M & 59.7 M & 418.0 M & --- \\
+A: snapshot, one copy in Garage (24.0 KB/book) & 29 MB & 240 MB & 1.7 GB & --- \\
+A: index in memory, each search instance (285 KB/book) & 348 MB & 2.9 GB & 20.0 GB & 15.5 GiB RAM per worker \\
+A: index in memory, the 4 instances together & 1.4 GB & 11.4 GB & 79.9 GB & --- \\
+MongoDB, one copy, A and B (1.26 MB/book) & 1.5 GB & 12.6 GB & 87.9 GB & 85 GiB free disk \\
+B: MongoDB on a shard member (half a copy) & 766 MB & 6.3 GB & 44.0 GB & 85 GiB free disk \\
+B: MongoDB on \code{pc-1427} (a member of both shards) & 1.5 GB & 12.6 GB & 87.9 GB & 85 GiB free disk \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\footnotesize Memory per book: worker containers of \texttt{lab-2026-12-10-a-c4} minus those of \texttt{lab-2026-12-10-b-c4}; MongoDB size: \texttt{laptop-2026-12-11-b-size} (the lab did not keep it), with the same 7,285,222 postings as Design A's last snapshot in the lab. Of the 1.26 MB per book, 1.06 MB are the postings indexes.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{corpus_extrapolation.pdf}
+\caption{Linear extrapolation of Design A's in-memory index and of the MongoDB database per computer. Dots are measured; lines assume every size grows in proportion to the books.}
+\label{fig:extrapolation}
+\end{figure}
+
+At this rate Design~A fills a worker's 15.5~GiB at about 58,000 books, before counting the operating system,
+the other containers, Go's garbage collector and the second snapshot held during a switch; adding search
+instances does not help, because each one holds the whole index. Both designs keep the same MongoDB database,
+whose indexes are most of its size; one copy fills the 85~GiB free on a lab computer at about 73,000 books. B
+puts half a copy on each shard member, but \code{pc-1427} holds a member of each shard, so a whole copy too; a
+third shard would halve it again. The extrapolation is linear, from 1,220 books, and new books also bring new
+words, so it is an estimate. The time by band is also plotted in \code{docs/figures/corpus_bands}.
+
+\subsection{Fault tolerance: availability and recovery}
+\label{sec:availability}
+
+\begin{table}[H]
+\centering\small
+\caption{The fault runs: a process stop of every container of the listed computers at second 60, restored at second 180, while 25 clients search and a batch of 20 books is indexed.}
+\label{tab:faults}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllll r}
+\toprule
+\textbf{Sc.} & \textbf{D.} & \textbf{Run} & \textbf{Computers down} & \textbf{Declared limit} & \textbf{Down (s)} \\
+\midrule
+F1 & A & \run{lab-2026-12-10-a-f1} & \code{pc-1424} & within & 126.2 \\
+F1 & B & \run{lab-2026-12-10-b-f1} & \code{pc-1424} & within & 126.6 \\
+F2 & A & \run{lab-2026-12-10-a-f2} & \code{pc-1416}, \code{pc-1424} & within & 126.2 \\
+F2 & B & \run{lab-2026-12-11-b-f2} & \code{pc-1416}, \code{pc-1424} & within & 126.5 \\
+F3 & A & \run{lab-2026-12-10-a-f3} & \code{pc-1415}, \code{pc-1416}, \code{pc-1424} & within & 126.2 \\
+F3 & B & \run{lab-2026-12-11-b-f3} & \code{pc-1415}, \code{pc-1416}, \code{pc-1424} & \textbf{limit test} & 130.6 \\
+F4 & B & \run{lab-2026-12-11-b-f4} & \code{pc-1423}, \code{pc-1424} & \textbf{limit test} & 140.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Availability while the computers are down and recovering (from the kill until every failed computer passed its health checks again).}
+\label{tab:availability}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrcrrrr}
+\toprule
+\textbf{Sc.} & \textbf{D.} & \textbf{Searches} & \textbf{Failed} & \textbf{Err \%} & \makecell{\textbf{s without}\\\textbf{service}} & \makecell{\textbf{p95 ms}\\\textbf{before$\to$down}} & \makecell{\textbf{Gateway}\\\textbf{retries}} & \textbf{Stale} & \makecell{\textbf{Probe:}\\\textbf{all out (s)}} & \makecell{\textbf{Probe:}\\\textbf{all back (s)}} \\
+\midrule
+F1 & A & 2,801,714 & 0 & 0.00 & 0 & 1.3 $\to$ 1.8 & 12 & 22,453 & 6.0 & $-5.7$ \\
+F1 & B & 24,063 & 0 & 0.00 & 0 & 211.6 $\to$ 218.8 & 9 & 0 & 6.3 & $-2.3$ \\
+F2 & A & 2,783,227 & 0 & 0.00 & 0 & 1.3 $\to$ 1.7 & 30 & 16,871 & 11.0 & $-3.7$ \\
+F2 & B & 22,543 & 0 & 0.00 & 0 & 224.9 $\to$ 233.5 & 18 & 0 & 7.1 & $-1.5$ \\
+F3 & A & 2,114,045 & 4 & $<$0.01 & 0 & 1.3 $\to$ 3.6 & 71 & 5 & 15.6 & $-3.1$ \\
+F3 & B & 31,951 & 10,951 & 34.27 & 6 & 228.3 $\to$ 242.0 & 29 & 0 & 11.8 & 0.3 \\
+F4 & B & 39,438 & 17,560 & 44.53 & 16 & 230.9 $\to$ 230.5 & 19 & 0 & --- & --- \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Gateway retries and stale answers count the whole run. Probe: seconds after the kill until every failed instance was out of the ready set, and seconds after ``healthy'' until all were back (negative: back before the last health check passed). F4 submitted no batch, so the probe did not run. The gateway's own routing pool is in each run's \texttt{timeline.csv}.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{faults_timeline.pdf}
+\caption{Answered searches per second, as a share of the minute before the fault, in every fault run (first 300 s of each 480 s window). Grey band: computers down; marks: seconds with failed searches.}
+\label{fig:faults}
+\end{figure}
+
+\textbf{Within the declared limits, neither design interrupted service.} In F1 and F2 no search failed or timed
+out in either design, and no second passed without an answered search. The failed instances left the
+ready set 6--11~s after the kill (the kill also stops the computer's Consul agent, so Consul learns of the loss
+through its membership protocol rather than at the next failed check), and the gateway retried on another instance the few searches sent to a dead instance in
+that gap: 12 and 30 in A, 9 and 18 in B. Tasks held by the failed computers were taken over about 30~s after the
+kill, when their lease expired: in \run{lab-2026-12-10-a-f1}, 4 index tasks of \code{pc-1424} were claimed again
+by \code{pc-1423} (3) and \code{pc-1415} (1) 29~s after the kill, all ending \code{done}; in
+\run{lab-2026-12-10-b-f1}, 1 by \code{pc-1423}. On restore, the recovered instances re-entered the routing pool
+and received searches again a few seconds before their computer's last health check passed (the negative
+values above); in \run{lab-2026-12-11-b-f3} the restored \code{pc-1424} also ran one of the retried index tasks.
+
+\textbf{Design A, F3 (within its limit).} With three of five computers down, one worker (\code{pc-1423}) served
+everything: searches per second fell from about 24,200 to 16,500 and the p95 rose from 1.3 to 3.6~ms, with no
+second without service. 4 of 2.1~million searches failed: 2 in second 67, because both gateway tries went to
+killed computers still in the pool, and 2 in second 180, because the restored workers entered the pool 0.2~s
+after starting, before loading the snapshot (36 rejections \code{index not loaded yet}); the likely cause, not
+verified, is that a restarted Consul agent restores the last \code{passing} state of its checks. 9 index tasks
+were taken over by \code{pc-1423} 29--30~s after the kill.
+
+\textbf{Design A's stale answers.} In every A fault run, some answers came from an older snapshot than one
+already served (22,453 in F1, 16,871 in F2, 5 in F3), during the few seconds in which instances switch
+snapshots one after another. This is the bounded lag Design~A accepts by design (\#25), not a fault effect; it
+also appears in the scaling runs. Design~B never answered from a stale index.
+
+\textbf{Design B, F3 (limit test).} With \code{pc-1415} and \code{pc-1416} down, the upper shard lost its
+majority. Search kept answering during the fault, against the runbook's expectation that the upper-shard
+searches would fail: \code{primaryPreferred} let the remaining worker read the upper half from \code{pc-1427}'s
+secondary (2 searches failed, in second 67, for the same reason as in A). The outage came with the
+\emph{restore}: 6~s with no answered search (seconds 183--188) and 10,949 refusals in second 189, while the
+routing pool emptied twice; it filled again right after \code{pc-1427}'s member won the election of
+\code{boogle-rs1}, about 9~s after the restore. Indexing of the upper half stopped for the whole fault, as
+expected (see Section~\ref{sec:integrity}).
+
+\textbf{Design B, F4 (limit test).} With \code{pc-1423} and \code{pc-1424} down, \code{boogle} and the config
+servers lost their majority. There were two outages of about 7~s, one 9.4~s after the kill, when
+\code{pc-1427}'s \code{boogle} member stepped down from primary and the pool emptied, and one when the majority
+came back after the restore. In between, search answered as designed: two instances read \code{boogle} from
+\code{pc-1427}'s secondary with the chunk ranges each \code{mongos} had cached. 31\,\% of the searches failed
+while the computers were down and 79\,\% while recovering; the run tested the earlier open question of
+\code{docs/design_b.md} and shows that search does \emph{not} continue whole without the majority of
+\code{boogle}.
+
+\textbf{An open cause.} In \run{lab-2026-12-10-b-base}, \run{lab-2026-12-11-b-f3} and \run{lab-2026-12-11-b-f4}
+the routing pool emptied while MongoDB was saturated or electing a primary. We have the correlation, not a
+verified cause; the likely mechanism is the search readiness check exceeding its 800~ms budget while MongoDB is
+busy (possibly with the driver's default pool of 100 connections). Section~\ref{sec:remaining} lists it as
+remaining work.
+
+\subsection{Data integrity}
+\label{sec:integrity}
+
+\begin{table}[H]
+\centering\small
+\caption{Reconciliation while the computers are down (second 150) and after the window (about second 480).}
+\label{tab:integrity}
+\begin{tabularx}{\textwidth}{llrccl Y}
+\toprule
+\textbf{Sc.} & \textbf{D.} & \textbf{Books} & \makecell{\textbf{During:} intact /\\in progress / stale} & \makecell{\textbf{After:} intact / lost /\\corrupt / dup. / failed} & \makecell[l]{\textbf{Batch}\\\textbf{indexed}} & \textbf{Query check after the run} \\
+\midrule
+F1 & A & 1,180 & 1,180 / 0 / 0 & 1,180 / 0 / 0 / 0 / 0 & 20 of 20 & --- \\
+F1 & B & 1,110 & 1,110 / 0 / 0 & 1,110 / 0 / 0 / 0 / 0 & 20 of 20 & --- \\
+F2 & A & 1,200 & 1,200 / 0 / 0 & 1,200 / 0 / 0 / 0 / 0 & 20 of 20 & --- \\
+F2 & B & 1,200 & 1,200 / 0 / 0 & 1,200 / 0 / 0 / 0 / 0 & 20 of 20 & --- \\
+F3 & A & 1,220 & 1,211 / 0 / 9 & 1,220 / 0 / 0 / 0 / 0 & 20 of 20 & 29 of 29 \\
+F3 & B & 1,220 & 1,205 / 15 / 0 & 1,214 / 0 / 0 / 0 / 6 & 14 of 20 & 18 of 29; 29 of 29 after retry \\
+F4 & B & 1,220 & 1,220 / 0 / 0 & 1,220 / 0 / 0 / 0 / 0 & no batch & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No book was lost, corrupt or duplicated in any run. The 9 \emph{stale} books of A's F3 during the fault were
+indexed but not yet in the snapshot \code{pc-1423} served (version 11); after the fault all 1,220 were intact in
+snapshot 12, and the final check returned 29 of 29 expected answers. In B's F3, 15 index tasks needed more than
+one attempt (those in flight on the failed computers and those that could not write to \code{boogle-rs1}); 9
+ended \code{done} right after the election, and \textbf{6 failed}: they used their 5 attempts while
+\code{boogle-rs1} had no primary (about 2~min), with \code{Write results unavailable}. Those 6 books were stored
+in Garage (not lost) but absent from the index, so the final query check gave 18 of 29 until
+\code{control -retry-failed} indexed them in 2~s; then 29 of 29. This is temporary inaccessibility caused by a
+retry budget shorter than the outage, not permanent loss.
+
+\begin{table}[H]
+\centering\small
+\caption{What each design withstood (statement \sect5.3); runs abbreviated as in Table~\ref{tab:faults} (\texttt{a-f1} is \texttt{lab-2026-12-10-a-f1}, \texttt{b-f2} is \texttt{lab-2026-12-11-b-f2}). No observed interruption: no failed or timed-out search and no second without service before, during and after the fault. No observed data loss: no book lost, corrupt or duplicated after the window.}
+\label{tab:withstood}
+\begin{tabularx}{\textwidth}{lL{3.2cm}YYY}
+\toprule
+\textbf{Design} & \textbf{Computers down together} & \textbf{No observed interruption} & \textbf{No observed data loss} & \textbf{Books not intact after the window} \\
+\midrule
+A & 1 (F1), 2 (F2), 3 (F3) & \run{a-f1}, \run{a-f2} & \run{a-f1}, \run{a-f2}, \run{a-f3} & none \\
+B & 1 (F1), 2 (F2), 3 (F3), 2 (F4) & \run{b-f1}, \run{b-f2} & \run{b-f1}, \run{b-f2}, \run{b-f3}, \run{b-f4} & \run{b-f3}: 6 failed index tasks, retried by hand \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Design~A's F3 had 4 failed searches out of 2.1~million and no second without service, so it is not counted as
+uninterrupted. A failure observed in these runs is a result to explain, and each one is explained above with its
+log; none of the runs establishes resilience beyond the scenarios tested.
+
+\subsection{Demonstration video}
+\label{sec:video}
+
+The video (\videourl) was recorded in the lab during S3 (2026-12-10), on the assigned hardware, following
+\code{docs/video_script.md}. Table~\ref{tab:video} maps its scenes to the runs that hold their full measurements
+(\code{docs/video_script.md}).
+
+\begin{table}[H]
+\centering\small
+\caption{Video scenes, the runs they show and their timestamps.}
+\label{tab:video}
+\begin{tabularx}{\textwidth}{cYll}
+\toprule
+\textbf{Scene} & \textbf{Content} & \textbf{Run} & \textbf{Timestamp} \\
+\midrule
+1 & the lab and its machines & --- & \tofill{mm:ss} \\
+2 & Design A deployed on five computers & \run{lab-2026-12-10-a-load} & \tofill{mm:ss} \\
+3 & correct results (29 of 29) & \run{lab-2026-12-10-a-load} & \tofill{mm:ss} \\
+4 & workload and healthy routing & \run{lab-2026-12-10-a-c4} & \tofill{mm:ss} \\
+5 & a node fails in Design A: routing, takeover (\code{attempt=2}), recovery & \run{lab-2026-12-10-a-f1} & \tofill{mm:ss} \\
+6 & Design B deployed & \run{lab-2026-12-10-b-load} & \tofill{mm:ss} \\
+7 & a node fails in Design B & \run{lab-2026-12-10-b-f1} & \tofill{mm:ss} \\
+8 & where the evidence is in the repository & --- & \tofill{mm:ss} \\
+\bottomrule
+\end{tabularx}
+\end{table}
