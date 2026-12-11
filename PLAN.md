@@ -257,7 +257,9 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     `docs/figures/corpus_*`, de `scripts/corpus_figures.py`): tiempo por franja de frecuencia,
     tamaño por libro y extrapolación a 10.000 y 70.000 libros. El tamaño de MongoDB se midió en el
     portátil con los 1.220 libros (`results/laptop-2026-12-11-b-size/`), porque el laboratorio no lo
-    guardó. **Siguiente:** la recomendación.
+    guardó. Y la recomendación (`docs/analysis/recommendation.md`, #30): el Diseño A, con sus
+    límites, lo que la cambiaría y lo no concluyente. **Siguiente:** la revisión de fin de la
+    Fase 4.
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -406,7 +408,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `fix: infer the gateway's routing pool before a fault from its answers`
+**Último commit (asunto):** `docs: recommend design a for the tested workload`
 
 ---
 
@@ -874,6 +876,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     y B.
 29. El análisis de los resultados (A1) se hace con scripts de Python en `scripts/`, como en el
     Stage 2; sus tablas y CSV salen a `docs/analysis/`.
+30. Recomendación: el Diseño A para la carga probada (`docs/analysis/recommendation.md`), con sus
+    límites, lo que la cambiaría y lo no concluyente.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
