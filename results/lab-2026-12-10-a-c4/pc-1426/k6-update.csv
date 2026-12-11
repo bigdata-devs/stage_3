@@ -1,0 +1,2 @@
+vus,requests,throughput_rps,avg_ms,med_ms,p90_ms,p95_ms,p99_ms,max_ms,error_rate
+25,1382845,22280.23,0.88,0.73,1.2,1.65,3.82,219.32,0

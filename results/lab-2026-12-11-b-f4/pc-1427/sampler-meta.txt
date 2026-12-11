@@ -1,0 +1,9 @@
+machine pc-1427
+started 2026-12-11T09:28:20Z
+hostname pc-1427
+kernel 7.1.5-201.fc44.x86_64
+cpu_model 12th Gen Intel(R) Core(TM) i5-12400F
+cpu_cores 12
+mem_total_mb 33459
+docker 29.6.2
+sample_interval_s 3

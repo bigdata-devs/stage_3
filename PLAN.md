@@ -210,17 +210,20 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
   - Entra si: L4 y E4 están hechas.
   - Hecha si: el Inbox está procesado y la etiqueta subida con el paquete construido.
   - Pasa a: todos (S3).
-- [ ] **L6. S3, jueves 10, 14:30–18:30 (sin margen: a las 18:30 el aula tiene clase):
+- [x] **L6. S3, jueves 10, 14:30–18:30 (sin margen: a las 18:30 el aula tiene clase):
   experimentos emparejados, caídas, integridad y vídeo.** Una cola con horas en `RUNBOOK.md`
   ("Fifth lab session"); al ritmo del ensayo llega hasta `b-f1`. La dirige el Integrador del momento; Alejandro y Carlos se
-  encargan del vídeo (P4).
+  encargan del vídeo (P4). **Hecha el 2026-12-10** (14:30–21:00): los 8 bloques del A y 6 del B,
+  en `results/lab-2026-12-10-*`, con el vídeo grabado. Faltaron `b-f2` y `b-f3`, que pasaron a L7.
   - Entra si: L5 está hecha y el guion del vídeo está listo.
   - Hecha si: todas las ejecuciones previstas en #28 están en `main`, con su README, y el vídeo
     está grabado.
   - Pasa a: Tomás (A1) y Aythami (reproducción).
-- [ ] **L7. Viernes 11, desde las 12:30: sesión de reserva**, para los números de la cola del
+- [x] **L7. Viernes 11, desde las 12:30: sesión de reserva**, para los números de la cola del
   jueves que no se hicieron y para repetir lo que haya fallado (`RUNBOOK.md`, "Reserve lab
-  session"). La dirige el Integrador del momento.
+  session"). La dirige el Integrador del momento. **Hecha el 2026-12-11** (09:15–10:45, solo el
+  B): `lab-2026-12-11-b-load`, `-b-f2`, `-b-f3` (con la comprobación final) y la prueba límite
+  opcional `-b-f4`. Los resultados de L6 y L7 entran en `main` en un solo PR, con sus README.
   - Entra si: el Inbox dice qué números de la cola faltan o hay que repetir.
   - Hecha si: lo repetido está en `main`.
   - Pasa a: Tomás.
@@ -251,7 +254,37 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       (contaba instancias y todo el log, y la tabla por ventanas contaba dos veces el segundo
       frontera). Los resúmenes del ensayo están rehechos: `a-f1-2` tiene 11 reintentos, todos
       contra `pc-1424`, la máquina caída.
-  - Pasa a: todos (informe).
+  - **Lo que dejaron la S3 y la reserva para mirar** (sus README, en `results/lab-2026-12-1[01]-*`):
+    - **El cuello de botella del B:** el `mongod` de `pc-1427` usa ~11,4 de sus 12 núcleos en todos
+      los bloques de escala del B. Las búsquedas del shard alto tardan lo mismo que las del bajo:
+      la carga no es solo la de sus postings (`b-c4`).
+    - **`b-base`, 99 % de errores a 200 clientes:** la comprobación de "listo" de la única
+      instancia tardó más de su plazo (800 ms) y la pasarela se quedó sin instancias. Causa
+      probable, sin comprobar: el pool de 100 conexiones de MongoDB por defecto.
+    - **La pasarela se vacía al cambiar el primario** en `b-f3` (6 s sin servicio al restaurar) y
+      en `b-f4` (dos cortes de ~7 s, al perder la mayoría y al recuperarla). Correlación, sin
+      causa comprobada; puede ser el mismo mecanismo de `b-base`.
+    - **`b-f3`, 6 tareas `failed`:** agotaron sus 5 intentos mientras `boogle-rs1` no tenía
+      primario (~2 min). Se recuperaron con `control -retry-failed`. Las búsquedas siguieron
+      durante la caída gracias a `primaryPreferred`; el `RUNBOOK.md` (F3 del B) esperaba que
+      fallaran las del shard alto: corregirlo al escribir el informe.
+    - **`b-f4`, primera prueba de la nota "not checked yet" de `docs/design_b.md`:** sin mayoría
+      en `boogle` ni en el config server, la búsqueda **no** siguió entera: 31 % de fallos con las
+      máquinas caídas.
+    - **`a-f3`, 4 búsquedas fallidas:** 2 por intentos contra máquinas muertas aún en la pasarela;
+      2 porque las trabajadoras restauradas entraron en la pasarela 0,2 s después de arrancar, antes
+      de cargar el snapshot (36 rechazos `index not loaded yet`). Causa probable, sin comprobar: el
+      agente de Consul rearrancado recupera el último estado `passing` de su comprobación.
+    - **`mongod` de `boogle-rs1` en `pc-1415` se cayó solo en las dos cargas base del B** (jueves,
+      pánico de WiredTiger; viernes, violación de segmento). Docker lo rearrancó; las 2 y 3 tareas
+      que fallaron se reintentaron bien. Son los reintentos de `b-load` que arrastra
+      `retried_tasks` en todos los bloques siguientes.
+    - **Postings:** el snapshot del A cuenta 6.140.987 y el B 5.992.826 para los mismos 1.020
+      libros (2,4 % más en el A).
+    - **`a-c2`:** las repeticiones 2 y 3 están contaminadas por uso ajeno de `pc-1415`; la 1 es la
+      medida limpia.
+    - **Respuestas viejas al cambiar de snapshot** en el A (`a-c4`, `a-c3`, `a-f2`), como en el
+      ensayo.
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
   antes de la entrega (decidido por Tomás el 2026-12-05: el informe va al final, sin borradores
@@ -343,17 +376,17 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
    `RUNBOOK.md` ensayada en el portátil con los dos diseños: hechos (2026-12-04 y 05, #28, #22).**
    L1 y L2 hechas el lunes 7 (S1 y S2); L3 hecha el martes 8 (etiqueta `lab-2026-12-09` y su
    paquete). L4, el ensayo, y L5, sus arreglos con la etiqueta `lab-2026-12-10` y su paquete en el
-   USB, hechas el miércoles 9. **Lo siguiente es la S3 (L6), el jueves 10, 14:30–18:30, sin un
-   minuto más:** una cola con horas en `RUNBOOK.md`; lo que no quepa va al viernes desde las 12:30
-   (L7). Sus logs grandes van a la Release `lab-2026-12-10` (#28, "Logs grandes"). Alejandro
-   y Carlos tienen que revisar el borrador del guion del vídeo (P4, `docs/video_script.md`).
+   USB, hechas el miércoles 9. La S3 (L6) se hizo el jueves 10 y la reserva (L7) el viernes 11:
+   los 18 bloques están en `results/lab-2026-12-1[01]-*`, con sus README, y sus logs grandes en la
+   Release `lab-2026-12-10` (#28, "Logs grandes"). **Lo siguiente es A1, el análisis** (con la
+   lista de lo que dejaron la S3 y la reserva para mirar), **y A2, el informe.**
 
 **Integrador en este momento:** Tomás, desde el 2026-12-03 (relevo acordado con Javier el
 2026-12-02 para empezar el Diseño B; protocolo comprobado sin discrepancias el 2026-12-03, y
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
-**Última actualización:** 2026-12-09.
-**Último commit (asunto):** `docs: rewrite the rehearsal summaries with the fixed retry counts`
+**Última actualización:** 2026-12-11.
+**Último commit (asunto):** `docs: add the results of the 2026-12-10 and 2026-12-11 lab sessions`
 
 ---
 
@@ -849,35 +882,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- **2026-12-09, Aythami (Auditoría): Repaso de la matriz tras L4 (ensayo).** `docs/requirements_matrix.md`
-  — 28 filas: **17 ✅, 8 🔶, 3 ❌** (antes 15/10/3). Nada que procesar: es solo el registro del
-  repaso.
-  - **Suben a ✅:**
-    - **A1** — los hilos por trabajadora ya están en el laboratorio, en los dos diseños: la línea
-      `[WORKER] concurrency` aparece en los cuatro workers de A y de B (`ingest_workers=8
-      max_concurrent_updates=8 gomaxprocs=8 num_cpu=8`) y la tabla "Threads per worker (§2.1)" sale
-      en los `summary.md` de `a-levels`, `a-f1` y `a-f1-2`. Cierra el aviso que dejé el lunes.
-    - **A7b** — el traspaso de tareas está probado en el laboratorio **con los dos diseños**: hoy
-      `lab-2026-12-09-a-f1-2` (las 8 tareas que `pc-1424` tenía al morir se reclamaron 29 s después,
-      entre `pc-1415` y `pc-1416`, todas `done`), y el lunes `fault-b` con el B.
-  - **Se actualizan (siguen 🔶):**
-    - **C2** — el escenario obligatorio de una máquina con búsquedas **y** ingesta/indexado en
-      marcha ya está cubierto en los dos diseños; faltan las caídas de 2–3 máquinas a la vez (F2/F3)
-      y el protocolo oficial.
-    - **C3 y C4** — primera disponibilidad e integridad con k6 y `runreport`: `a-f1-2` con sus
-      cuatro ventanas, 0 fallos, 11.346 respuestas obsoletas, máquina 126,2 s caída y **1.095 libros
-      intactos** (0 perdidos, 0 duplicados). Falta lo mismo con el B y en las caídas oficiales.
-    - **B3** — los niveles ya no son provisionales: `a-levels` saturó a 200 clientes y se quedan
-      `1,25,100,200`, con el generador de carga declarado como límite de la comparación. Faltan las
-      ejecuciones.
-    - **B4** — primeros números con run ID (32.441 búsquedas/s, frescura mediana 43,4 s), pero son
-      bloques sueltos sin calentamiento ni repeticiones: no cuentan como benchmark.
-    - **D1b** — añadidos los cinco runs de hoy; los 17 ficheros de más de 25 MB están en la
-      Release `lab-2026-12-09` con sus SHA-256.
-  - **Sin cambios:** B2, D1c, B5, D2, D3 (jueves 10, A1/A2 y P4).
-  - **Próximo repaso:** tras **L6** (jueves 10); barrido final el viernes 11 antes del informe (A2).
-
-*(Vacío: los cuatro fallos del ensayo del 2026-12-09 se procesaron el mismo día, en L5 y #28.)*
+*(Vacío: la nota de la S3 y la reserva se procesó el 2026-12-11, en L6, L7 y A1; el repaso de la
+matriz de Aythami del 2026-12-09 era solo un registro y se quitó.)*
 
 ## Historial comprimido
 

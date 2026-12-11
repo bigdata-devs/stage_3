@@ -1,0 +1,182 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: test/load/search_benchmark.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 25 max VUs, 1m10s max duration (incl. graceful stop):
+              * default: Up to 25 looping VUs for 40s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+time="2026-12-10T20:10:20Z" level=warning msg="corpus size unknown: GET http://10.22.146.91:7003/index/status answered HTTP 404" source=console
+
+Run       [ 100% ] setup()
+default   [   0% ]
+
+Run       [ 100% ] setup()
+default   [   0% ]
+time="2026-12-10T20:10:22Z" level=warning msg="queries whose total differs from the workload file: love (729 instead of 674), death (765 instead of 706), heart (759 instead of 707), night (780 instead of 721), house (784 instead of 721), life (832 instead of 769), sea (710 instead of 654), father (727 instead of 675), mother (718 instead of 668), friend (703 instead of 650), peace (656 instead of 610), water (789 instead of 728), world (809 instead of 751), time (852 instead of 785), king (645 instead of 598), war (687 instead of 640), ship (520 instead of 485), queen (469 instead of 435), garden (583 instead of 537), letter (646 instead of 601), money (692 instead of 635), church (589 instead of 547), gold (696 instead of 644), horse (600 instead of 557), journey (567 instead of 525), river (617 instead of 570), history (674 instead of 627), adventure (389 instead of 368), dinner (539 instead of 502), storm (572 instead of 528), soldier (416 instead of 380), winter (634 instead of 586), marriage (492 instead of 457), fortune (617 instead of 572), mountain (507 instead of 470), forest (468 instead of 429), doctor (526 instead of 483), prison (470 instead of 441), sword (429 instead of 397), captain (498 instead of 465), battle (571 instead of 524), science (500 instead of 457), ocean (440 instead of 404), castle (359 instead of 330), island (489 instead of 447), wedding (314 instead of 295), tiger (213 instead of 192), whale (124 instead of 119), monster (309 instead of 286), elephant (188 instead of 172), rabbit (188 instead of 171), telescope (121 instead of 112), volcano (102 instead of 97), balloon (94 instead of 85), telegraph (248 instead of 229), detective (114 instead of 107), harpoon (22 instead of 21), vampire (33 instead of 30), guillotine (48 instead of 40), locomotive (85 instead of 77), microscope (75 instead of 68), alice (126 instead of 115), hamlet (195 instead of 178), ahab (24 instead of 21), frankenstein (16 instead of 15), old man (820 instead of 758), father mother (674 instead of 628), dark night (703 instead of 649), young lady (620 instead of 576), king queen (420 instead of 390), sea ship (479 instead of 446), love letter (591 instead of 550), war peace (565 instead of 529), poor child (638 instead of 595), gold money (578 instead of 535), storm sea (509 instead of 467), horse soldier (345 instead of 317), river mountain (429 instead of 398), captain ship (379 instead of 354), white whale (121 instead of 116)" source=console
+
+running (0m03.0s), 03/25 VUs, 38 complete and 0 interrupted iterations
+default   [   2% ] 03/25 VUs  00.9s/40.0s
+
+running (0m04.0s), 05/25 VUs, 138 complete and 0 interrupted iterations
+default   [   5% ] 05/25 VUs  01.9s/40.0s
+
+running (0m05.0s), 08/25 VUs, 296 complete and 0 interrupted iterations
+default   [   7% ] 08/25 VUs  02.9s/40.0s
+
+running (0m06.0s), 10/25 VUs, 471 complete and 0 interrupted iterations
+default   [  10% ] 10/25 VUs  03.9s/40.0s
+
+running (0m07.0s), 12/25 VUs, 645 complete and 0 interrupted iterations
+default   [  12% ] 12/25 VUs  04.9s/40.0s
+
+running (0m08.0s), 15/25 VUs, 829 complete and 0 interrupted iterations
+default   [  15% ] 15/25 VUs  05.9s/40.0s
+
+running (0m09.0s), 17/25 VUs, 1004 complete and 0 interrupted iterations
+default   [  17% ] 17/25 VUs  06.9s/40.0s
+
+running (0m10.0s), 20/25 VUs, 1182 complete and 0 interrupted iterations
+default   [  20% ] 20/25 VUs  07.9s/40.0s
+
+running (0m11.0s), 22/25 VUs, 1373 complete and 0 interrupted iterations
+default   [  22% ] 22/25 VUs  08.9s/40.0s
+
+running (0m12.0s), 24/25 VUs, 1575 complete and 0 interrupted iterations
+default   [  25% ] 24/25 VUs  09.9s/40.0s
+
+running (0m13.0s), 25/25 VUs, 1773 complete and 0 interrupted iterations
+default   [  27% ] 25/25 VUs  10.9s/40.0s
+
+running (0m14.0s), 25/25 VUs, 1953 complete and 0 interrupted iterations
+default   [  30% ] 25/25 VUs  11.9s/40.0s
+
+running (0m15.0s), 25/25 VUs, 2136 complete and 0 interrupted iterations
+default   [  32% ] 25/25 VUs  12.9s/40.0s
+
+running (0m16.0s), 25/25 VUs, 2325 complete and 0 interrupted iterations
+default   [  35% ] 25/25 VUs  13.9s/40.0s
+
+running (0m17.0s), 25/25 VUs, 2524 complete and 0 interrupted iterations
+default   [  37% ] 25/25 VUs  14.9s/40.0s
+
+running (0m18.0s), 25/25 VUs, 2727 complete and 0 interrupted iterations
+default   [  40% ] 25/25 VUs  15.9s/40.0s
+
+running (0m19.0s), 25/25 VUs, 2913 complete and 0 interrupted iterations
+default   [  42% ] 25/25 VUs  16.9s/40.0s
+
+running (0m20.0s), 25/25 VUs, 3107 complete and 0 interrupted iterations
+default   [  45% ] 25/25 VUs  17.9s/40.0s
+
+running (0m21.0s), 25/25 VUs, 3292 complete and 0 interrupted iterations
+default   [  47% ] 25/25 VUs  18.9s/40.0s
+
+running (0m22.0s), 25/25 VUs, 3493 complete and 0 interrupted iterations
+default   [  50% ] 25/25 VUs  19.9s/40.0s
+
+running (0m23.0s), 25/25 VUs, 3690 complete and 0 interrupted iterations
+default   [  52% ] 25/25 VUs  20.9s/40.0s
+
+running (0m24.0s), 25/25 VUs, 3893 complete and 0 interrupted iterations
+default   [  55% ] 25/25 VUs  21.9s/40.0s
+
+running (0m25.0s), 25/25 VUs, 4080 complete and 0 interrupted iterations
+default   [  57% ] 25/25 VUs  22.9s/40.0s
+
+running (0m26.0s), 25/25 VUs, 4268 complete and 0 interrupted iterations
+default   [  60% ] 25/25 VUs  23.9s/40.0s
+
+running (0m27.0s), 25/25 VUs, 4465 complete and 0 interrupted iterations
+default   [  62% ] 25/25 VUs  24.9s/40.0s
+
+running (0m28.0s), 25/25 VUs, 4657 complete and 0 interrupted iterations
+default   [  65% ] 25/25 VUs  25.9s/40.0s
+
+running (0m29.0s), 25/25 VUs, 4867 complete and 0 interrupted iterations
+default   [  67% ] 25/25 VUs  26.9s/40.0s
+
+running (0m30.0s), 25/25 VUs, 5046 complete and 0 interrupted iterations
+default   [  70% ] 25/25 VUs  27.9s/40.0s
+
+running (0m31.0s), 25/25 VUs, 5238 complete and 0 interrupted iterations
+default   [  72% ] 25/25 VUs  28.9s/40.0s
+
+running (0m32.0s), 25/25 VUs, 5417 complete and 0 interrupted iterations
+default   [  75% ] 25/25 VUs  29.9s/40.0s
+
+running (0m33.0s), 23/25 VUs, 5623 complete and 0 interrupted iterations
+default   [  77% ] 23/25 VUs  30.9s/40.0s
+
+running (0m34.0s), 21/25 VUs, 5831 complete and 0 interrupted iterations
+default   [  80% ] 21/25 VUs  31.9s/40.0s
+
+running (0m35.0s), 18/25 VUs, 6026 complete and 0 interrupted iterations
+default   [  82% ] 18/25 VUs  32.9s/40.0s
+
+running (0m36.0s), 16/25 VUs, 6216 complete and 0 interrupted iterations
+default   [  85% ] 16/25 VUs  33.9s/40.0s
+
+running (0m37.0s), 13/25 VUs, 6411 complete and 0 interrupted iterations
+default   [  87% ] 13/25 VUs  34.9s/40.0s
+
+running (0m38.0s), 11/25 VUs, 6602 complete and 0 interrupted iterations
+default   [  90% ] 11/25 VUs  35.9s/40.0s
+
+running (0m39.0s), 08/25 VUs, 6780 complete and 0 interrupted iterations
+default   [  92% ] 08/25 VUs  36.9s/40.0s
+
+running (0m40.0s), 06/25 VUs, 6941 complete and 0 interrupted iterations
+default   [  95% ] 06/25 VUs  37.9s/40.0s
+
+running (0m41.0s), 03/25 VUs, 7052 complete and 0 interrupted iterations
+default   [  97% ] 03/25 VUs  38.9s/40.0s
+
+running (0m42.0s), 01/25 VUs, 7107 complete and 0 interrupted iterations
+default   [ 100% ] 01/25 VUs  39.9s/40.0s
+
+Boogle Engine search benchmark  http://10.22.146.91:7003/search
+profile: levels 25 VUs, ramp 10s, hold 20s, think time 0s, seed 2026
+corpus: unknown number of published books (GET http://10.22.146.91:7003/index/status, MIN_BOOKS 1020)
+workload smoke+base: 5 of 85 queries return the total the workload file expects
+
+Steady state per concurrency level (hold phases only)
+  VUs  requests     req/s    avg ms    p95 ms    p99 ms    max ms    errors
+   25      3843    192.15    130.04    207.38    248.77    337.31        0%
+
+Per Design B shard of the query words (in Design A, a control)
+  VUs     shard   queries    avg ms    p95 ms    max ms
+   25     lower      1398    125.82    199.59    277.39
+   25     upper      2026    133.69    212.23    337.31
+   25      both       399    132.77    205.63    271.16
+   25      none        20      0.71      0.88      0.88
+
+Query response time, whole run: avg 106.18 ms, p95 194.8 ms, p99 229.27 ms over 7110 successful queries
+Requests: 7197, failed 0.01%, empty pages 26.7%
+
+Checks
+  ok   status is 200: 100% of 7110
+  ok   results is a JSON array: 100% of 7110
+  ok   page respects limit: 100% of 7110
+  ok   pagination is echoed: 100% of 7110
+
+Thresholds
+  ok   checks: rate>0.99
+  ok   http_req_failed: rate<0.01
+  ok   http_req_failed{phase:hold-25vus}: rate<0.01
+  ok   http_reqs{phase:hold-25vus}: count>0
+  ok   query_response_time: avg<200
+  ok   query_response_time: p(95)<500
+  ok   query_response_time{phase:hold-25vus}: p(95)<500
+
+Saved dist/blocks/lab-2026-12-10-b-c3/warmup/search_benchmark_2026-12-10T20-11-03-012Z.csv, dist/blocks/lab-2026-12-10-b-c3/warmup/search_benchmark_2026-12-10T20-11-03-012Z_shards.csv and dist/blocks/lab-2026-12-10-b-c3/warmup/search_benchmark_2026-12-10T20-11-03-012Z.json
+
+running (0m42.1s), 00/25 VUs, 7110 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/25 VUs  40s

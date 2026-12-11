@@ -1,0 +1,4 @@
+# Files of this run kept as assets of the GitHub Release lab-2026-12-10 (DECISIONS.md #28,
+# "Logs grandes"), not in git. One line per file: sha256, bytes, path in this folder, asset name.
+# Restore them with: gh release download lab-2026-12-10 --pattern 'lab-2026-12-10-b-base.*', then move each asset to its path.
+229bce414428a96a508e71816351c8305f1312c14d2cf21fa16958f137e592fe 103739663 pc-1427/boogle-pc-1427-nginx-1.txt.gz lab-2026-12-10-b-base.pc-1427.boogle-pc-1427-nginx-1.txt.gz

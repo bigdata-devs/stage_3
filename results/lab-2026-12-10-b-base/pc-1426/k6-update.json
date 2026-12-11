@@ -1,0 +1,1308 @@
+{
+  "profile": {
+    "corpus_books": null,
+    "vocabulary_checked": 85,
+    "vocabulary_without_matches": [],
+    "workload_mismatches": [
+      {
+        "expected": 674,
+        "got": 750,
+        "value": "love"
+      },
+      {
+        "got": 791,
+        "value": "death",
+        "expected": 706
+      },
+      {
+        "expected": 707,
+        "got": 786,
+        "value": "heart"
+      },
+      {
+        "value": "night",
+        "expected": 721,
+        "got": 805
+      },
+      {
+        "value": "house",
+        "expected": 721,
+        "got": 808
+      },
+      {
+        "expected": 769,
+        "got": 859,
+        "value": "life"
+      },
+      {
+        "expected": 654,
+        "got": 731,
+        "value": "sea"
+      },
+      {
+        "expected": 675,
+        "got": 750,
+        "value": "father"
+      },
+      {
+        "expected": 668,
+        "got": 739,
+        "value": "mother"
+      },
+      {
+        "expected": 650,
+        "got": 728,
+        "value": "friend"
+      },
+      {
+        "expected": 610,
+        "got": 678,
+        "value": "peace"
+      },
+      {
+        "expected": 728,
+        "got": 815,
+        "value": "water"
+      },
+      {
+        "expected": 751,
+        "got": 837,
+        "value": "world"
+      },
+      {
+        "got": 880,
+        "value": "time",
+        "expected": 785
+      },
+      {
+        "got": 664,
+        "value": "king",
+        "expected": 598
+      },
+      {
+        "expected": 640,
+        "got": 709,
+        "value": "war"
+      },
+      {
+        "expected": 485,
+        "got": 538,
+        "value": "ship"
+      },
+      {
+        "value": "queen",
+        "expected": 435,
+        "got": 483
+      },
+      {
+        "got": 603,
+        "value": "garden",
+        "expected": 537
+      },
+      {
+        "expected": 601,
+        "got": 668,
+        "value": "letter"
+      },
+      {
+        "expected": 635,
+        "got": 713,
+        "value": "money"
+      },
+      {
+        "expected": 547,
+        "got": 606,
+        "value": "church"
+      },
+      {
+        "got": 714,
+        "value": "gold",
+        "expected": 644
+      },
+      {
+        "expected": 557,
+        "got": 616,
+        "value": "horse"
+      },
+      {
+        "expected": 525,
+        "got": 585,
+        "value": "journey"
+      },
+      {
+        "value": "river",
+        "expected": 570,
+        "got": 636
+      },
+      {
+        "got": 697,
+        "value": "history",
+        "expected": 627
+      },
+      {
+        "expected": 368,
+        "got": 399,
+        "value": "adventure"
+      },
+      {
+        "expected": 502,
+        "got": 554,
+        "value": "dinner"
+      },
+      {
+        "expected": 528,
+        "got": 591,
+        "value": "storm"
+      },
+      {
+        "expected": 380,
+        "got": 432,
+        "value": "soldier"
+      },
+      {
+        "got": 648,
+        "value": "winter",
+        "expected": 586
+      },
+      {
+        "expected": 457,
+        "got": 509,
+        "value": "marriage"
+      },
+      {
+        "got": 643,
+        "value": "fortune",
+        "expected": 572
+      },
+      {
+        "expected": 470,
+        "got": 523,
+        "value": "mountain"
+      },
+      {
+        "value": "forest",
+        "expected": 429,
+        "got": 481
+      },
+      {
+        "value": "doctor",
+        "expected": 483,
+        "got": 544
+      },
+      {
+        "expected": 441,
+        "got": 487,
+        "value": "prison"
+      },
+      {
+        "expected": 397,
+        "got": 445,
+        "value": "sword"
+      },
+      {
+        "value": "captain",
+        "expected": 465,
+        "got": 512
+      },
+      {
+        "expected": 524,
+        "got": 588,
+        "value": "battle"
+      },
+      {
+        "expected": 457,
+        "got": 518,
+        "value": "science"
+      },
+      {
+        "expected": 404,
+        "got": 455,
+        "value": "ocean"
+      },
+      {
+        "expected": 330,
+        "got": 372,
+        "value": "castle"
+      },
+      {
+        "expected": 447,
+        "got": 504,
+        "value": "island"
+      },
+      {
+        "expected": 295,
+        "got": 322,
+        "value": "wedding"
+      },
+      {
+        "expected": 192,
+        "got": 217,
+        "value": "tiger"
+      },
+      {
+        "expected": 119,
+        "got": 128,
+        "value": "whale"
+      },
+      {
+        "got": 317,
+        "value": "monster",
+        "expected": 286
+      },
+      {
+        "expected": 172,
+        "got": 193,
+        "value": "elephant"
+      },
+      {
+        "expected": 171,
+        "got": 190,
+        "value": "rabbit"
+      },
+      {
+        "expected": 112,
+        "got": 125,
+        "value": "telescope"
+      },
+      {
+        "expected": 97,
+        "got": 106,
+        "value": "volcano"
+      },
+      {
+        "expected": 85,
+        "got": 96,
+        "value": "balloon"
+      },
+      {
+        "expected": 229,
+        "got": 256,
+        "value": "telegraph"
+      },
+      {
+        "expected": 107,
+        "got": 118,
+        "value": "detective"
+      },
+      {
+        "expected": 21,
+        "got": 22,
+        "value": "harpoon"
+      },
+      {
+        "expected": 30,
+        "got": 36,
+        "value": "vampire"
+      },
+      {
+        "expected": 40,
+        "got": 48,
+        "value": "guillotine"
+      },
+      {
+        "expected": 77,
+        "got": 87,
+        "value": "locomotive"
+      },
+      {
+        "expected": 68,
+        "got": 76,
+        "value": "microscope"
+      },
+      {
+        "got": 128,
+        "value": "alice",
+        "expected": 115
+      },
+      {
+        "expected": 178,
+        "got": 199,
+        "value": "hamlet"
+      },
+      {
+        "value": "ahab",
+        "expected": 21,
+        "got": 24
+      },
+      {
+        "got": 16,
+        "value": "frankenstein",
+        "expected": 15
+      },
+      {
+        "expected": 9,
+        "got": 10,
+        "value": "spaceship"
+      },
+      {
+        "got": 845,
+        "value": "old man",
+        "expected": 758
+      },
+      {
+        "expected": 628,
+        "got": 693,
+        "value": "father mother"
+      },
+      {
+        "expected": 649,
+        "got": 726,
+        "value": "dark night"
+      },
+      {
+        "got": 640,
+        "value": "young lady",
+        "expected": 576
+      },
+      {
+        "expected": 390,
+        "got": 432,
+        "value": "king queen"
+      },
+      {
+        "got": 493,
+        "value": "sea ship",
+        "expected": 446
+      },
+      {
+        "expected": 550,
+        "got": 610,
+        "value": "love letter"
+      },
+      {
+        "expected": 529,
+        "got": 584,
+        "value": "war peace"
+      },
+      {
+        "value": "poor child",
+        "expected": 595,
+        "got": 658
+      },
+      {
+        "expected": 535,
+        "got": 594,
+        "value": "gold money"
+      },
+      {
+        "expected": 467,
+        "got": 526,
+        "value": "storm sea"
+      },
+      {
+        "expected": 317,
+        "got": 358,
+        "value": "horse soldier"
+      },
+      {
+        "expected": 398,
+        "got": 441,
+        "value": "river mountain"
+      },
+      {
+        "expected": 354,
+        "got": 390,
+        "value": "captain ship"
+      },
+      {
+        "expected": 116,
+        "got": 125,
+        "value": "white whale"
+      }
+    ],
+    "workload_sets": [
+      "smoke",
+      "base"
+    ],
+    "phrase_probability": 0.2,
+    "base_url": "http://10.22.146.91:7003",
+    "vu_levels": [
+      25
+    ],
+    "ramp_duration": "10s",
+    "hold_duration": "900s",
+    "think_time_seconds": 0,
+    "seed": 2026,
+    "avg_slo_ms": 200,
+    "p95_slo_ms": 500
+  },
+  "levels": [
+    {
+      "vus": 25,
+      "requests": 1449,
+      "throughput_rps": 124.37,
+      "avg_ms": 197.89,
+      "med_ms": 195.08,
+      "p90_ms": 322.7,
+      "p95_ms": 360.19,
+      "p99_ms": 426.92,
+      "max_ms": 504.3,
+      "error_rate": 0
+    }
+  ],
+  "shards": [
+    {
+      "vus": 25,
+      "shard": "lower",
+      "requests": 514,
+      "avg_ms": 193.14,
+      "p95_ms": 348.06,
+      "max_ms": 465.83
+    },
+    {
+      "vus": 25,
+      "shard": "upper",
+      "requests": 768,
+      "avg_ms": 203.09,
+      "p95_ms": 376.19,
+      "max_ms": 504.3
+    },
+    {
+      "vus": 25,
+      "shard": "both",
+      "requests": 162,
+      "avg_ms": 194.46,
+      "p95_ms": 347.45,
+      "max_ms": 408.99
+    },
+    {
+      "vus": 25,
+      "shard": "none",
+      "requests": 5,
+      "avg_ms": 0.7,
+      "p95_ms": 1.06,
+      "max_ms": 1.16
+    }
+  ],
+  "k6": {
+    "metrics": {
+      "http_req_failed": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0.000315059861373661,
+          "passes": 1,
+          "fails": 3173
+        },
+        "thresholds": {
+          "rate<0.01": {
+            "ok": true
+          }
+        }
+      },
+      "query_response_time": {
+        "values": {
+          "p(95)": 319.2014931999999,
+          "p(99)": 401.3891129199997,
+          "max": 504.301518,
+          "count": 3087,
+          "avg": 133.86163223841893,
+          "min": 0.364836,
+          "med": 112.162906,
+          "p(90)": 274.48886460000006
+        },
+        "thresholds": {
+          "p(95)<500": {
+            "ok": true
+          },
+          "avg<200": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "checks": {
+        "contains": "default",
+        "values": {
+          "rate": 1,
+          "passes": 12348,
+          "fails": 0
+        },
+        "thresholds": {
+          "rate>0.99": {
+            "ok": true
+          }
+        },
+        "type": "rate"
+      },
+      "query_response_time{phase:hold-25vus}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 195.079415,
+          "p(90)": 322.6980794,
+          "p(95)": 360.19086619999996,
+          "p(99)": 426.91570196,
+          "max": 504.301518,
+          "count": 1449,
+          "avg": 197.89397150931669,
+          "min": 0.453863
+        },
+        "thresholds": {
+          "p(95)<500": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_connecting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 3174,
+          "avg": 0.0024690491493383746,
+          "min": 0,
+          "med": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 0.44311
+        }
+      },
+      "http_req_receiving": {
+        "values": {
+          "max": 1.132986,
+          "count": 3174,
+          "avg": 0.04363359231253945,
+          "min": 0.00759,
+          "med": 0.028864,
+          "p(90)": 0.07465460000000004,
+          "p(95)": 0.09948444999999997,
+          "p(99)": 0.21680511999999993
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "iteration_duration": {
+        "values": {
+          "min": 0.50744,
+          "med": 112.318619,
+          "p(90)": 274.66751600000003,
+          "p(95)": 319.3270408999999,
+          "p(99)": 401.5793697999997,
+          "max": 504.447765,
+          "count": 3087,
+          "avg": 134.03566466472301
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "query_response_time{phase:hold-25vus,shard:lower}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 348.05680979999977,
+          "p(99)": 408.23183841,
+          "max": 465.827095,
+          "count": 514,
+          "avg": 193.1391160058365,
+          "min": 6.992336,
+          "med": 189.2180505,
+          "p(90)": 318.81405639999997
+        },
+        "thresholds": {
+          "max>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting": {
+        "contains": "time",
+        "values": {
+          "med": 108.572295,
+          "p(90)": 273.0629420000001,
+          "p(95)": 315.37256114999997,
+          "p(99)": 397.88851938999994,
+          "max": 504.268426,
+          "count": 3174,
+          "avg": 130.80302725645893,
+          "min": 0.222919
+        },
+        "type": "trend"
+      },
+      "iterations": {
+        "values": {
+          "count": 3087,
+          "rate": 129.9574635118994
+        },
+        "type": "counter",
+        "contains": "default"
+      },
+      "http_reqs{phase:hold-25vus}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 1449,
+          "rate": 61.000442056605834
+        },
+        "thresholds": {
+          "count>0": {
+            "ok": true
+          }
+        }
+      },
+      "query_response_time{phase:hold-25vus,shard:upper}": {
+        "contains": "time",
+        "values": {
+          "min": 4.374909,
+          "med": 200.77063850000002,
+          "p(90)": 327.33035020000005,
+          "p(95)": 376.19194480000004,
+          "p(99)": 430.39016577000024,
+          "max": 504.301518,
+          "count": 768,
+          "avg": 203.08505696484394
+        },
+        "thresholds": {
+          "max>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend"
+      },
+      "data_sent": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 370717,
+          "rate": 15606.556851551928
+        }
+      },
+      "data_received": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 7917394,
+          "rate": 333308.8570989087
+        }
+      },
+      "http_req_tls_handshaking": {
+        "contains": "time",
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 0,
+          "count": 3174
+        },
+        "type": "trend"
+      },
+      "http_req_duration": {
+        "contains": "time",
+        "values": {
+          "max": 504.301518,
+          "count": 3174,
+          "avg": 130.85236213200983,
+          "min": 0.269768,
+          "med": 108.6106495,
+          "p(90)": 273.09109230000007,
+          "p(95)": 315.4054238,
+          "p(99)": 397.9185180799999
+        },
+        "type": "trend"
+      },
+      "http_req_blocked": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.004339968494013851,
+          "min": 0.000631,
+          "med": 0.001491,
+          "p(90)": 0.0021547000000000003,
+          "p(95)": 0.0025507499999999996,
+          "p(99)": 0.014592349999999999,
+          "max": 0.483933,
+          "count": 3174
+        }
+      },
+      "query_response_time{phase:hold-25vus,shard:both}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 194.45715403086422,
+          "min": 13.812012,
+          "med": 183.10722149999998,
+          "p(90)": 301.4550921,
+          "p(95)": 347.4509934,
+          "p(99)": 392.06024801999996,
+          "max": 408.992402,
+          "count": 162
+        },
+        "thresholds": {
+          "max>=0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_sending": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0.002221,
+          "med": 0.0052759999999999994,
+          "p(90)": 0.007676100000000001,
+          "p(95)": 0.008911249999999999,
+          "p(99)": 0.017429339999999998,
+          "max": 0.073089,
+          "count": 3174,
+          "avg": 0.005701283238815381
+        }
+      },
+      "http_req_failed{phase:hold-25vus}": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 1449
+        },
+        "thresholds": {
+          "rate<0.01": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{expected_response:true}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 273.11826720000005,
+          "p(95)": 315.4089342,
+          "p(99)": 397.9617461199989,
+          "max": 504.301518,
+          "count": 3173,
+          "avg": 130.89351643208295,
+          "min": 0.364836,
+          "med": 108.614669
+        }
+      },
+      "http_reqs": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 3174,
+          "rate": 133.62001593351752
+        }
+      },
+      "vus": {
+        "contains": "default",
+        "values": {
+          "min": 0,
+          "max": 25,
+          "value": 25
+        },
+        "type": "gauge"
+      },
+      "query_response_time{phase:hold-25vus,shard:none}": {
+        "thresholds": {
+          "max>=0": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 0.453863,
+          "med": 0.620224,
+          "p(90)": 0.9574564000000001,
+          "p(95)": 1.0590632,
+          "p(99)": 1.14034864,
+          "max": 1.16067,
+          "count": 5,
+          "avg": 0.6952776
+        }
+      },
+      "empty_results": {
+        "contains": "default",
+        "values": {
+          "fails": 2257,
+          "rate": 0.26886945254292194,
+          "passes": 830
+        },
+        "type": "rate"
+      },
+      "vus_max": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 25,
+          "min": 25,
+          "max": 25
+        }
+      }
+    },
+    "setup_data": {
+      "corpusBooks": null,
+      "coverage": {
+        "checked": 85,
+        "mismatches": [
+          {
+            "expected": 674,
+            "got": 750,
+            "value": "love"
+          },
+          {
+            "expected": 706,
+            "got": 791,
+            "value": "death"
+          },
+          {
+            "expected": 707,
+            "got": 786,
+            "value": "heart"
+          },
+          {
+            "expected": 721,
+            "got": 805,
+            "value": "night"
+          },
+          {
+            "expected": 721,
+            "got": 808,
+            "value": "house"
+          },
+          {
+            "expected": 769,
+            "got": 859,
+            "value": "life"
+          },
+          {
+            "expected": 654,
+            "got": 731,
+            "value": "sea"
+          },
+          {
+            "expected": 675,
+            "got": 750,
+            "value": "father"
+          },
+          {
+            "expected": 668,
+            "got": 739,
+            "value": "mother"
+          },
+          {
+            "expected": 650,
+            "got": 728,
+            "value": "friend"
+          },
+          {
+            "expected": 610,
+            "got": 678,
+            "value": "peace"
+          },
+          {
+            "expected": 728,
+            "got": 815,
+            "value": "water"
+          },
+          {
+            "expected": 751,
+            "got": 837,
+            "value": "world"
+          },
+          {
+            "value": "time",
+            "expected": 785,
+            "got": 880
+          },
+          {
+            "expected": 598,
+            "got": 664,
+            "value": "king"
+          },
+          {
+            "expected": 640,
+            "got": 709,
+            "value": "war"
+          },
+          {
+            "value": "ship",
+            "expected": 485,
+            "got": 538
+          },
+          {
+            "expected": 435,
+            "got": 483,
+            "value": "queen"
+          },
+          {
+            "got": 603,
+            "value": "garden",
+            "expected": 537
+          },
+          {
+            "value": "letter",
+            "expected": 601,
+            "got": 668
+          },
+          {
+            "expected": 635,
+            "got": 713,
+            "value": "money"
+          },
+          {
+            "got": 606,
+            "value": "church",
+            "expected": 547
+          },
+          {
+            "expected": 644,
+            "got": 714,
+            "value": "gold"
+          },
+          {
+            "expected": 557,
+            "got": 616,
+            "value": "horse"
+          },
+          {
+            "expected": 525,
+            "got": 585,
+            "value": "journey"
+          },
+          {
+            "got": 636,
+            "value": "river",
+            "expected": 570
+          },
+          {
+            "expected": 627,
+            "got": 697,
+            "value": "history"
+          },
+          {
+            "value": "adventure",
+            "expected": 368,
+            "got": 399
+          },
+          {
+            "expected": 502,
+            "got": 554,
+            "value": "dinner"
+          },
+          {
+            "expected": 528,
+            "got": 591,
+            "value": "storm"
+          },
+          {
+            "expected": 380,
+            "got": 432,
+            "value": "soldier"
+          },
+          {
+            "expected": 586,
+            "got": 648,
+            "value": "winter"
+          },
+          {
+            "expected": 457,
+            "got": 509,
+            "value": "marriage"
+          },
+          {
+            "got": 643,
+            "value": "fortune",
+            "expected": 572
+          },
+          {
+            "value": "mountain",
+            "expected": 470,
+            "got": 523
+          },
+          {
+            "expected": 429,
+            "got": 481,
+            "value": "forest"
+          },
+          {
+            "expected": 483,
+            "got": 544,
+            "value": "doctor"
+          },
+          {
+            "expected": 441,
+            "got": 487,
+            "value": "prison"
+          },
+          {
+            "got": 445,
+            "value": "sword",
+            "expected": 397
+          },
+          {
+            "expected": 465,
+            "got": 512,
+            "value": "captain"
+          },
+          {
+            "expected": 524,
+            "got": 588,
+            "value": "battle"
+          },
+          {
+            "expected": 457,
+            "got": 518,
+            "value": "science"
+          },
+          {
+            "expected": 404,
+            "got": 455,
+            "value": "ocean"
+          },
+          {
+            "expected": 330,
+            "got": 372,
+            "value": "castle"
+          },
+          {
+            "got": 504,
+            "value": "island",
+            "expected": 447
+          },
+          {
+            "expected": 295,
+            "got": 322,
+            "value": "wedding"
+          },
+          {
+            "expected": 192,
+            "got": 217,
+            "value": "tiger"
+          },
+          {
+            "expected": 119,
+            "got": 128,
+            "value": "whale"
+          },
+          {
+            "expected": 286,
+            "got": 317,
+            "value": "monster"
+          },
+          {
+            "value": "elephant",
+            "expected": 172,
+            "got": 193
+          },
+          {
+            "expected": 171,
+            "got": 190,
+            "value": "rabbit"
+          },
+          {
+            "value": "telescope",
+            "expected": 112,
+            "got": 125
+          },
+          {
+            "expected": 97,
+            "got": 106,
+            "value": "volcano"
+          },
+          {
+            "expected": 85,
+            "got": 96,
+            "value": "balloon"
+          },
+          {
+            "expected": 229,
+            "got": 256,
+            "value": "telegraph"
+          },
+          {
+            "expected": 107,
+            "got": 118,
+            "value": "detective"
+          },
+          {
+            "expected": 21,
+            "got": 22,
+            "value": "harpoon"
+          },
+          {
+            "expected": 30,
+            "got": 36,
+            "value": "vampire"
+          },
+          {
+            "value": "guillotine",
+            "expected": 40,
+            "got": 48
+          },
+          {
+            "value": "locomotive",
+            "expected": 77,
+            "got": 87
+          },
+          {
+            "expected": 68,
+            "got": 76,
+            "value": "microscope"
+          },
+          {
+            "expected": 115,
+            "got": 128,
+            "value": "alice"
+          },
+          {
+            "expected": 178,
+            "got": 199,
+            "value": "hamlet"
+          },
+          {
+            "expected": 21,
+            "got": 24,
+            "value": "ahab"
+          },
+          {
+            "expected": 15,
+            "got": 16,
+            "value": "frankenstein"
+          },
+          {
+            "expected": 9,
+            "got": 10,
+            "value": "spaceship"
+          },
+          {
+            "got": 845,
+            "value": "old man",
+            "expected": 758
+          },
+          {
+            "value": "father mother",
+            "expected": 628,
+            "got": 693
+          },
+          {
+            "expected": 649,
+            "got": 726,
+            "value": "dark night"
+          },
+          {
+            "expected": 576,
+            "got": 640,
+            "value": "young lady"
+          },
+          {
+            "expected": 390,
+            "got": 432,
+            "value": "king queen"
+          },
+          {
+            "value": "sea ship",
+            "expected": 446,
+            "got": 493
+          },
+          {
+            "expected": 550,
+            "got": 610,
+            "value": "love letter"
+          },
+          {
+            "expected": 529,
+            "got": 584,
+            "value": "war peace"
+          },
+          {
+            "expected": 595,
+            "got": 658,
+            "value": "poor child"
+          },
+          {
+            "expected": 535,
+            "got": 594,
+            "value": "gold money"
+          },
+          {
+            "value": "storm sea",
+            "expected": 467,
+            "got": 526
+          },
+          {
+            "expected": 317,
+            "got": 358,
+            "value": "horse soldier"
+          },
+          {
+            "expected": 398,
+            "got": 441,
+            "value": "river mountain"
+          },
+          {
+            "expected": 354,
+            "got": 390,
+            "value": "captain ship"
+          },
+          {
+            "expected": 116,
+            "got": 125,
+            "value": "white whale"
+          }
+        ],
+        "zeroHit": []
+      },
+      "startedAt": "2026-12-10T20:34:01.735Z"
+    },
+    "root_group": {
+      "id": "d41d8cd98f00b204e9800998ecf8427e",
+      "groups": [],
+      "checks": [
+        {
+          "passes": 3087,
+          "fails": 0,
+          "name": "status is 200",
+          "path": "::status is 200",
+          "id": "6210a8cd14cd70477eba5c5e4cb3fb5f"
+        },
+        {
+          "name": "results is a JSON array",
+          "path": "::results is a JSON array",
+          "id": "dee90a4d280294847286c6beb4193e99",
+          "passes": 3087,
+          "fails": 0
+        },
+        {
+          "fails": 0,
+          "name": "page respects limit",
+          "path": "::page respects limit",
+          "id": "c3e67d57dda37716b1eceb1578a31d8f",
+          "passes": 3087
+        },
+        {
+          "name": "pagination is echoed",
+          "path": "::pagination is echoed",
+          "id": "29f31b89de92ad19f3ebf741249c6bf5",
+          "passes": 3087,
+          "fails": 0
+        }
+      ],
+      "name": "",
+      "path": ""
+    },
+    "options": {
+      "noColor": false,
+      "summaryTrendStats": [
+        "avg",
+        "min",
+        "med",
+        "p(90)",
+        "p(95)",
+        "p(99)",
+        "max",
+        "count"
+      ],
+      "summaryTimeUnit": ""
+    },
+    "state": {
+      "isStdOutTTY": false,
+      "isStdErrTTY": false,
+      "testRunDurationMs": 23753.92622
+    }
+  }
+}

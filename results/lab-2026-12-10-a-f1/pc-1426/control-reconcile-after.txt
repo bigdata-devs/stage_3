@@ -1,0 +1,10 @@
+# control -reconcile (block step reconcile-after)
+ Container boogle-pc-1426-control-run-722ee4fa939a Creating 
+ Container boogle-pc-1426-control-run-722ee4fa939a Created 
+time=2026-12-10T17:29:46.885Z level=INFO msg="[CONTROL] task list connected" datamart="mongodb database \"boogle\""
+time=2026-12-10T17:29:46.888Z level=INFO msg="[CONTROL] reconciling" object_store=http://10.22.146.91:3900 search_url=http://10.22.146.91:7003 expected_digests=1220 probed_books=200
+time=2026-12-10T17:29:50.827Z level=INFO msg="[CONTROL] task retried" kind=index book_id=12780 attempts=2 state=done owner=pc-1423 claimed_at=2026-12-10T17:21:39.207Z completed_at=2026-12-10T17:21:40.732Z last_error=""
+time=2026-12-10T17:29:50.827Z level=INFO msg="[CONTROL] task retried" kind=index book_id=21553 attempts=2 state=done owner=pc-1415 claimed_at=2026-12-10T17:21:39.207Z completed_at=2026-12-10T17:21:40.278Z last_error=""
+time=2026-12-10T17:29:50.827Z level=INFO msg="[CONTROL] task retried" kind=index book_id=45075 attempts=2 state=done owner=pc-1423 claimed_at=2026-12-10T17:21:39.818Z completed_at=2026-12-10T17:21:40.618Z last_error=""
+time=2026-12-10T17:29:50.827Z level=INFO msg="[CONTROL] task retried" kind=index book_id=56441 attempts=2 state=done owner=pc-1423 claimed_at=2026-12-10T17:21:39.819Z completed_at=2026-12-10T17:21:40.921Z last_error=""
+time=2026-12-10T17:29:50.827Z level=INFO msg="[CONTROL] reconcile finished" books=1180 lost=0 corrupt=0 duplicated=0 unpublished=0 not_visible=0 inaccessible=0 stale=0 failed=0 in_progress=0 intact=1180 retried_tasks=4 stored_books=1180 unlisted=[] unchecked_digests=[] instances="[boogle-search-pc-1415 boogle-search-pc-1416 boogle-search-pc-1423 boogle-search-pc-1424]" index_versions="map[boogle-search-pc-1415:[8] boogle-search-pc-1416:[8] boogle-search-pc-1423:[8] boogle-search-pc-1424:[8]]" published_snapshot=8 elapsed=3.939s

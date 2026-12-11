@@ -1,0 +1,161 @@
+window,machine,scope,name,samples,cpu_cores,mem_mb,net_mb_s
+before the fault,pc-1415,host,pc-1415,20,0.766,3769.8,1.839
+before the fault,pc-1415,container,boogle-pc-1415-worker-1,20,0.040,13.6,0.409
+before the fault,pc-1415,container,boogle-pc-1415-consul-1,20,0.011,29.0,0.003
+before the fault,pc-1415,container,boogle-pc-1415-mongos-1,20,0.102,45.1,0.579
+before the fault,pc-1415,container,boogle-pc-1415-sampler-1,20,0.001,43.8,0.000
+before the fault,pc-1415,container,boogle-pc-1415-mongo-rs1-1,20,0.464,697.7,1.460
+before the fault,pc-1416,host,pc-1416,21,0.651,3580.8,0.529
+before the fault,pc-1416,container,boogle-pc-1416-worker-1,21,0.045,13.8,0.427
+before the fault,pc-1416,container,boogle-pc-1416-mongos-1,21,0.138,35.4,0.600
+before the fault,pc-1416,container,boogle-pc-1416-sampler-1,21,0.001,43.5,0.000
+before the fault,pc-1416,container,boogle-pc-1416-consul-1,21,0.021,29.0,0.003
+before the fault,pc-1416,container,boogle-pc-1416-mongo-rs1-1,21,0.078,344.1,0.007
+before the fault,pc-1423,host,pc-1423,20,0.443,5601.5,0.493
+before the fault,pc-1423,container,boogle-pc-1423-worker-1,19,0.040,46.0,0.407
+before the fault,pc-1423,container,boogle-pc-1423-consul-1,19,0.013,165.8,0.004
+before the fault,pc-1423,container,boogle-pc-1423-mongos-1,19,0.096,161.9,0.593
+before the fault,pc-1423,container,boogle-pc-1423-sampler-1,20,0.001,43.8,0.000
+before the fault,pc-1423,container,boogle-pc-1423-mongo-config-1,19,0.059,250.4,0.019
+before the fault,pc-1423,container,boogle-pc-1423-mongo-1,19,0.093,2220.2,0.007
+before the fault,pc-1424,host,pc-1424,21,0.427,4193.7,0.485
+before the fault,pc-1424,container,boogle-pc-1424-worker-1,20,0.037,14.6,0.442
+before the fault,pc-1424,container,boogle-pc-1424-sampler-1,21,0.001,43.4,0.000
+before the fault,pc-1424,container,boogle-pc-1424-mongos-1,20,0.150,44.4,0.632
+before the fault,pc-1424,container,boogle-pc-1424-consul-1,20,0.004,29.0,0.004
+before the fault,pc-1424,container,boogle-pc-1424-mongo-1,20,0.112,405.7,0.012
+before the fault,pc-1424,container,boogle-pc-1424-mongo-config-1,20,0.099,116.7,0.012
+before the fault,pc-1426,host,pc-1426,20,0.243,2801.6,0.567
+before the fault,pc-1426,container,boogle-k6-138648,20,0.073,106.0,0.554
+before the fault,pc-1426,container,boogle-pc-1426-sampler-1,20,0.001,44.4,0.000
+before the fault,pc-1426,container,boogle-pc-1426-consul-1,20,0.012,164.9,0.000
+before the fault,pc-1426,container,boogle-pc-1426-mongos-1,20,0.046,301.6,0.004
+before the fault,pc-1426,container,boogle-pc-1426-mirror-1,20,0.008,19.8,0.000
+before the fault,pc-1427,host,pc-1427,20,11.940,7363.7,3.645
+before the fault,pc-1427,container,boogle-pc-1427-nginx-1,20,0.013,60.0,1.123
+before the fault,pc-1427,container,boogle-pc-1427-consul-1,20,0.010,173.1,0.004
+before the fault,pc-1427,container,boogle-pc-1427-sampler-1,20,0.001,44.0,0.000
+before the fault,pc-1427,container,boogle-pc-1427-garage-1,20,0.005,77.5,0.000
+before the fault,pc-1427,container,boogle-pc-1427-mongos-1,20,0.079,124.7,0.002
+before the fault,pc-1427,container,boogle-pc-1427-mongo-config-1,20,0.081,247.0,0.021
+before the fault,pc-1427,container,boogle-pc-1427-mongo-1,20,11.416,2203.6,2.807
+before the fault,pc-1427,container,boogle-pc-1427-mongo-rs1-1,20,0.099,2026.7,0.000
+down,pc-1415,host,pc-1415,40,0.806,3765.0,1.994
+down,pc-1415,container,boogle-pc-1415-worker-1,40,0.062,15.2,0.746
+down,pc-1415,container,boogle-pc-1415-consul-1,40,0.014,28.9,0.004
+down,pc-1415,container,boogle-pc-1415-mongos-1,40,0.158,53.6,0.991
+down,pc-1415,container,boogle-pc-1415-sampler-1,40,0.001,43.8,0.000
+down,pc-1415,container,boogle-pc-1415-mongo-rs1-1,40,0.489,709.5,1.359
+down,pc-1416,host,pc-1416,39,0.486,3513.4,0.771
+down,pc-1416,container,boogle-pc-1416-worker-1,39,0.058,15.2,0.718
+down,pc-1416,container,boogle-pc-1416-mongos-1,39,0.144,48.0,0.957
+down,pc-1416,container,boogle-pc-1416-sampler-1,39,0.001,43.4,0.000
+down,pc-1416,container,boogle-pc-1416-consul-1,39,0.011,28.9,0.003
+down,pc-1416,container,boogle-pc-1416-mongo-rs1-1,39,0.087,345.4,0.008
+down,pc-1423,host,pc-1423,40,0.027,3013.6,0.014
+down,pc-1423,container,boogle-pc-1423-sampler-1,40,0.000,43.9,0.000
+down,pc-1424,host,pc-1424,40,0.026,3276.6,0.014
+down,pc-1424,container,boogle-pc-1424-sampler-1,40,0.000,43.4,0.000
+down,pc-1424,container,boogle-pc-1424-worker-1,1,0.000,2.9,0.000
+down,pc-1424,container,boogle-pc-1424-mongos-1,1,0.009,19.8,0.000
+down,pc-1424,container,boogle-pc-1424-consul-1,1,0.002,19.5,0.000
+down,pc-1424,container,boogle-pc-1424-mongo-1,1,0.163,136.3,0.000
+down,pc-1424,container,boogle-pc-1424-mongo-config-1,1,0.282,115.4,0.000
+down,pc-1426,host,pc-1426,40,0.314,2850.4,4.822
+down,pc-1426,container,boogle-k6-138648,40,0.116,120.6,0.559
+down,pc-1426,container,boogle-pc-1426-sampler-1,40,0.001,44.7,0.000
+down,pc-1426,container,boogle-pc-1426-consul-1,40,0.013,165.1,0.002
+down,pc-1426,container,boogle-pc-1426-mongos-1,40,0.048,302.0,0.024
+down,pc-1426,container,boogle-pc-1426-mirror-1,40,0.008,19.8,0.000
+down,pc-1426,container,boogle-pc-1426-control-run-8d30e1fb459a,2,1.133,18.7,56.657
+down,pc-1427,host,pc-1427,40,10.966,7337.8,7.507
+down,pc-1427,container,boogle-pc-1427-nginx-1,40,0.019,62.7,1.094
+down,pc-1427,container,boogle-pc-1427-consul-1,40,0.015,173.5,0.004
+down,pc-1427,container,boogle-pc-1427-sampler-1,40,0.001,44.2,0.000
+down,pc-1427,container,boogle-pc-1427-garage-1,40,0.033,79.4,4.000
+down,pc-1427,container,boogle-pc-1427-mongos-1,40,0.087,129.3,0.003
+down,pc-1427,container,boogle-pc-1427-mongo-config-1,40,0.082,246.2,0.009
+down,pc-1427,container,boogle-pc-1427-mongo-1,40,10.549,2206.5,2.564
+down,pc-1427,container,boogle-pc-1427-mongo-rs1-1,40,0.103,2019.8,0.000
+recovering,pc-1415,host,pc-1415,7,0.590,3641.9,1.123
+recovering,pc-1415,container,boogle-pc-1415-worker-1,7,0.027,14.8,0.278
+recovering,pc-1415,container,boogle-pc-1415-consul-1,7,0.021,29.2,0.003
+recovering,pc-1415,container,boogle-pc-1415-mongos-1,7,0.091,46.1,0.389
+recovering,pc-1415,container,boogle-pc-1415-sampler-1,7,0.001,43.6,0.000
+recovering,pc-1415,container,boogle-pc-1415-mongo-rs1-1,7,0.372,705.3,0.889
+recovering,pc-1416,host,pc-1416,7,0.434,3534.6,0.458
+recovering,pc-1416,container,boogle-pc-1416-worker-1,7,0.030,14.7,0.333
+recovering,pc-1416,container,boogle-pc-1416-mongos-1,7,0.041,42.2,0.500
+recovering,pc-1416,container,boogle-pc-1416-sampler-1,7,0.001,43.5,0.000
+recovering,pc-1416,container,boogle-pc-1416-consul-1,7,0.023,29.1,0.004
+recovering,pc-1416,container,boogle-pc-1416-mongo-rs1-1,7,0.068,349.4,0.011
+recovering,pc-1423,host,pc-1423,7,0.432,3493.9,0.191
+recovering,pc-1423,container,boogle-pc-1423-worker-1,7,0.016,5.8,0.170
+recovering,pc-1423,container,boogle-pc-1423-consul-1,7,0.004,21.9,0.003
+recovering,pc-1423,container,boogle-pc-1423-mongos-1,7,0.170,24.2,0.248
+recovering,pc-1423,container,boogle-pc-1423-sampler-1,7,0.001,43.5,0.000
+recovering,pc-1423,container,boogle-pc-1423-mongo-config-1,7,0.176,136.8,0.018
+recovering,pc-1423,container,boogle-pc-1423-mongo-1,7,0.119,164.1,0.029
+recovering,pc-1424,host,pc-1424,6,0.430,3730.3,0.065
+recovering,pc-1424,container,boogle-pc-1424-worker-1,5,0.010,5.3,0.035
+recovering,pc-1424,container,boogle-pc-1424-sampler-1,6,0.001,43.4,0.000
+recovering,pc-1424,container,boogle-pc-1424-mongos-1,6,0.059,49.0,0.064
+recovering,pc-1424,container,boogle-pc-1424-consul-1,6,0.005,21.9,0.004
+recovering,pc-1424,container,boogle-pc-1424-mongo-1,6,0.012,144.3,0.034
+recovering,pc-1424,container,boogle-pc-1424-mongo-config-1,6,0.007,119.0,0.018
+recovering,pc-1426,host,pc-1426,7,0.302,2823.1,0.597
+recovering,pc-1426,container,boogle-k6-138648,7,0.049,121.1,0.556
+recovering,pc-1426,container,boogle-pc-1426-sampler-1,7,0.001,44.9,0.000
+recovering,pc-1426,container,boogle-pc-1426-consul-1,7,0.014,165.7,0.000
+recovering,pc-1426,container,boogle-pc-1426-mongos-1,7,0.126,302.0,0.000
+recovering,pc-1426,container,boogle-pc-1426-mirror-1,7,0.002,20.0,0.000
+recovering,pc-1427,host,pc-1427,7,7.472,7465.2,2.267
+recovering,pc-1427,container,boogle-pc-1427-nginx-1,7,0.020,72.0,0.833
+recovering,pc-1427,container,boogle-pc-1427-consul-1,7,0.020,174.6,0.011
+recovering,pc-1427,container,boogle-pc-1427-sampler-1,7,0.002,44.5,0.000
+recovering,pc-1427,container,boogle-pc-1427-garage-1,7,0.008,84.4,0.000
+recovering,pc-1427,container,boogle-pc-1427-mongos-1,7,0.108,117.9,0.003
+recovering,pc-1427,container,boogle-pc-1427-mongo-config-1,7,0.162,264.7,0.028
+recovering,pc-1427,container,boogle-pc-1427-mongo-1,7,8.029,2218.8,1.667
+recovering,pc-1427,container,boogle-pc-1427-mongo-rs1-1,7,0.109,2036.9,0.056
+after,pc-1415,host,pc-1415,97,0.841,3804.7,1.811
+after,pc-1415,container,boogle-pc-1415-worker-1,97,0.042,14.2,0.410
+after,pc-1415,container,boogle-pc-1415-consul-1,97,0.011,28.9,0.004
+after,pc-1415,container,boogle-pc-1415-mongos-1,97,0.120,50.4,0.590
+after,pc-1415,container,boogle-pc-1415-sampler-1,97,0.001,43.6,0.000
+after,pc-1415,container,boogle-pc-1415-mongo-rs1-1,97,0.497,714.5,1.438
+after,pc-1416,host,pc-1416,97,0.613,3624.4,0.541
+after,pc-1416,container,boogle-pc-1416-worker-1,97,0.042,14.1,0.410
+after,pc-1416,container,boogle-pc-1416-mongos-1,97,0.133,57.2,0.587
+after,pc-1416,container,boogle-pc-1416-sampler-1,97,0.001,43.5,0.000
+after,pc-1416,container,boogle-pc-1416-consul-1,97,0.014,28.9,0.004
+after,pc-1416,container,boogle-pc-1416-mongo-rs1-1,97,0.092,347.2,0.007
+after,pc-1423,host,pc-1423,97,0.404,3600.6,0.473
+after,pc-1423,container,boogle-pc-1423-worker-1,97,0.035,13.0,0.417
+after,pc-1423,container,boogle-pc-1423-consul-1,97,0.014,26.8,0.004
+after,pc-1423,container,boogle-pc-1423-mongos-1,97,0.113,44.3,0.590
+after,pc-1423,container,boogle-pc-1423-sampler-1,97,0.001,43.8,0.000
+after,pc-1423,container,boogle-pc-1423-mongo-config-1,97,0.076,118.6,0.012
+after,pc-1423,container,boogle-pc-1423-mongo-1,97,0.086,171.7,0.013
+after,pc-1424,host,pc-1424,98,0.398,3843.2,0.469
+after,pc-1424,container,boogle-pc-1424-worker-1,98,0.036,12.7,0.413
+after,pc-1424,container,boogle-pc-1424-sampler-1,98,0.001,43.4,0.000
+after,pc-1424,container,boogle-pc-1424-mongos-1,98,0.124,34.9,0.584
+after,pc-1424,container,boogle-pc-1424-consul-1,98,0.014,27.0,0.004
+after,pc-1424,container,boogle-pc-1424-mongo-1,98,0.089,163.4,0.012
+after,pc-1424,container,boogle-pc-1424-mongo-config-1,98,0.086,130.8,0.012
+after,pc-1426,host,pc-1426,97,0.224,2809.8,0.553
+after,pc-1426,container,boogle-k6-138648,97,0.082,131.9,0.527
+after,pc-1426,container,boogle-pc-1426-sampler-1,97,0.001,44.7,0.000
+after,pc-1426,container,boogle-pc-1426-consul-1,97,0.009,164.7,0.001
+after,pc-1426,container,boogle-pc-1426-mongos-1,97,0.063,312.0,0.001
+after,pc-1426,container,boogle-pc-1426-mirror-1,97,0.008,19.9,0.000
+after,pc-1427,host,pc-1427,97,11.884,7366.4,3.555
+after,pc-1427,container,boogle-pc-1427-nginx-1,97,0.014,61.0,1.052
+after,pc-1427,container,boogle-pc-1427-consul-1,97,0.014,173.5,0.004
+after,pc-1427,container,boogle-pc-1427-sampler-1,97,0.001,44.1,0.000
+after,pc-1427,container,boogle-pc-1427-garage-1,97,0.006,84.8,0.003
+after,pc-1427,container,boogle-pc-1427-mongos-1,97,0.086,130.8,0.002
+after,pc-1427,container,boogle-pc-1427-mongo-config-1,97,0.099,252.1,0.020
+after,pc-1427,container,boogle-pc-1427-mongo-1,97,11.274,2211.2,2.734
+after,pc-1427,container,boogle-pc-1427-mongo-rs1-1,97,0.084,2020.5,0.007

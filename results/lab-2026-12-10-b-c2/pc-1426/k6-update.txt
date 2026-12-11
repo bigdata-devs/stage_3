@@ -1,0 +1,120 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: test/load/search_benchmark.js
+        output: csv (results/lab-2026-12-10-b-c2/k6-update-raw.csv.gz)
+
+     scenarios: (100.00%) 1 scenario, 25 max VUs, 15m50s max duration (incl. graceful stop):
+              * default: Up to 25 looping VUs for 15m20s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+time="2026-12-10T19:38:26Z" level=warning msg="corpus size unknown: GET http://10.22.146.91:7003/index/status answered HTTP 404" source=console
+
+Run       [ 100% ] setup()
+default   [   0% ]
+
+Run       [ 100% ] setup()
+default   [   0% ]
+time="2026-12-10T19:38:28Z" level=warning msg="queries whose total differs from the workload file: love (693 instead of 674), death (728 instead of 706), heart (724 instead of 707), night (742 instead of 721), house (746 instead of 721), life (792 instead of 769), sea (676 instead of 654), father (694 instead of 675), mother (684 instead of 668), friend (667 instead of 650), peace (624 instead of 610), water (750 instead of 728), world (771 instead of 751), time (811 instead of 785), king (614 instead of 598), war (657 instead of 640), ship (498 instead of 485), queen (449 instead of 435), garden (552 instead of 537), letter (619 instead of 601), money (658 instead of 635), church (563 instead of 547), gold (661 instead of 644), horse (573 instead of 557), journey (541 instead of 525), river (588 instead of 570), history (644 instead of 627), adventure (377 instead of 368), dinner (516 instead of 502), storm (544 instead of 528), soldier (394 instead of 380), winter (606 instead of 586), marriage (468 instead of 457), fortune (589 instead of 572), mountain (482 instead of 470), forest (442 instead of 429), doctor (501 instead of 483), prison (454 instead of 441), sword (410 instead of 397), captain (479 instead of 465), battle (542 instead of 524), science (476 instead of 457), ocean (419 instead of 404), castle (341 instead of 330), island (462 instead of 447), wedding (303 instead of 295), tiger (199 instead of 192), whale (122 instead of 119), monster (296 instead of 286), elephant (176 instead of 172), rabbit (177 instead of 171), telescope (117 instead of 112), volcano (99 instead of 97), balloon (90 instead of 85), telegraph (237 instead of 229), detective (110 instead of 107), vampire (33 instead of 30), guillotine (42 instead of 40), locomotive (82 instead of 77), microscope (73 instead of 68), alice (119 instead of 115), hamlet (187 instead of 178), ahab (22 instead of 21), old man (780 instead of 758), father mother (643 instead of 628), dark night (667 instead of 649), young lady (589 instead of 576), king queen (402 instead of 390), sea ship (459 instead of 446), love letter (565 instead of 550), war peace (541 instead of 529), poor child (610 instead of 595), gold money (550 instead of 535), storm sea (483 instead of 467), horse soldier (328 instead of 317), river mountain (410 instead of 398), captain ship (366 instead of 354), white whale (119 instead of 116)" source=console
+
+running (00m03.0s), 03/25 VUs, 45 complete and 0 interrupted iterations
+default   [   0% ] 03/25 VUs  00m00.9s/15m20.0s
+
+running (00m04.0s), 05/25 VUs, 150 complete and 0 interrupted iterations
+default   [   0% ] 05/25 VUs  00m01.9s/15m20.0s
+
+running (00m05.0s), 08/25 VUs, 279 complete and 0 interrupted iterations
+default   [   0% ] 08/25 VUs  00m02.9s/15m20.0s
+
+running (00m06.0s), 10/25 VUs, 454 complete and 0 interrupted iterations
+default   [   0% ] 10/25 VUs  00m03.9s/15m20.0s
+
+running (00m07.0s), 12/25 VUs, 655 complete and 0 interrupted iterations
+default   [   1% ] 12/25 VUs  00m04.9s/15m20.0s
+
+running (00m08.0s), 15/25 VUs, 871 complete and 0 interrupted iterations
+default   [   1% ] 15/25 VUs  00m05.9s/15m20.0s
+
+running (00m09.0s), 17/25 VUs, 1086 complete and 0 interrupted iterations
+default   [   1% ] 17/25 VUs  00m06.9s/15m20.0s
+
+running (00m10.0s), 20/25 VUs, 1277 complete and 0 interrupted iterations
+default   [   1% ] 20/25 VUs  00m07.9s/15m20.0s
+
+running (00m11.0s), 22/25 VUs, 1475 complete and 0 interrupted iterations
+default   [   1% ] 22/25 VUs  00m08.9s/15m20.0s
+
+running (00m12.0s), 24/25 VUs, 1673 complete and 0 interrupted iterations
+default   [   1% ] 24/25 VUs  00m09.9s/15m20.0s
+
+running (00m13.0s), 25/25 VUs, 1835 complete and 0 interrupted iterations
+default   [   1% ] 25/25 VUs  00m10.9s/15m20.0s
+
+running (00m14.0s), 25/25 VUs, 1977 complete and 0 interrupted iterations
+default   [   1% ] 25/25 VUs  00m11.9s/15m20.0s
+
+running (00m15.0s), 25/25 VUs, 2098 complete and 0 interrupted iterations
+default   [   1% ] 25/25 VUs  00m12.9s/15m20.0s
+
+running (00m16.0s), 25/25 VUs, 2177 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m13.9s/15m20.0s
+
+running (00m17.0s), 25/25 VUs, 2276 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m14.9s/15m20.0s
+
+running (00m18.0s), 25/25 VUs, 2386 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m15.9s/15m20.0s
+
+running (00m19.0s), 25/25 VUs, 2502 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m16.9s/15m20.0s
+
+running (00m20.0s), 25/25 VUs, 2622 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m17.9s/15m20.0s
+
+running (00m21.0s), 25/25 VUs, 2767 complete and 0 interrupted iterations
+default   [   2% ] 25/25 VUs  00m18.9s/15m20.0s
+
+Boogle Engine search benchmark  http://10.22.146.91:7003/search
+profile: levels 25 VUs, ramp 10s, hold 900s, think time 0s, seed 2026
+corpus: unknown number of published books (GET http://10.22.146.91:7003/index/status, MIN_BOOKS 1020)
+workload smoke+base: 7 of 85 queries return the total the workload file expects
+
+Steady state per concurrency level (hold phases only)
+  VUs  requests     req/s    avg ms    p95 ms    p99 ms    max ms    errors
+   25      1152    121.35    203.11    379.13    472.36    630.86        0%
+
+Per Design B shard of the query words (in Design A, a control)
+  VUs     shard   queries    avg ms    p95 ms    max ms
+   25     lower       418    194.81    356.96    493.51
+   25     upper       607    210.48     392.5    572.64
+   25      both       119    208.25    380.28    630.86
+   25      none         8      0.95      2.03      2.55
+
+Query response time, whole run: avg 125.96 ms, p95 318.98 ms, p99 424.36 ms over 2857 successful queries
+Requests: 2944, failed 0.03%, empty pages 27.3%
+
+Checks
+  ok   status is 200: 100% of 2857
+  ok   results is a JSON array: 100% of 2857
+  ok   page respects limit: 100% of 2857
+  ok   pagination is echoed: 100% of 2857
+
+Thresholds
+  ok   checks: rate>0.99
+  ok   http_req_failed: rate<0.01
+  ok   http_req_failed{phase:hold-25vus}: rate<0.01
+  ok   http_reqs{phase:hold-25vus}: count>0
+  ok   query_response_time: avg<200
+  ok   query_response_time: p(95)<500
+  ok   query_response_time{phase:hold-25vus}: p(95)<500
+
+Saved dist/blocks/lab-2026-12-10-b-c2/update/search_benchmark_2026-12-10T19-38-48-480Z.csv, dist/blocks/lab-2026-12-10-b-c2/update/search_benchmark_2026-12-10T19-38-48-480Z_shards.csv and dist/blocks/lab-2026-12-10-b-c2/update/search_benchmark_2026-12-10T19-38-48-480Z.json
+
+running (00m21.5s), 00/25 VUs, 2857 complete and 25 interrupted iterations
+default ✗ [   2% ] 25/25 VUs  00m19.5s/15m20.0s
+time="2026-12-10T19:38:48Z" level=error msg="test run stopped from REST API"

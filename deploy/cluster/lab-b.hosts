@@ -6,7 +6,7 @@
 # rehearsal of 2026-12-09 (tag lab-2026-12-09). It serves the book mirror, so there is no
 # MIRROR_URL. RESULTS_URL is the laptop that receives the results: its IP changes between
 # sessions (ipconfig).
-RESULTS_URL=http://10.195.113.2:8090/upload
+RESULTS_URL=http://10.195.34.124:8090/upload
 # Design B: MONGO_SHARDED, MONGO_POSTINGS_SPLIT_TERM, SEARCH_INDEX, PUBLISH_QUIET and the WiredTiger
 # caches come from deploy/design-b/design.env.
 DESIGN=b

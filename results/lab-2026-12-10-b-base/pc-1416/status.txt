@@ -1,0 +1,19 @@
+NAME                         IMAGE                         COMMAND                  SERVICE     CREATED       STATUS                 PORTS
+boogle-pc-1416-consul-1      hashicorp/consul:2.0.4        "docker-entrypoint.s…"   consul      2 hours ago   Up 2 hours (healthy)   8300/tcp, 8302/tcp, 8500/tcp, 8302/udp, 8600/tcp, 0.0.0.0:8301->8301/tcp, 0.0.0.0:8301->8301/udp, [::]:8301->8301/tcp, [::]:8301->8301/udp, 8600/udp
+boogle-pc-1416-mongo-rs1-1   mongo:7                       "docker-entrypoint.s…"   mongo-rs1   2 hours ago   Up 2 hours (healthy)   0.0.0.0:27018->27017/tcp, [::]:27018->27017/tcp
+boogle-pc-1416-mongos-1      mongo:7                       "mongos --configdb b…"   mongos      2 hours ago   Up 2 hours (healthy)   27017/tcp
+boogle-pc-1416-sampler-1     docker:29-cli                 "/bin/sh /sampler/sa…"   sampler     2 hours ago   Up 2 hours             
+boogle-pc-1416-worker-1      boogle-engine/worker:latest   "/usr/local/bin/boog…"   worker      2 hours ago   Up 2 hours (healthy)   0.0.0.0:7000->7000/tcp, [::]:7000->7000/tcp
+
+Node     Address            Status  Type    Build  Protocol  DC   Partition  Segment
+pc-1427  10.22.146.91:8301  alive   server  2.0.4  2         dc1  default    <all>
+pc-1415  10.22.146.79:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1416  10.22.146.80:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1423  10.22.146.87:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1424  10.22.146.88:8301  alive   client  2.0.4  2         dc1  default    <default>
+pc-1426  10.22.146.90:8301  alive   client  2.0.4  2         dc1  default    <default>
+
+MongoDB replica set (boogle-rs1):
+10.22.146.91:27018 SECONDARY up
+10.22.146.79:27018 PRIMARY up
+10.22.146.80:27018 SECONDARY up

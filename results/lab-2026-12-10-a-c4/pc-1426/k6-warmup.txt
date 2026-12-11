@@ -1,0 +1,175 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: test/load/search_benchmark.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 25 max VUs, 1m10s max duration (incl. graceful stop):
+              * default: Up to 25 looping VUs for 40s over 3 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+time="2026-12-10T15:47:11Z" level=warning msg="corpus size unknown: GET http://10.22.146.91:7003/index/status answered HTTP 404" source=console
+
+running (0m01.0s), 03/25 VUs, 1726 complete and 0 interrupted iterations
+default   [   2% ] 03/25 VUs  00.9s/40.0s
+
+running (0m02.0s), 05/25 VUs, 6666 complete and 0 interrupted iterations
+default   [   5% ] 05/25 VUs  01.9s/40.0s
+
+running (0m03.0s), 08/25 VUs, 14740 complete and 0 interrupted iterations
+default   [   7% ] 08/25 VUs  02.9s/40.0s
+
+running (0m04.0s), 10/25 VUs, 25847 complete and 0 interrupted iterations
+default   [  10% ] 10/25 VUs  03.9s/40.0s
+
+running (0m05.0s), 12/25 VUs, 39815 complete and 0 interrupted iterations
+default   [  12% ] 12/25 VUs  04.9s/40.0s
+
+running (0m06.0s), 15/25 VUs, 56326 complete and 0 interrupted iterations
+default   [  15% ] 15/25 VUs  05.9s/40.0s
+
+running (0m07.0s), 17/25 VUs, 75189 complete and 0 interrupted iterations
+default   [  17% ] 17/25 VUs  06.9s/40.0s
+
+running (0m08.0s), 19/25 VUs, 96201 complete and 0 interrupted iterations
+default   [  20% ] 19/25 VUs  07.9s/40.0s
+
+running (0m09.0s), 22/25 VUs, 119104 complete and 0 interrupted iterations
+default   [  22% ] 22/25 VUs  08.9s/40.0s
+
+running (0m10.0s), 24/25 VUs, 143874 complete and 0 interrupted iterations
+default   [  25% ] 24/25 VUs  09.9s/40.0s
+
+running (0m11.0s), 25/25 VUs, 170039 complete and 0 interrupted iterations
+default   [  27% ] 25/25 VUs  10.9s/40.0s
+
+running (0m12.0s), 25/25 VUs, 196208 complete and 0 interrupted iterations
+default   [  30% ] 25/25 VUs  11.9s/40.0s
+
+running (0m13.0s), 25/25 VUs, 222485 complete and 0 interrupted iterations
+default   [  32% ] 25/25 VUs  12.9s/40.0s
+
+running (0m14.0s), 25/25 VUs, 248820 complete and 0 interrupted iterations
+default   [  35% ] 25/25 VUs  13.9s/40.0s
+
+running (0m15.0s), 25/25 VUs, 274995 complete and 0 interrupted iterations
+default   [  37% ] 25/25 VUs  14.9s/40.0s
+
+running (0m16.0s), 25/25 VUs, 301498 complete and 0 interrupted iterations
+default   [  40% ] 25/25 VUs  15.9s/40.0s
+
+running (0m17.0s), 25/25 VUs, 327892 complete and 0 interrupted iterations
+default   [  42% ] 25/25 VUs  16.9s/40.0s
+
+running (0m18.0s), 25/25 VUs, 354305 complete and 0 interrupted iterations
+default   [  45% ] 25/25 VUs  17.9s/40.0s
+
+running (0m19.0s), 25/25 VUs, 380809 complete and 0 interrupted iterations
+default   [  47% ] 25/25 VUs  18.9s/40.0s
+
+running (0m20.0s), 25/25 VUs, 407423 complete and 0 interrupted iterations
+default   [  50% ] 25/25 VUs  19.9s/40.0s
+
+running (0m21.0s), 25/25 VUs, 433835 complete and 0 interrupted iterations
+default   [  52% ] 25/25 VUs  20.9s/40.0s
+
+running (0m22.0s), 25/25 VUs, 460675 complete and 0 interrupted iterations
+default   [  55% ] 25/25 VUs  21.9s/40.0s
+
+running (0m23.0s), 25/25 VUs, 487461 complete and 0 interrupted iterations
+default   [  57% ] 25/25 VUs  22.9s/40.0s
+
+running (0m24.0s), 25/25 VUs, 514320 complete and 0 interrupted iterations
+default   [  60% ] 25/25 VUs  23.9s/40.0s
+
+running (0m25.0s), 25/25 VUs, 540820 complete and 0 interrupted iterations
+default   [  62% ] 25/25 VUs  24.9s/40.0s
+
+running (0m26.0s), 25/25 VUs, 567538 complete and 0 interrupted iterations
+default   [  65% ] 25/25 VUs  25.9s/40.0s
+
+running (0m27.0s), 25/25 VUs, 594430 complete and 0 interrupted iterations
+default   [  67% ] 25/25 VUs  26.9s/40.0s
+
+running (0m28.0s), 25/25 VUs, 621366 complete and 0 interrupted iterations
+default   [  70% ] 25/25 VUs  27.9s/40.0s
+
+running (0m29.0s), 25/25 VUs, 648085 complete and 0 interrupted iterations
+default   [  72% ] 25/25 VUs  28.9s/40.0s
+
+running (0m30.0s), 25/25 VUs, 674902 complete and 0 interrupted iterations
+default   [  75% ] 25/25 VUs  29.9s/40.0s
+
+running (0m31.0s), 23/25 VUs, 701272 complete and 0 interrupted iterations
+default   [  77% ] 23/25 VUs  30.9s/40.0s
+
+running (0m32.0s), 21/25 VUs, 726213 complete and 0 interrupted iterations
+default   [  80% ] 21/25 VUs  31.9s/40.0s
+
+running (0m33.0s), 18/25 VUs, 749021 complete and 0 interrupted iterations
+default   [  82% ] 18/25 VUs  32.9s/40.0s
+
+running (0m34.0s), 16/25 VUs, 769672 complete and 0 interrupted iterations
+default   [  85% ] 16/25 VUs  33.9s/40.0s
+
+running (0m35.0s), 13/25 VUs, 787797 complete and 0 interrupted iterations
+default   [  87% ] 13/25 VUs  34.9s/40.0s
+
+running (0m36.0s), 11/25 VUs, 803134 complete and 0 interrupted iterations
+default   [  90% ] 11/25 VUs  35.9s/40.0s
+
+running (0m37.0s), 08/25 VUs, 815314 complete and 0 interrupted iterations
+default   [  92% ] 08/25 VUs  36.9s/40.0s
+
+running (0m38.0s), 06/25 VUs, 824485 complete and 0 interrupted iterations
+default   [  95% ] 06/25 VUs  37.9s/40.0s
+
+running (0m39.0s), 03/25 VUs, 830345 complete and 0 interrupted iterations
+default   [  97% ] 03/25 VUs  38.9s/40.0s
+
+running (0m40.0s), 01/25 VUs, 832729 complete and 0 interrupted iterations
+default   [ 100% ] 01/25 VUs  39.9s/40.0s
+
+Boogle Engine search benchmark  http://10.22.146.91:7003/search
+profile: levels 25 VUs, ramp 10s, hold 20s, think time 0s, seed 2026
+corpus: unknown number of published books (GET http://10.22.146.91:7003/index/status, MIN_BOOKS 1020)
+workload smoke+base: 85 of 85 queries return the total the workload file expects
+
+Steady state per concurrency level (hold phases only)
+  VUs  requests     req/s    avg ms    p95 ms    p99 ms    max ms    errors
+   25    531102   26555.1      0.74      1.05      1.41      6.65        0%
+
+Per Design B shard of the query words (in Design A, a control)
+  VUs     shard   queries    avg ms    p95 ms    max ms
+   25     lower    188267      0.73      1.05      6.49
+   25     upper    285474      0.74      1.06      6.65
+   25      both     54950      0.75      1.07      5.48
+   25      none      2411      0.53       0.8       3.4
+
+Query response time, whole run: avg 0.71 ms, p95 1.01 ms, p99 1.34 ms over 832823 successful queries
+Requests: 832910, failed 0%, empty pages 26.8%
+
+Checks
+  ok   status is 200: 100% of 832823
+  ok   results is a JSON array: 100% of 832823
+  ok   page respects limit: 100% of 832823
+  ok   pagination is echoed: 100% of 832823
+
+Thresholds
+  ok   checks: rate>0.99
+  ok   http_req_failed: rate<0.01
+  ok   http_req_failed{phase:hold-25vus}: rate<0.01
+  ok   http_reqs{phase:hold-25vus}: count>0
+  ok   query_response_time: avg<200
+  ok   query_response_time: p(95)<500
+  ok   query_response_time{phase:hold-25vus}: p(95)<500
+
+Saved dist/blocks/lab-2026-12-10-a-c4/warmup/search_benchmark_2026-12-10T15-47-52-174Z.csv, dist/blocks/lab-2026-12-10-a-c4/warmup/search_benchmark_2026-12-10T15-47-52-174Z_shards.csv and dist/blocks/lab-2026-12-10-a-c4/warmup/search_benchmark_2026-12-10T15-47-52-174Z.json
+
+running (0m40.1s), 00/25 VUs, 832823 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/25 VUs  40s

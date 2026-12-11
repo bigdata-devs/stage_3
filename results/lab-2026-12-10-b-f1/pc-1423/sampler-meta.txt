@@ -1,0 +1,9 @@
+machine pc-1423
+started 2026-12-10T18:50:50Z
+hostname pc-1423
+kernel 7.1.5-201.fc44.x86_64
+cpu_model Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz
+cpu_cores 8
+mem_total_mb 16620
+docker 29.6.2
+sample_interval_s 3

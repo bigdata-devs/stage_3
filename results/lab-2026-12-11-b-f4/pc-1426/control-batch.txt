@@ -1,0 +1,8 @@
+# control -batch fault-3 -submit-at 2026-12-11T10:30:47.000Z -hold 421s (block step batch)
+ Container boogle-pc-1426-control-run-35721621f545 Creating 
+ Container boogle-pc-1426-control-run-35721621f545 Created 
+time=2026-12-11T10:29:48.174Z level=INFO msg="[CONTROL] task list connected" datamart="mongodb database \"boogle\""
+time=2026-12-11T10:29:48.177Z level=INFO msg="[CONTROL] starting batch" batch=fault-3 books=20 probe_interval=250ms queries_per_instance=4 result_limit=100 hold=7m1s submit_at=2026-12-11T10:30:47.000Z wait_timeout=30m0s
+time=2026-12-11T10:29:48.178Z level=INFO msg="[CONTROL] batch finished" batch="" books=0 ingested=0 indexed=0 visible_on_all=0 failed=0 never_visible=[] started_at="" settled_at="" finished_at="" elapsed=0s freshness_median=0s freshness_p95=0s freshness_max=0s ingest_books_per_second=0.00 index_postings_per_second=0 instances=map[] probe_queries=0 probe_query_errors=0
+time=2026-12-11T10:29:48.178Z level=ERROR msg="control stopped" error="batch fault-3 stopped before every book was visible or failed: a book of the batch is already on the task list: book 62905 is indexed"
+
