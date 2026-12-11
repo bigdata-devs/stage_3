@@ -230,7 +230,8 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 
 **Análisis, informe y entrega:**
 
-- [ ] **A1. Análisis, gráficas y recomendación** (Fases 4 y 5). Lo hace Tomás.
+- [x] **A1. Análisis, gráficas y recomendación** (Fases 4 y 5). Lo hace Tomás. **Hecha el
+  2026-12-11.**
   - Entra si: L6 está hecha.
   - Hecha si:
     - las tablas comparan A y B con run IDs y unidades;
@@ -259,9 +260,9 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     portátil con los 1.220 libros (`results/laptop-2026-12-11-b-size/`), porque el laboratorio no lo
     guardó. Y la recomendación (`docs/analysis/recommendation.md`, #30): el Diseño A, con sus
     límites, lo que la cambiaría y lo no concluyente. Y la revisión de fin de la Fase 4 (abajo,
-    en la Fase 4). **Siguiente:** su hueco 1, la red por nodo en la tabla de coste de
-    `scaling.md` y una tabla de latencia por trozo del B (abajo, lower / upper / both) frente al
-    A, desde los `summary.md` y `resources.csv` que ya hay.
+    en la Fase 4), con su hueco 1 cerrado: la red por ordenador en la tabla de coste de
+    `scaling.md` y la latencia del B por trozo (un trozo, el otro o los dos) frente al A.
+    **Siguiente:** A2, el informe.
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -418,7 +419,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `docs: record the end review of phase 4`
+**Último commit (asunto):** `feat: add network per computer and design b's shard latency to the scaling tables`
 
 ---
 
@@ -802,6 +803,7 @@ Estado: 🟡 experimentos hechos (S3, 2026-12-10, y reserva, 2026-12-11) y revis
       - **Huecos y adónde van:**
         1. La red por nodo (§4.2) solo está en `resources.csv`, y el efecto del acceso remoto del
            B (§3.2, un trozo frente a los dos) solo en cada `summary.md` → A1, una tabla más.
+           Hecho el 2026-12-11 (`docs/analysis/scaling.md`).
         2. Las diferencias inevitables (§4.1) están repartidas en #3, #28 y las notas de las
            tablas, y la velocidad del enlace de red no se apuntó → A2, en el informe.
         3. Lo esperado de F3 en `RUNBOOK.md` no coincide con lo que pasó → A2.

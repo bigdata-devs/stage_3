@@ -59,16 +59,55 @@ Mean CPU cores used at the highest client level (200), over its 3 repetitions.
 At the capacity level, the whole cluster without the load generator. Memory is each
 computer's used memory, including the operating system and the data layer.
 
-| Config | Design | CPU cores per 1,000 searches/s | Memory MB per 1,000 searches/s | Cluster CPU cores | Cluster memory MB | Computers |
-|---|---|---|---|---|---|---|
-| Base | A | 0.49 | 1,456 | 9.77 | 29,309 | 5 |
-| C2 | A | 0.50 | 986 | 15.72 | 30,863 | 5 |
-| C3 | A | 0.46 | 875 | 15.53 | 29,441 | 5 |
-| C4 | A | 0.47 | 865 | 15.86 | 29,204 | 5 |
-| Base | B | 72.61 | 146,353 | 13.71 | 27,625 | 5 |
-| C2 | B | 70.31 | 146,127 | 14.11 | 29,331 | 5 |
-| C3 | B | 71.78 | 140,577 | 13.92 | 27,267 | 5 |
-| C4 | B | 69.42 | 140,729 | 14.29 | 28,973 | 5 |
+| Config | Design | CPU cores per 1,000 searches/s | Memory MB per 1,000 searches/s | Network MB/s per 1,000 searches/s | Cluster CPU cores | Cluster memory MB | Cluster network MB/s | Computers |
+|---|---|---|---|---|---|---|---|---|
+| Base | A | 0.49 | 1,456 | 9.21 | 9.77 | 29,309 | 185.42 | 5 |
+| C2 | A | 0.50 | 986 | 9.20 | 15.72 | 30,863 | 287.86 | 5 |
+| C3 | A | 0.46 | 875 | 9.09 | 15.53 | 29,441 | 305.95 | 5 |
+| C4 | A | 0.47 | 865 | 9.07 | 15.86 | 29,204 | 306.38 | 5 |
+| Base | B | 72.61 | 146,353 | 36.65 | 13.71 | 27,625 | 6.92 | 5 |
+| C2 | B | 70.31 | 146,127 | 35.13 | 14.11 | 29,331 | 7.05 | 5 |
+| C3 | B | 71.78 | 140,577 | 36.70 | 13.92 | 27,267 | 7.12 | 5 |
+| C4 | B | 69.42 | 140,729 | 36.23 | 14.29 | 28,973 | 7.46 | 5 |
+
+Network is what each computer received plus what it sent. At the capacity level:
+
+| Config | Design | Clients | pc-1415 MB/s | pc-1416 MB/s | pc-1423 MB/s | pc-1424 MB/s | pc-1426 (load generator) MB/s | pc-1427 MB/s |
+|---|---|---|---|---|---|---|---|---|
+| Base | A | 200 | 0.00 | 59.92 | 0.01 | 0.01 | 62.08 | 125.48 |
+| C2 | A | 200 | 41.88 | 52.42 | 0.01 | 0.01 | 95.78 | 193.53 |
+| C3 | A | 200 | 32.96 | 33.85 | 33.02 | 0.01 | 103.44 | 206.10 |
+| C4 | A | 200 | 24.86 | 25.01 | 25.08 | 24.99 | 103.46 | 206.44 |
+| Base | B | 25 | 1.51 | 1.74 | 0.03 | 0.03 | 0.60 | 3.60 |
+| C2 | B | 25 | 2.25 | 0.96 | 0.03 | 0.03 | 0.63 | 3.78 |
+| C3 | B | 25 | 2.02 | 0.65 | 0.67 | 0.02 | 0.61 | 3.76 |
+| C4 | B | 25 | 1.92 | 0.52 | 0.53 | 0.54 | 0.65 | 3.94 |
+
+## Remote access in Design B: searches by shard
+
+At 25 clients, where Design B has its capacity. Searches are grouped by where their words sit
+against Design B's split term `lentement`: all in the lower shard (`boogle`), all in the upper
+shard (`boogle-rs1`), on both sides, which needs both shards, or none (a lone stop word, answered
+without reading the index). Design A has no shards: its columns are the control.
+
+| Config | Words in | A searches | A mean ms | A p95 ms | B searches | B mean ms | B p95 ms |
+|---|---|---|---|---|---|---|---|
+| Base | lower shard | 600,660 | 1.1 ± 0.0 | 2.5 ± 0.0 | 6,050 | 128.2 ± 3.2 | 207.4 ± 1.5 |
+| Base | upper shard | 912,022 | 1.1 ± 0.0 | 2.6 ± 0.0 | 9,079 | 135.5 ± 2.6 | 220.9 ± 4.6 |
+| Base | both shards | 175,360 | 1.2 ± 0.0 | 2.6 ± 0.0 | 1,776 | 135.8 ± 2.2 | 208.6 ± 11.3 |
+| Base | none (stop word) | 7,752 | 0.9 ± 0.1 | 2.1 ± 0.3 | 83 | 0.6 ± 0.1 | 0.8 ± 0.1 |
+| C2 | lower shard | 757,430 | 0.8 ± 0.1 | 1.4 ± 0.5 | 6,438 | 120.0 ± 2.1 | 196.8 ± 5.0 |
+| C2 | upper shard | 1,149,936 | 0.9 ± 0.1 | 1.4 ± 0.6 | 9,628 | 127.6 ± 1.2 | 210.7 ± 4.6 |
+| C2 | both shards | 222,118 | 0.9 ± 0.1 | 1.4 ± 0.6 | 1,918 | 128.1 ± 3.7 | 197.8 ± 3.6 |
+| C2 | none (stop word) | 9,755 | 0.6 ± 0.1 | 1.1 ± 0.4 | 81 | 0.6 ± 0.1 | 0.8 ± 0.2 |
+| C3 | lower shard | 831,203 | 0.7 ± 0.0 | 1.1 ± 0.0 | 6,237 | 124.5 ± 2.7 | 202.0 ± 2.0 |
+| C3 | upper shard | 1,261,112 | 0.8 ± 0.0 | 1.1 ± 0.0 | 9,306 | 132.0 ± 2.0 | 214.5 ± 4.2 |
+| C3 | both shards | 244,132 | 0.8 ± 0.0 | 1.1 ± 0.0 | 1,836 | 132.1 ± 5.2 | 207.6 ± 10.3 |
+| C3 | none (stop word) | 10,670 | 0.5 ± 0.0 | 0.8 ± 0.1 | 78 | 0.7 ± 0.1 | 0.8 ± 0.1 |
+| C4 | lower shard | 838,711 | 0.7 ± 0.0 | 1.1 ± 0.0 | 6,604 | 116.2 ± 1.6 | 189.6 ± 2.6 |
+| C4 | upper shard | 1,274,209 | 0.7 ± 0.0 | 1.1 ± 0.0 | 9,902 | 124.8 ± 1.6 | 204.4 ± 5.4 |
+| C4 | both shards | 246,264 | 0.8 ± 0.0 | 1.1 ± 0.0 | 1,941 | 125.0 ± 3.9 | 195.9 ± 9.2 |
+| C4 | none (stop word) | 10,796 | 0.5 ± 0.0 | 0.8 ± 0.0 | 82 | 0.7 ± 0.1 | 1.0 ± 0.6 |
 
 ## Freshness of the update batch
 
