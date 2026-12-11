@@ -2785,6 +2785,22 @@ descarga solo las de su tipo.)*
     y cada cambio del grupo de la pasarela. Solo lee el log de la pasarela, así que no añade
     peticiones a los bloques medidos. Probado con el log de `lab-2026-12-07-fault-b`.
 
+## #29 — El análisis de los resultados se hace con Python
+
+- **Fecha:** 2026-12-11. **Decidida por:** Tomás (Integrador), en el chat, al empezar A1.
+- **Decisión:** las tablas y las gráficas que comparan A y B (A1) se hacen con scripts de Python
+  en `scripts/`, como `generate_charts.py` en el Stage 2. Salen a `docs/analysis/`: cada tabla en
+  Markdown, con sus run IDs y unidades, y un CSV con los valores de cada tabla y cada gráfica.
+  - Leen lo que `runreport` ya escribió en `results/<run_id>/` (`summary.md`, `timeline.csv`,
+    `resources.csv`): no se vuelve a medir ni a calcular nada que `runreport` ya calcula.
+  - Python 3.10 o posterior. Las tablas solo usan la biblioteca estándar; las gráficas usarán
+    matplotlib, que se anota junto al script que la necesite.
+  - Lo generado no se edita a mano: se cambia el script y se vuelve a ejecutar.
+- **Alternativa descartada:** hacerlo en Go, dentro de `runreport`. Todo quedaría en un lenguaje,
+  pero la biblioteca estándar de Go no dibuja gráficas y habría que añadir una dependencia nueva.
+- **Primer script:** `scripts/compare_designs.py`, las tablas de escala A frente a B
+  (`docs/analysis/scaling.md` y `scaling.csv`).
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y

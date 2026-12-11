@@ -246,6 +246,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       - el informe dice el tamaño del corpus, por qué no es mayor y cómo se compara con los
         Stages 1 y 2;
     - la revisión de fin de la Fase 4 está hecha.
+  - **Hecho (2026-12-11):** las tablas de escala A frente a B, con run IDs y unidades
+    (`docs/analysis/scaling.md`, de `scripts/compare_designs.py`, #29): capacidad con garantía,
+    búsquedas/s y p95 por nivel de clientes, dónde se para cada diseño, coste y frescura.
+    **Siguiente:** sus gráficas.
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -386,7 +390,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `docs: add the results of the 2026-12-10 and 2026-12-11 lab sessions`
+**Último commit (asunto):** `feat: add the scaling tables of design a and design b`
 
 ---
 
@@ -852,6 +856,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 28. Diseño del experimento: pregunta de empresa; cuatro fases por ejecución; base y C2–C4 con
     1–4 trabajadoras; medidas de §4.2 con inicio y fin; 3 repeticiones; caídas F1–F3 iguales en A
     y B.
+29. El análisis de los resultados (A1) se hace con scripts de Python en `scripts/`, como en el
+    Stage 2; sus tablas y CSV salen a `docs/analysis/`.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes
