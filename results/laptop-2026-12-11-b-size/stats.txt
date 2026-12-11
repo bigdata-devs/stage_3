@@ -1,0 +1,14 @@
+# collStats of every collection of the boogle database through mongos, 2026-12-11T17:46:38Z
+mongod_version 7.0.45
+collection books_v1 count=1220 size=211518 storage_size=204800 index_size=446464 sharded=false
+  shard boogle count=1220 size=211518 storage_size=204800 index_size=446464 index_sizes={"_id_":94208,"author_1_language_1_publication_year_1":151552,"language_1":110592,"publication_year_1":90112}
+collection index_versions count=1 size=35 storage_size=20480 index_size=20480 sharded=false
+  shard boogle count=1 size=35 storage_size=20480 index_size=20480 index_sizes={"_id_":20480}
+collection postings_v1 count=7285222 size=446002659 storage_size=238497792 index_size=1292222464 sharded=true
+  shard boogle-rs1 count=3648269 size=222968797 storage_size=119402496 index_size=642371584 index_sizes={"_id_":104812544,"term_1_book_id_1":446033920,"book_id_1":91525120}
+  shard boogle count=3636953 size=223033862 storage_size=119095296 index_size=649850880 index_sizes={"_id_":104452096,"term_1_book_id_1":454672384,"book_id_1":90726400}
+collection tasks count=2440 size=536430 storage_size=282624 index_size=1081344 sharded=false
+  shard boogle count=2440 size=536430 storage_size=282624 index_size=1081344 index_sizes={"_id_":180224,"kind_1_state_1_not_before_1":372736,"book_id_1":151552,"kind_1_state_1_completed_at_1":376832}
+database boogle data_size=446750642 storage_size=239005696 index_size=1293770752 total_size=1532776448
+postings exact_count=7285222 lower=3636953 upper=3648269
+unique_term_book_index=true

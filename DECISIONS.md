@@ -2804,6 +2804,8 @@ descarga solo las de su tipo.)*
 - **Primer script:** `scripts/compare_designs.py`, las tablas de escala A frente a B
   (`docs/analysis/scaling.md` y `scaling.csv`); sus gráficas, `scripts/scaling_figures.py`. Las
   caídas: `scripts/compare_faults.py` (`docs/analysis/faults.md`) y `scripts/fault_figures.py`.
+  La escala del corpus: `scripts/corpus_scale.py` (`docs/analysis/corpus_scale.md`) y
+  `scripts/corpus_figures.py`.
 
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 

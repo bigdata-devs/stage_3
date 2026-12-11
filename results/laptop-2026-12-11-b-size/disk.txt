@@ -1,0 +1,11 @@
+# du -sb of /data/db and of its journal in every mongod container (bytes), 2026-12-11T17:46:45Z
+container data_dir_bytes journal_bytes
+boogle-b-infra-mongo-1 1499671183 314576896 
+boogle-b-infra-mongo-config-1 317574497 314576896 
+boogle-b-infra-mongo-rs1-1 1156837785 314576896 
+boogle-b-w1-mongo-1 1170136710 314576896 
+boogle-b-w1-mongo-config-1 317579432 314576896 
+boogle-b-w2-mongo-1 1167290469 314576896 
+boogle-b-w2-mongo-config-1 317597653 314576896 
+boogle-b-w3-mongo-rs1-1 1482537996 314576896 
+boogle-b-w4-mongo-rs1-1 1156260120 314576896 

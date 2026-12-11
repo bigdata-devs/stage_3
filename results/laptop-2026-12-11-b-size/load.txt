@@ -1,0 +1,9 @@
+== smoke 17:39:42
+time=2026-12-11T17:39:51.012Z level=INFO msg="[CONTROL] run finished" indexed=20 skipped=0 failed=0 pending=0 elapsed=7.08s books_per_second=2.82 ingest_step_total=4.825s ingest_step_avg=241ms index_step_total=1m10.229s index_step_avg=3.511s books=20
+== base 17:39:52
+time=2026-12-11T17:44:02.449Z level=INFO msg="[CONTROL] run finished" indexed=1000 skipped=0 failed=0 pending=0 elapsed=4m8.969s books_per_second=4.02 ingest_step_total=11m24.042s ingest_step_avg=684ms index_step_total=2h6m37.86s index_step_avg=7.598s books=1000
+== update 17:44:04
+time=2026-12-11T17:45:01.455Z level=INFO msg="[CONTROL] run finished" indexed=200 skipped=0 failed=0 pending=0 elapsed=55.409s books_per_second=3.61 ingest_step_total=1m51.516s ingest_step_avg=558ms index_step_total=24m35.119s index_step_avg=7.376s books=200
+== check 17:45:03
+time=2026-12-11T17:45:06.134Z level=INFO msg="[CONTROL] query check finished" checked=29 mismatched=0 sets="[smoke base update]" books=1220
+== done 17:45:06

@@ -252,8 +252,13 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     cuatro gráficas (`docs/figures/scaling_*`, de `scripts/scaling_figures.py`): capacidad,
     latencia en C4, CPU a 200 clientes y frescura. Y la comparación de las caídas F1–F4
     (`docs/analysis/faults.md`, de `scripts/compare_faults.py`, con el resumen de §5.3 por diseño,
-    y su gráfica `docs/figures/faults_timeline`, de `scripts/fault_figures.py`). **Siguiente:** el
-    análisis de escala del corpus (tiempo por franja de frecuencia; memoria y disco por libro).
+    y su gráfica `docs/figures/faults_timeline`, de `scripts/fault_figures.py`). Y el análisis de
+    escala del corpus (`docs/analysis/corpus_scale.md`, de `scripts/corpus_scale.py`, y sus gráficas
+    `docs/figures/corpus_*`, de `scripts/corpus_figures.py`): tiempo por franja de frecuencia,
+    tamaño por libro y extrapolación a 10.000 y 70.000 libros. El tamaño de MongoDB se midió en el
+    portátil con los 1.220 libros (`results/laptop-2026-12-11-b-size/`), porque el laboratorio no lo
+    guardó. **Siguiente:** decidir si se arregla en `runreport` el grupo de la pasarela (abajo) y
+    después la recomendación.
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -287,8 +292,11 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       pánico de WiredTiger; viernes, violación de segmento). Docker lo rearrancó; las 2 y 3 tareas
       que fallaron se reintentaron bien. Son los reintentos de `b-load` que arrastra
       `retried_tasks` en todos los bloques siguientes.
-    - **Postings:** el snapshot del A cuenta 6.140.987 y el B 5.992.826 para los mismos 1.020
-      libros (2,4 % más en el A).
+    - ~~**Postings:** el snapshot del A cuenta 6.140.987 y el B 5.992.826 para los mismos 1.020
+      libros (2,4 % más en el A)~~: explicado el 2026-12-11. Con 1.220 libros el B del portátil
+      tiene exactamente las del A (7.285.222). El recuento del B sale de `$collStats`, que puede
+      fallar tras la caída de `pc-1415`; las consultas dieron 29 de 29
+      (`results/laptop-2026-12-11-b-size/README.md`).
     - **`a-c2`:** las repeticiones 2 y 3 están contaminadas por uso ajeno de `pc-1415`; la 1 es la
       medida limpia.
     - **Respuestas viejas al cambiar de snapshot** en el A (`a-c4`, `a-c3`, `a-f2`), como en el
@@ -397,7 +405,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `feat: add the fault tables and timeline of design a and design b`
+**Último commit (asunto):** `feat: add the corpus scale analysis of design a and design b`
 
 ---
 
