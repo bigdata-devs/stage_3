@@ -419,7 +419,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `feat: add network per computer and design b's shard latency to the scaling tables`
+**Último commit (asunto):** `feat: add the static search page as an ungraded extra`
 
 ---
 
@@ -911,6 +911,8 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
     Stage 2; sus tablas y CSV salen a `docs/analysis/`.
 30. Recomendación: el Diseño A para la carga probada (`docs/analysis/recommendation.md`), con sus
     límites, lo que la cambiaría y lo no concluyente.
+31. La página web de búsqueda de Javier entra en `web/` como extra que no puntúa: estática, solo
+    la API pública de la pasarela, sin cambiar ningún servicio.
 - Herencia del Stage 2: H1–H15, al final de `DECISIONS.md`.
 
 ## Preguntas abiertas / pendientes

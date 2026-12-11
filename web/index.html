@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Boogle: keyword search over Project Gutenberg books, served by the Boogle Engine cluster.">
+  <title>Boogle</title>
+  <link rel="icon" type="image/png" href="boogle-logo.png">
+  <link rel="apple-touch-icon" href="boogle-logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var theme = 'auto';
+      try {
+        theme = (JSON.parse(localStorage.getItem('boogle.settings')) || {}).theme || 'auto';
+      } catch (error) {
+        theme = 'auto';
+      }
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var isDark = theme === 'dark' || (theme === 'auto' && prefersDark);
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    })();
+  </script>
+</head>
+<body class="view-home">
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="lens" viewBox="0 0 100 100">
+      <circle cx="43" cy="43" r="31" fill="none" stroke="currentColor" stroke-width="11"/>
+      <path d="M66 66 88 88" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+      <g fill="none" stroke-width="4.6" stroke-linecap="round" style="stroke: var(--lens-trace)">
+        <path d="M26 52 37 41c4-4 8-6 15-6"/>
+        <circle cx="57" cy="35" r="4"/>
+        <path d="M31 60 43 48c4-4 8-5 14-4"/>
+        <circle cx="61" cy="45" r="4"/>
+        <path d="M38 64 47 56c3-3 6-3 10-2"/>
+        <circle cx="61" cy="56" r="3.6"/>
+      </g>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><path d="M6 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 12c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0-6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4-8c0 1.1.9 2 2 2s2-.9 2-2-.9-2-2-2-2 .9-2 2zm-4 2c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.95 8.95 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
+    <symbol id="i-trending" viewBox="0 0 24 24"><path d="m16 6 2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0zM5.99 4.58a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06z"/></symbol>
+    <symbol id="i-dark" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M4 7v2c0 .55-.45 1-1 1H2v4h1c.55 0 1 .45 1 1v2c0 1.65 1.35 3 3 3h3v-2H7c-.55 0-1-.45-1-1v-2c0-1.3-.84-2.42-2-2.83v-.34C5.16 11.42 6 10.3 6 9V7c0-.55.45-1 1-1h3V4H7C5.35 4 4 5.35 4 7zm17 3c-.55 0-1-.45-1-1V7c0-1.65-1.35-3-3-3h-3v2h3c.55 0 1 .45 1 1v2c0 1.3.84 2.42 2 2.83v.34c-1.16.41-2 1.52-2 2.83v2c0 .55-.45 1-1 1h-3v2h3c1.65 0 3-1.35 3-3v-2c0-.55.45-1 1-1h1v-4h-1z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+    <symbol id="i-cluster" viewBox="0 0 24 24"><path d="M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></symbol>
+    <symbol id="i-translate" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7 1.62-4.33L19.12 17h-3.24z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  </svg>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <div class="demo-banner" id="demo-banner" role="status" hidden>
+    <svg class="i i-sm" aria-hidden="true"><use href="#i-info"/></svg>
+    <span data-i18n="demoBanner"></span>
+    <button type="button" id="demo-exit" data-i18n="demoExit"></button>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <a class="topbar-logo" href="./" id="topbar-logo" aria-label="Boogle">
+      <span class="wordmark" aria-hidden="true"><span class="c1">B</span><svg class="wm-lens"><use href="#lens"/></svg><span class="c2">o</span><span class="c3">g</span><span class="c1">l</span><span class="c2">e</span></span>
+    </a>
+    <div class="topbar-search" id="topbar-search"></div>
+    <nav class="topbar-actions" aria-label="Boogle">
+      <button type="button" class="link-button home-only" data-dialog="about-dialog" data-i18n="about"></button>
+      <button type="button" class="link-button home-only" data-dialog="how-dialog" data-i18n="howItWorks"></button>
+      <button type="button" class="icon-button" id="theme-toggle" data-i18n-attr="aria-label:themeToggle,title:themeToggle">
+        <svg class="i" aria-hidden="true"><use href="#i-dark"/></svg>
+      </button>
+      <button type="button" class="icon-button" id="apps-button" aria-haspopup="true" aria-expanded="false" data-i18n-attr="aria-label:apps,title:apps">
+        <svg class="i" aria-hidden="true"><use href="#i-apps"/></svg>
+      </button>
+      <button type="button" class="avatar" id="account-button" aria-haspopup="true" aria-expanded="false" data-i18n-attr="aria-label:team,title:team">bd</button>
+    </nav>
+  </header>
+
+  <main class="home" id="home">
+    <h1 class="wordmark wordmark-home" aria-label="Boogle">
+      <span class="c1" aria-hidden="true">B</span><svg class="wm-lens" aria-hidden="true"><use href="#lens"/></svg><span class="c2" aria-hidden="true">o</span><span class="c3" aria-hidden="true">g</span><span class="c1" aria-hidden="true">l</span><span class="c2" aria-hidden="true">e</span>
+    </h1>
+
+    <div class="home-search-slot" id="home-search-slot">
+      <form class="searchbox" id="searchbox" role="search" autocomplete="off" novalidate>
+        <div class="sb-inner">
+          <svg class="i sb-icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input class="sb-input" id="search-input" name="q" type="text" maxlength="512" spellcheck="false"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"
+                 data-i18n-attr="aria-label:searchLabel,placeholder:searchPlaceholder">
+          <button type="button" class="sb-button sb-clear" id="search-clear" hidden data-i18n-attr="aria-label:clear,title:clear">
+            <svg class="i" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+          <span class="sb-divider" aria-hidden="true"></span>
+          <button type="button" class="sb-button sb-tune" id="search-tune" aria-haspopup="true" aria-expanded="false" data-i18n-attr="aria-label:advanced,title:advanced">
+            <svg class="i" aria-hidden="true"><use href="#i-tune"/></svg>
+          </button>
+          <button type="submit" class="sb-button sb-submit" data-i18n-attr="aria-label:searchLabel,title:searchLabel">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+          </button>
+        </div>
+        <ul class="suggestions" id="suggestions" role="listbox" hidden></ul>
+      </form>
+    </div>
+
+    <div class="home-buttons">
+      <button type="button" class="home-button" id="search-button" data-i18n="searchButton"></button>
+      <button type="button" class="home-button lucky" id="lucky-button">
+        <span class="lucky-reel"><span class="lucky-reel-track" id="lucky-reel"></span></span>
+      </button>
+    </div>
+
+    <p class="offered-in" id="offered-in"></p>
+  </main>
+
+  <div class="serp" id="serp" hidden>
+    <nav class="tabs" id="tabs" data-i18n-attr="aria-label:languageTabs"></nav>
+    <div class="tools" id="tools" hidden></div>
+    <div class="serp-body">
+      <div class="serp-main" id="serp-main" aria-live="polite"></div>
+      <div class="serp-side" id="serp-side"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-place">
+      <span data-i18n="footerPlace"></span>
+      <span class="cluster-status" id="cluster-status"><span class="dot"></span><span class="label"></span></span>
+    </div>
+    <div class="footer-links">
+      <div>
+        <button type="button" data-dialog="about-dialog" data-i18n="about"></button>
+        <button type="button" data-dialog="how-dialog" data-i18n="howItWorks"></button>
+        <a id="footer-api-link" target="_blank" rel="noopener" data-i18n="apiDocs"></a>
+        <a id="footer-repo-link" target="_blank" rel="noopener" data-i18n="repository"></a>
+      </div>
+      <div>
+        <button type="button" data-dialog="privacy-dialog" data-i18n="privacy"></button>
+        <button type="button" data-dialog="settings-dialog" data-i18n="settings"></button>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="dialog" id="about-dialog" aria-labelledby="about-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="about-title" data-i18n="about"></h2>
+        <button type="button" class="icon-button" data-close data-i18n-attr="aria-label:close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="about-hero">
+        <img src="boogle-logo.png" alt="">
+        <div><strong>BOOGLE ENGINE</strong><span data-i18n="aboutTagline"></span></div>
+      </div>
+      <p data-i18n-html="aboutBody"></p>
+      <p><strong data-i18n="aboutTeam"></strong></p>
+      <ul class="team-list" id="team-list"></ul>
+      <div class="dialog-actions">
+        <a class="btn-outline pill" id="about-repo-link" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span data-i18n="repository"></span></a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="how-dialog" aria-labelledby="how-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="how-title" data-i18n="howItWorks"></h2>
+        <button type="button" class="icon-button" data-close data-i18n-attr="aria-label:close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div data-i18n-html="howBody"></div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="privacy-dialog" aria-labelledby="privacy-title">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="privacy-title" data-i18n="privacy"></h2>
+        <button type="button" class="icon-button" data-close data-i18n-attr="aria-label:close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div data-i18n-html="privacyBody"></div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form class="dialog-inner" id="settings-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="settings-title" data-i18n="settings"></h2>
+        <button type="button" class="icon-button" data-close data-i18n-attr="aria-label:close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+
+      <label class="field">
+        <span data-i18n="apiUrl"></span>
+        <span class="field-row">
+          <input type="url" name="apiBase" id="setting-api" spellcheck="false" autocomplete="off" placeholder="http://localhost:7003">
+          <button type="button" class="btn-outline" id="setting-test" data-i18n="testConnection"></button>
+        </span>
+        <small class="field-hint" id="setting-api-status" data-i18n="apiUrlHint"></small>
+      </label>
+
+      <fieldset class="field">
+        <legend data-i18n="pageSize"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="pageSize" value="10"><span>10</span></label>
+          <label><input type="radio" name="pageSize" value="20"><span>20</span></label>
+          <label><input type="radio" name="pageSize" value="50"><span>50</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend data-i18n="theme"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="theme" value="auto"><span data-i18n="themeAuto"></span></label>
+          <label><input type="radio" name="theme" value="light"><span data-i18n="themeLight"></span></label>
+          <label><input type="radio" name="theme" value="dark"><span data-i18n="themeDark"></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend data-i18n="uiLanguage"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="language" value="es"><span>Español</span></label>
+          <label><input type="radio" name="language" value="en"><span>English</span></label>
+        </div>
+      </fieldset>
+
+      <label class="switch-row">
+        <input type="checkbox" name="demo" id="setting-demo">
+        <span><strong data-i18n="demoMode"></strong><small data-i18n="demoModeHint"></small></span>
+      </label>
+
+      <button type="button" class="link-danger" id="setting-clear-history" data-i18n="clearHistory"></button>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-text" data-close data-i18n="cancel"></button>
+        <button type="submit" class="btn-primary" data-i18n="save"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
