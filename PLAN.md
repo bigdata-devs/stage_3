@@ -250,8 +250,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     (`docs/analysis/scaling.md`, de `scripts/compare_designs.py`, #29): capacidad con garantía,
     búsquedas/s y p95 por nivel de clientes, dónde se para cada diseño, coste y frescura. Y sus
     cuatro gráficas (`docs/figures/scaling_*`, de `scripts/scaling_figures.py`): capacidad,
-    latencia en C4, CPU a 200 clientes y frescura. **Siguiente:** la comparación de las caídas
-    (disponibilidad e integridad, F1–F3).
+    latencia en C4, CPU a 200 clientes y frescura. Y la comparación de las caídas F1–F4
+    (`docs/analysis/faults.md`, de `scripts/compare_faults.py`, con el resumen de §5.3 por diseño,
+    y su gráfica `docs/figures/faults_timeline`, de `scripts/fault_figures.py`). **Siguiente:** el
+    análisis de escala del corpus (tiempo por franja de frecuencia; memoria y disco por libro).
   - **Lo que dejó el ensayo para mirar** (sus README):
     - 15 tareas reintentadas durante la carga base sin caída (`a-load`, 13:22:19–20);
     - latencia máxima de ~1 s desde 100 clientes con p95 < 40 ms (`a-levels`);
@@ -291,6 +293,9 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       medida limpia.
     - **Respuestas viejas al cambiar de snapshot** en el A (`a-c4`, `a-c3`, `a-f2`), como en el
       ensayo.
+    - **`runreport` no da el grupo de la pasarela** ("not recorded" en todos los `summary.md`): el
+      log recogido empieza con el bloque y no hay ninguna línea de grupo antes de la caída. El
+      tamaño segundo a segundo sí está en `timeline.csv` (`routing_backends`).
 - [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
   antes de la entrega (decidido por Tomás el 2026-12-05: el informe va al final, sin borradores
@@ -392,7 +397,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `chore: ignore the bytecode of the analysis scripts`
+**Último commit (asunto):** `feat: add the fault tables and timeline of design a and design b`
 
 ---
 
