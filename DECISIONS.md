@@ -2807,6 +2807,24 @@ descarga solo las de su tipo.)*
   La escala del corpus: `scripts/corpus_scale.py` (`docs/analysis/corpus_scale.md`) y
   `scripts/corpus_figures.py`.
 
+## #30 — Recomendación: el Diseño A para la carga probada
+
+- **Fecha:** 2026-12-11. **Decidida por:** Tomás (Integrador), en el chat, tras ver las tres
+  comparaciones (escala, caídas y tamaño del corpus). Responde a la pregunta de #28 y al §4.3 del
+  enunciado.
+- **Decisión:** se recomienda el Diseño A para una biblioteca con muchas búsquedas y
+  actualizaciones de vez en cuando. El razonamiento completo, con run IDs, está en
+  `docs/analysis/recommendation.md` (en inglés, escrito a mano a partir de las tablas generadas).
+- **Por qué:** más capacidad en cada tamaño de clúster, una latencia que no depende de la
+  palabra, ningún corte con 3 máquinas caídas y mucho menos CPU por búsqueda. El precio aceptado
+  es la frescura: alrededor de un minuto, con respuestas viejas mientras se cambia de snapshot.
+- **Lo que la cambiaría:** un catálogo de más de unos 50.000 libros (el índice deja de caber en
+  la memoria de cada instancia), novedades que deban verse en segundos, o una carga con muchas
+  escrituras.
+- **No concluyente:** el techo real del A (lo limitó el generador de carga), la capacidad del B
+  con otras lecturas o más shards, y la extrapolación lineal a 70.000 libros. El documento dice
+  qué experimento resolvería cada uno.
+
 ## Decisiones heredadas del Stage 2 (vigentes salvo entrada nueva que las sustituya)
 
 Fuentes: `../stage_2/docs/report/report.tex` (§"From the measurements to the Stage 3 evolution" y
