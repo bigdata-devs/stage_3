@@ -390,7 +390,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 contadas las decisiones #3, #25 y #26). Javier hace la S1 del lunes 7 como Laboratorio: sus
 resultados van a `results/<run_id>/` y cualquier fallo, al Inbox, sin tocar código.
 **Última actualización:** 2026-12-11.
-**Último commit (asunto):** `feat: add the scaling tables of design a and design b`
+**Último commit (asunto):** `fix: write the analysis tables with lf line endings`
 
 ---
 
