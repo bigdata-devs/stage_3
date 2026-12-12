@@ -336,10 +336,15 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     trazas, método, resultados de `docs/analysis/` con run IDs, la elección (#30), las diferencias
     inevitables (con la velocidad del enlace no apuntada) y el mapa run ID → tabla o figura. Se
     compila con `latexmk -pdf report.tex` desde `docs/report/`.
-  - **Falta en A2:** el enlace del vídeo (portada y sección 4.8) y los minutos de sus 8 escenas
-    (los huecos `TO FILL`, en rojo); la revisión de Aythami; `README.md` con la estructura del
-    repo; `docs/architecture.md` con los dos diseños; lo esperado de F3 en `RUNBOOK.md`; la matriz
-    en verde; la revisión de fin de la Fase 5.
+  - **Hecho (2026-12-12, Javier):** `README.md` reescrito para los dos diseños (fila D1c de la
+    matriz): resultados en resumen, la estructura del repo con el esquema del profesor (servicios,
+    arquitectura hexagonal, pruebas, distribución construida y automatización, cada bloque con sus
+    carpetas), prerrequisitos y versiones, el despliegue de cada diseño en el laboratorio, la
+    configuración de las herramientas, cómo reproducir los experimentos y el informe.
+  - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
+    sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami;
+    `docs/architecture.md` con los dos diseños; lo esperado de F3 en `RUNBOOK.md`; la matriz en
+    verde; la revisión de fin de la Fase 5.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
@@ -433,7 +438,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: process the final requirements matrix sweep`
+**Último commit (asunto):** `docs: rewrite the readme for both designs`
 
 ---
 
