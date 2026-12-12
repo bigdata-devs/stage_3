@@ -54,3 +54,6 @@ __pycache__/
 # Student IDs and the report copy that carries them: built locally for the virtual campus, never committed
 docs/report/students.tex
 docs/report/report-submission.*
+
+# Video working folder: raw clips, edit guide and draft output, never committed
+/video/
