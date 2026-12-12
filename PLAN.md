@@ -985,6 +985,38 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
+- **2026-12-12, Aythami (Auditoría): correcciones a la matriz tras la revisión general de Tomás.**
+  `docs/requirements_matrix.md` — 28 filas: **25 ✅, 3 🔶, 0 ❌** (antes 25 ✅, 2 ❌, 1 🔶).
+  Solo he tocado la matriz; nada que procesar aquí más allá del registro.
+  - **B2 — una cifra que yo tenía mal, corregida.** Decía "11/29 al salir el bloque". Es **18 de
+    29**. El log crudo `results/lab-2026-12-11-b-f3/pc-1426/control-20261211T101659Z.txt` dice
+    `checked=29 mismatched=11`: **11 fallaban, 18 acertaban**. El README del run dice "*11 of 29
+    expected answers differ*" (11 **difieren**) y lo leí al revés. `docs/analysis/faults.md` y el
+    informe ya decían 18 de 29; el único sitio en desacuerdo era mi fila. Acepto la corrección de
+    la revisión de Tomás, verificada contra el log.
+  - **D1c — el motivo estaba desactualizado, la fila sigue en 🔶.** Puse "el README está *work in
+    progress*": ya no, Tomás lo reescribió entero para los dos diseños el 2026-12-12 (`99bfe01`),
+    con prerrequisitos, estructura del repo con el esquema del profesor, despliegue por diseño y
+    configuración de herramientas. Ahora **solo falta el enlace del vídeo**: la línea 22 sigue con
+    `TO FILL`.
+  - **D2 ❌ → 🔶.** Ya existe el informe: `docs/report/report.tex` con `sections/` y
+    `docs/report/report.pdf`, 34 páginas en inglés, las seis partes del §6.1, compilado con
+    `latexmk -pdf report.tex`. Único hueco: `\videourl`. Faltan los minutos de las escenas y mi
+    revisión, que A2 exige.
+  - **D3 ❌ → 🔶.** El guion está hecho (`docs/video_script.md`, escrito por el Integrador y
+    revisado por Alejandro y Carlos, dará los subtítulos), las escenas 2, 4, 5, 6 y 7 se grabaron
+    en la S3 (lo dice el README del run que las muestra) y el vídeo se está editando.
+  - **Las tres filas que quedan (D1c, D2, D3) dependen todas del vídeo.** Cuando entre el enlace,
+    la matriz se cierra.
+  - ⚠️ **Aviso al equipo, para antes de la entrega del domingo (A3): el repo sigue PRIVADO.**
+    Lo comprobé por la API (`private: true`) y con una petición sin sesión (da 404). La revisión
+    del 2026-12-12 dice que es público, pero no lo es; `PLAN.md` A3 sí lo dice bien: el profesor
+    no puede abrirlo porque es privado y no es colaborador. **Hay que decidir entre hacerlo público
+    o invitarle.** Y ojo: **si se hace público, los 5 DNI de la portada del informe**
+    (`docs/report/report.tex:93-97`, y el `report.pdf` va commitado) **se publican**. El PDF del
+    campus sí lleva los IDs (§6.1.1), eso no cambia; conviene decidirlo antes de cambiar la
+    visibilidad.
+
 *(Vacío: el barrido final de la matriz de Aythami del 2026-12-11 se procesó el 2026-12-12, en P1.)*
 
 ## Historial comprimido
