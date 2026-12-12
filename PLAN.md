@@ -347,9 +347,14 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     `memindex`, el troceado en `internal/mongodb`, `discovery` y `consul`), cómo encajan en los
     mismos núcleos, almacenamiento por diseño, la migración desde el Stage 2 y las decisiones 9–11
     (#26, #25, #3). Los 11 diagramas mermaid pasan el analizador de mermaid 11.
+  - **Hecho (2026-12-12, Javier):** `RUNBOOK.md` corrige lo esperado de F3 en el B (las búsquedas
+    siguieron durante la caída por `primaryPreferred`; el corte llegó al restaurar; las 6 tareas
+    `failed` necesitan `-retry-failed` antes de la comprobación final) y cuenta lo que pasó en
+    `a-f3`. `docs/coordination.md` deja de decir que MongoDB es una sola instancia y enlaza las
+    filas de fallos a las ejecuciones del laboratorio (`a-f1`, `fault-b`, `b-f3`, `b-f4`).
   - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
-    sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; lo esperado de
-    F3 en `RUNBOOK.md`; la matriz en verde; la revisión de fin de la Fase 5.
+    sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; la matriz en
+    verde; la revisión de fin de la Fase 5.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
@@ -443,7 +448,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: describe both designs in the architecture`
+**Último commit (asunto):** `docs: correct the f3 expectation and the coordination model`
 
 ---
 

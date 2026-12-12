@@ -1559,6 +1559,15 @@ Rules:
    scripts/block.sh fault lab-2026-12-10-a-f3 $LG fault-3 pc-1424,pc-1415,pc-1416 $F
    ```
 
+   F3 is within Design A's limit: `pc-1423` alone keeps ingesting, indexing and searching.
+   **What happened** (`lab-2026-12-10-a-f3`, noted on 2026-12-12): no second without service, and 4
+   of 11.4 million searches failed. 2 failed in second 67, when both gateway tries went to killed
+   machines still in the routing pool. The other 2 failed in second 180, when the restored workers
+   entered the pool 0.2 s after starting, before loading the snapshot (36 `index not loaded yet`
+   rejections). 9 index tasks were taken over by `pc-1423` 29–30 s after the kill, and the final
+   check gave 29 of 29. A few failed searches around the kill and the restore are a result to
+   explain, not a reason to repeat the block.
+
 8. **The final check, right after `a-f3`**, during the minute of wait and before its sends. All
    200 update books are in by now, so the 29 expected answers are checked against the full index
    of 1,220 books. This happens after every fault of the design (statement §5.3), and it is the
@@ -1608,8 +1617,21 @@ The same steps as Design A, with `b` in the run IDs and these differences:
    to 55 of about 1,100): an unavoidable difference, listed in #28.
 5. **About the faults of Design B:**
    - F2 sits at Design B's declared limit.
-   - F3 is a **limit test**: `boogle-rs1` loses its majority, and searches that need the upper
-     shard fail while it lasts. That is the expected result, not an error of the session.
+   - F3 is a **limit test**: `boogle-rs1` loses its majority, so the upper half of the index cannot
+     be written and its indexing stops while it lasts. Searches keep reading that half from
+     `pc-1427`'s secondary (`primaryPreferred`). That is the expected result, not an error of the
+     session.
+   - **What happened** (`lab-2026-12-11-b-f3`, corrected on 2026-12-12; this list used to expect
+     the upper-shard searches to fail during the fault):
+     - during the fault, search kept answering: 2 searches failed in second 67, when both gateway
+       tries went to killed machines still in the routing pool;
+     - the outage came with the restore: the routing pool emptied twice until `boogle-rs1` elected
+       a primary, about 9 s after the restore, with 6 s without any answered search and 10,949
+       refusals in one second;
+     - 6 index tasks used their 5 attempts while `boogle-rs1` had no primary, and the
+       reconciliation after the window reported 6 books `failed`. They are stored, not lost. Run
+       `scripts/node.sh control $LG $F -- -retry-failed` before the final check, which then gives
+       29 of 29 (without it, 18 of 29).
    - After F3, `node.sh status pc-1427 $F` must show `boogle-rs1` with a primary again.
    - Then **the final check**, as after `a-f3` ([2.8](#2-design-a)), with `$F` set to `lab-b.hosts`.
      It must give the same 29 of 29 with `books=1220`. Its output goes with the sends of `b-f3`.
