@@ -81,3 +81,56 @@ The deployment files are \code{deploy/compose.*.yml} (common base), \code{deploy
 \code{deploy/cluster/}, the gateway image in \code{deploy/gateway/} and Garage's configuration in
 \code{deploy/garage/}. \code{README.md} gives the prerequisites and how to deploy each design; \code{RUNBOOK.md},
 the exact commands of every lab session.
+
+\section{Design decisions cited}
+\label{app:decisions}
+
+The report cites the decision log \code{DECISIONS.md} as \#n. Each entry records the decision, the alternatives
+considered and why one was chosen; the log is written in Spanish, the team's working language, so
+Table~\ref{tab:decisions} gives the subject of every entry in English and where the report uses it. Entries
+about the team's own process are part of the log but not of the system. The decisions inherited from Stages~1
+and~2 (benchmark discipline, index layout, leases) are listed at the end of the same file and stay in force
+unless a numbered entry replaces them.
+
+\begin{table}[H]
+\centering\small
+\caption{Every entry of \texttt{DECISIONS.md} and where it appears in this report.}
+\label{tab:decisions}
+\begin{tabularx}{\textwidth}{rYL{4.6cm}}
+\toprule
+\textbf{\#} & \textbf{Decision} & \textbf{In this report} \\
+\midrule
+1 & Three roles in the team (Integrador, Laboratory, Audit); one account writes all the code & team process \\
+2 & Every member on the same Claude plan, with a protocol to hand the Integrador role over & team process \\
+3 & Design B: the index sharded by term in MongoDB, chosen over Hazelcast; its architecture and failure limit & Sections~\ref{sec:designs}, \ref{sec:designB}, \ref{sec:dependencies}, \ref{sec:differences} \\
+4 & How the Stage 2 code is brought into Stage 3 & Section~\ref{sec:objectives} \\
+5 & A copy of the statement inside the repository & repository \\
+6 & Use of the lab hardware: the lab computers always boot Linux & Section~\ref{sec:hosts} \\
+7 & The corpus: a fixed list of books with checksums, in three sets & Section~\ref{sec:corpus} \\
+8 & Where the crawlers download from: a mirror, never Gutenberg during a run & Section~\ref{sec:corpus} \\
+9 & The lab computers may be wiped on reboot: every session starts from an empty cluster & lab procedure (\code{RUNBOOK.md}) \\
+10 & The corpus tool lives outside the services (\code{cmd/corpus}) & Section~\ref{sec:reproduce} \\
+11 & The Docker images reach the lab in a bundle served over the local network & Section~\ref{sec:reproduce} \\
+12 & Index format: one posting per (term, book), in versioned collections behind a pointer & Table~\ref{tab:changes}, Section~\ref{sec:designB} \\
+13 & One worker program; its roles chosen with \code{-roles} & Table~\ref{tab:changes}, Section~\ref{sec:matrix} \\
+14 & Shared book store: Garage (S3) with a completion marker & Table~\ref{tab:changes}, Section~\ref{sec:designA} \\
+15 & One branch and one pull request per subtask & team process \\
+16 & Shared task list in MongoDB; the Control Module only submits and watches & Table~\ref{tab:changes}, Section~\ref{sec:coordination} \\
+17 & No development branch; one tag per lab deployment, recorded by every run & Section~\ref{sec:measures} \\
+18 & Discovery with Consul; routing by readiness with consul-template and nginx & Table~\ref{tab:changes}, Section~\ref{sec:discovery} \\
+19 & Task and request IDs carried to every log line & Table~\ref{tab:changes}, Section~\ref{sec:coordination} \\
+20 & Multi-computer deployment: one infrastructure computer, the rest workers & Table~\ref{tab:changes}, Section~\ref{sec:hosts} \\
+21 & The lab bundle carries the source and the images, one file each & Table~\ref{tab:changes}, Section~\ref{sec:reproduce} \\
+22 & The load generator is a sixth lab computer, never fault-injected & Table~\ref{tab:changes}, Section~\ref{sec:hosts} \\
+23 & Expected answers from an oracle outside MongoDB, checked through the gateway & Sections~\ref{sec:workload}, \ref{sec:equivalence} \\
+24 & Results leave the lab uploaded to the bundle server (\code{collect.sh}) & Section~\ref{sec:reproduce} \\
+25 & Design A: full index versions published as snapshots in Garage & Sections~\ref{sec:designs}, \ref{sec:designA}, \ref{sec:dependencies} \\
+26 & Books and the task list replicated on several computers; the declared failure limit of Design A & Table~\ref{tab:changes}, Section~\ref{sec:dependencies} \\
+27 & The schedule until the deadline, each task with its entry and exit conditions & team process \\
+28 & The experiment: question, workload, configurations, measurements, timings and faults & Sections~\ref{sec:question}, \ref{sec:method} \\
+29 & The analysis of the results is done in Python from \code{results/} & Section~\ref{sec:reproduce} \\
+30 & Recommendation: Design A for the tested workload & Section~\ref{sec:choice} \\
+31 & A static search page over the public API, as an ungraded extra & not part of the evaluated system \\
+\bottomrule
+\end{tabularx}
+\end{table}

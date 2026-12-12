@@ -4,6 +4,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage[english]{babel}
 \usepackage[margin=2.2cm,top=2.4cm,bottom=2.4cm]{geometry}
 \usepackage{microtype}
@@ -23,7 +24,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,fit,arrows.meta,calc,backgrounds,shapes.geometric}
 \usepackage[hyphens,obeyspaces,spaces]{url}
-\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!50!black,citecolor=black]{hyperref}
 
 \graphicspath{{../figures/}}
 
@@ -39,7 +40,7 @@
 \newcommand{\tofill}[1]{\textcolor{red}{\textbf{[TO FILL: #1]}}}
 \newcommand{\repourl}{https://github.com/bigdata-devs/stage_3}
 \newcommand{\videourl}{\tofill{YouTube link of the unlisted video}}
-\newcommand{\sect}{\S}
+\newcommand{\sect}{section~}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.55em}

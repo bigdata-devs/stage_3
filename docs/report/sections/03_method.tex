@@ -155,11 +155,11 @@ F3 Design~B's upper shard loses its majority, so its indexing stops for the whol
 reading it from \code{pc-1427}; on restore, an instance may enter the pool shortly before it is ready, covered
 by the gateway's retry.
 
-\textbf{Availability} (\sect5.2) is measured second by second from k6's raw results and the gateway log:
+\textbf{Availability} (statement \sect5.2) is measured second by second from k6's raw results and the gateway log:
 successes, failures, timeouts, latency, searches retried by the gateway, stale answers (Design~A: an answer from
 an older snapshot than one already served), and every second with clients but no answered search, which is
 reported as a period with no service. These are correlated with the probe's readiness changes, the gateway's
-routing pool and the task takeovers (\code{timeline.csv} of each run). \textbf{Integrity} (\sect5.3) is
+routing pool and the task takeovers (\code{timeline.csv} of each run). \textbf{Integrity} (statement \sect5.3) is
 checked book by book by the reconciliation: every book acknowledged before and during the fault must be in
 Garage with its checksum, published in the index and findable by its probe word; it counts books lost,
 corrupt, duplicated, stale, not yet visible, inaccessible or failed, and lists every task with more than one
@@ -175,7 +175,7 @@ could not remove, and their effect on the conclusions:
 \begin{enumerate}
   \item \textbf{More MongoDB processes on Design~B's computers.} B runs shard members, config servers and a
     \code{mongos} on every computer; with no CPU limits, B's workers share the CPU with more processes than A's.
-    This is part of what each design costs (\sect4.2 asks for the cost of data replicas and supporting
+    This is part of what each design costs (statement \sect4.2 asks for the cost of data replicas and supporting
     processes), so it is measured per container rather than equalised. All of B's MongoDB traffic, the task
     list included, goes through \code{mongos}.
   \item \textbf{Each configuration indexes different books} (one batch each), so indexing is compared in

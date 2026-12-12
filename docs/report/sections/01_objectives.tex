@@ -13,7 +13,9 @@ designs that are measured and compared under load and under controlled node fail
 
 Everything that only worked because the whole system ran on one machine was replaced.
 Table~\ref{tab:changes} lists each change and where it is decided; the decisions, with the alternatives
-considered, are in \code{DECISIONS.md} of the repository (\#n below).
+considered, are in \code{DECISIONS.md} of the repository (\#n below). The table lists only the architectural changes
+from Stage~2: the decisions about the two designs, the corpus, the experiment and the team's own process are
+cited where they apply, and Appendix~\ref{app:decisions} lists all 31 with where each one is used.
 
 \begin{table}[H]
 \centering\small
@@ -50,7 +52,8 @@ query is computed}:
     Every search instance follows the pointer, downloads and verifies each new snapshot, swaps it in
     memory and answers \code{/search}, \code{/books/{id}} and \code{/search/filters} from memory, with
     no network access per query. Every answer names its index version.
-  \item \textbf{Design B --- a partitioned shared index} (\#3, statement \sect3.2). The index lives only in
+  \item \textbf{Design B --- a sharded index} (\#3, statement \sect3.2): partitioned by term across MongoDB shards,
+    and shared by every search instance. The index lives only in
     MongoDB, sharded by term (\texttt{\{term: 1\}}, range, split at the fixed term \code{lentement}) in two
     shards of three members each, with a config server replica set and one \code{mongos} router on
     every computer. A search is an aggregation sent by the local \code{mongos} to the one or two shards
@@ -86,10 +89,16 @@ publication against querying a local index; for Design~B, at the effect of remot
 against two) and of replication.
 \end{keybox}
 
-Our hypotheses (\#28, H14) were: A searches faster and scales almost linearly with the instances, but uses
-more memory and shows updates later (about 34~s to 2.5~min); B sees updates within seconds, may saturate
-on \code{pc-1427}, where every search is merged, and its searches suffer while indexing. Section~\ref{sec:hyp}
-checks each one.
+Our hypotheses, written with the question (\#28, H14), were:
+
+\begin{itemize}
+  \item \textbf{Design A} searches faster and scales almost linearly with the instances, but uses more memory
+    and shows updates later, about 34~s to 2.5~min after they are indexed.
+  \item \textbf{Design B} shows updates within seconds, but may saturate on \code{pc-1427}, where every search
+    is merged, and its searches suffer while it indexes.
+\end{itemize}
+
+Section~\ref{sec:hyp} checks each one against the measurements.
 
 \subsection{The corpus}
 \label{sec:corpus}

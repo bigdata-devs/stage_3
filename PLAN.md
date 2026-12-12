@@ -352,6 +352,11 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     `failed` necesitan `-retry-failed` antes de la comprobación final) y cuenta lo que pasó en
     `a-f3`. `docs/coordination.md` deja de decir que MongoDB es una sola instancia y enlaza las
     filas de fallos a las ejecuciones del laboratorio (`a-f1`, `fault-b`, `b-f3`, `b-f4`).
+  - **Hecho (2026-12-12, Javier):** primera ronda de revisión del informe (35 páginas): enlaces
+    internos y el índice en negro, el cuerpo en la misma fuente sin remates que los encabezados,
+    "§" cambiado por "statement section", las hipótesis en dos guiones, el Diseño B llamado
+    "sharded index" (partido por término y compartido por todas las instancias) y un apéndice C
+    con las 31 entradas de `DECISIONS.md` y dónde se usa cada una.
   - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
     sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; la matriz en
     verde; la revisión de fin de la Fase 5.
@@ -448,7 +453,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: correct the f3 expectation and the coordination model`
+**Último commit (asunto):** `docs: apply the first review of the report`
 
 ---
 
