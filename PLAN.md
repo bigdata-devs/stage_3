@@ -374,6 +374,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     ~58.000 del cálculo; `rs0` llamado `boogle` en todo el informe; la exportación sin la cifra con
     carga, porque los logs de esos bloques solo están en la Release; los ficheros swagger del README
     con su nombre real. 36 páginas.
+  - **Alerta de Dependabot (2026-12-12, Javier):** `github.com/klauspost/compress`, indirecta del
+    driver de MongoDB, sube de v1.19.2 a v1.20.2 por un pánico del decodificador zstd con datos
+    manipulados. Nuestro MongoDB no negocia zstd, así que no nos alcanzaba. `go mod tidy` quitó
+    además `golang.org/x/sys`, que ningún fichero importa. `gofmt`, `go vet` y `go test` limpios.
   - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
     sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; la matriz en
     verde; la revisión de fin de la Fase 5.
@@ -474,7 +478,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: apply the second review of the report`
+**Último commit (asunto):** `fix: upgrade klauspost/compress to v1.20.2`
 
 ---
 
