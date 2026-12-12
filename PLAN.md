@@ -362,6 +362,12 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     ✅; A7b sigue 🔶 hasta la caída del A con carga (L4); A1 sigue 🔶 hasta que un paquete
     registre los hilos. Su aviso para L3.6 se cumple: `lab-2026-12-09` incluye `31d007e`. Las dos
     observaciones del Integrador sobre A7b (2026-12-06) están corregidas en la matriz.
+  - **Barrido final hecho el 2026-12-11 (`a9472c3`):** 25 ✅, 1 🔶 y 2 ❌. Aceptadas las cinco
+    correcciones de Tomás del 2026-12-09; B2, B3, B4, B5, C2, C3, C4 y D1b pasan a ✅. Quedan D1c
+    (`README.md`) y D2 (informe), de A2, y D3 (vídeo), de P4. **Aviso para Aythami (2026-12-12):** en
+    B2, `b-f3` acertó 18 de 29 tal como quedó el bloque (11 distintas), no "11/29"
+    (`results/lab-2026-12-11-b-f3/README.md`, `docs/analysis/faults.md`). D2 pasa a ✅ cuando el
+    informe esté en `main` y ella lo haya revisado.
 - [ ] **P2. Reproducir una ejecución desde `RUNBOOK.md`.** Lo hace Alejandro (cambiado por Tomás el
   2026-12-11: Aythami no llegó a hacerlo en el laboratorio); es el "Hecho cuando" de la Fase 4.
   El enunciado no lo pide (§6.2 pide que se pueda reproducir); es un control propio y opcional.
@@ -426,8 +432,8 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
-**Última actualización:** 2026-12-11.
-**Último commit (asunto):** `docs: add the stage 3 report`
+**Última actualización:** 2026-12-12.
+**Último commit (asunto):** `docs: process the final requirements matrix sweep`
 
 ---
 
@@ -951,50 +957,7 @@ Estado: 🔲 pendiente (bloqueada por Fase 5).
 los procesa y los borra de aquí al moverlos a una fase, a una decisión o a un issue. Hacer
 `git pull` antes de editar y no tocar nada fuera de esta sección.)*
 
-- **2026-12-11, Aythami (Auditoría): barrido final de la matriz tras la S3 y la reserva.**
-  `docs/requirements_matrix.md` — 28 filas: **25 ✅, 1 🔶, 2 ❌** (antes 17 ✅, 8 🔶, 3 ❌).
-  Solo he tocado la matriz; esto es el registro del repaso, nada que procesar.
-  - **Cinco correcciones que me pasó Tomás el miércoles 9.** Las he verificado una a una leyendo
-    los ficheros, y las cinco son ciertas; las cinco aceptadas:
-    1. **D1b** — `summary.md`, `timeline.csv` y `resources.csv` solo están en los tres bloques del
-       ensayo (`a-levels`, `a-f1`, `a-f1-2`); `a-load` y `b-load` no, porque son cargas y no
-       bloques. Mi fila decía que los cinco los tenían.
-    2. **D1b** — los ficheros grandes van de **44 MB a 1.089 MB por fichero** (mis "475 MB–1.9 GB"
-       eran totales por ejecución, mezclados) y suman **3,7 GB** en 17 ficheros.
-    3. **B4** — `a-levels` **sí tuvo calentamiento de 20 s**; lo que no tuvo fueron tres
-       repeticiones: fue **una sola con seis niveles**, en vez de tres con cuatro.
-    4. **A1** — errata `since2026-12-09`, sin el espacio. Corregida.
-    5. **B2** (sugerencia, no error) — añadida la equivalencia de consultas: **29 de 29 con 1.020
-       libros en los dos diseños** (`a-load` y `b-load` del ensayo y otra vez el día 10) y la
-       **comprobación final con 1.220 libros** que recoge `DECISIONS.md` #28 al acabar cada diseño
-       (`a-f3`: 29/29; `b-f3`: 11/29 como quedó el bloque y **29/29 tras la recuperación**).
-  - **Ocho filas pasan a ✅: B2, B3, B4, B5, C2, C3, C4 y D1b.**
-    - **B3** — los benchmarks del jueves ya están: parejas `base`+C2+C3+C4 de A y B, con
-      `warmup_s 20`, niveles `1,25,100,200` y **3 repeticiones** en cada `block.txt`.
-    - **B4** — las seis medidas con run ID: ingesta, indexado (postings/s), búsqueda con QPS,
-      p95, max y errores, frescura, recursos por máquina y recuperación.
-    - **B5** — `docs/analysis/recommendation.md`: resultados lado a lado con su run ID, la
-      recomendación (**Design A**), compromisos, límites, qué la cambiaría y resultados no
-      concluyentes presentados como tales.
-    - **C2** — F1, F2 y F3 en los dos diseños más F4 como *limit test* del B; 1, 2 y 3 máquinas
-      caídas a la vez, con las etiquetas de límite declaradas y cada bloque abierto con el clúster
-      sano.
-    - **C3** — la tabla de disponibilidad de `faults.md` con los 7 escenarios: 0 fallos y 0
-      segundos sin servicio en F1 y F2 de ambos, 4 fallos de 2,1 millones en `a-f3`, **6 s** sin
-      servicio en `b-f3` y **16 s** en `b-f4`.
-    - **C4** — conciliaciones durante y después de cada caída: **0 perdidos, 0 corruptos y 0
-      duplicados en los 7 escenarios**; en `b-f3` 6 tareas quedaron inaccesibles y se reintentaron
-      (inaccesibilidad temporal, no pérdida).
-    - **D1b** — además de las correcciones, ya están las 19 ejecuciones de la S3 y la tabla
-      run ID → figura (`scaling.md`, `faults.md` y `corpus_scale.md`, de donde salen
-      `docs/figures/`).
-  - **Quedan 3 filas, y ninguna es del laboratorio:**
-    - **D1c** 🔶 — `README.md` sigue con *"Status: work in progress"* → **A2**.
-    - **D2** ❌ — informe PDF → **A2**.
-    - **D3** ❌ — vídeo → **P4** (Alejandro y Carlos).
-    Para cuando Tomás pida "la matriz en verde" en A2: solo faltan D1c y D2 (lo suyo) y D3 (P4).
-  - *(Lo anterior ya estaba procesado y borrado: la nota de la S3 y la reserva, en L6/L7/A1, y mi
-    repaso del 2026-12-09, que era solo un registro.)*
+*(Vacío: el barrido final de la matriz de Aythami del 2026-12-11 se procesó el 2026-12-12, en P1.)*
 
 ## Historial comprimido
 
