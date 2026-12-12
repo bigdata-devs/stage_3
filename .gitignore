@@ -50,3 +50,7 @@ dist/
 
 # Bytecode Python writes when an analysis script loads another (DECISIONS.md #29)
 __pycache__/
+
+# Student IDs and the report copy that carries them: built locally for the virtual campus, never committed
+docs/report/students.tex
+docs/report/report-submission.*

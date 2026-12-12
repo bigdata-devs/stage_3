@@ -1,4 +1,7 @@
-% Stage 3 report of Boogle Engine (statement section 6.1). Build: latexmk -pdf report.tex (from docs/report/).
+% Stage 3 report of Boogle Engine (statement section 6.1). Build, from docs/report/:
+%   latexmk -pdf report.tex                               the repository copy, student IDs withheld
+%   latexmk -pdf -jobname=report-submission report.tex    the copy for the virtual campus, with the IDs of
+%                                                          students.tex (ignored by Git, never committed)
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[T1]{fontenc}
@@ -68,6 +71,17 @@
 
 \hypersetup{pdftitle={Stage 3: Building and Evaluating a Distributed Search Cluster},pdfauthor={bigdata-devs}}
 
+\ifnum\pdfstrcmp{\jobname}{report-submission}=0
+  \input{students.tex}
+\else
+  \newcommand{\studentrows}{%
+    Tomás Santana Suárez & \textit{withheld} \\
+    Javier Ruano Hernández & \textit{withheld} \\
+    Alejandro Delgado Valera & \textit{withheld} \\
+    Carlos Montesdeoca Vega & \textit{withheld} \\
+    Aythami Lorenzo Padilla & \textit{withheld} \\}
+\fi
+
 \begin{document}
 
 \begin{titlepage}
@@ -93,11 +107,7 @@
     \toprule
     \textbf{Student} & \textbf{ID} \\
     \midrule
-    Tomás Santana Suárez & \\
-    Javier Ruano Hernández & \\
-    Alejandro Delgado Valera & \\
-    Carlos Montesdeoca Vega & \\
-    Aythami Lorenzo Padilla & \\
+    \studentrows
     \bottomrule
   \end{tabular}
   \par\vspace{1.0cm}
