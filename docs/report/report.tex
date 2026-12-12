@@ -131,7 +131,7 @@ guarantee (33,781 against 206 searches/s with four workers), keeps its latency i
 searched, and kept serving with three of its five computers down. Design~B makes a new book searchable in
 milliseconds instead of about a minute. \textbf{We recommend Design~A} for the tested workload, a digital
 library with many searches and occasional updates, and we state where that choice stops holding: a catalogue
-beyond roughly 50,000 books or updates that must be visible within seconds.
+beyond roughly 50,000 books (a worker's memory would hold about 58,000 books before anything else runs) or updates that must be visible within seconds.
 \end{keybox}
 
 \tableofcontents

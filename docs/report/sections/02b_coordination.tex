@@ -188,7 +188,7 @@ states, per design, what the cluster still depends on and the failure limit decl
  & \textbf{Design A} & \textbf{Design B} \\
 \midrule
 Single computer & \code{pc-1427}: gateway (only public entry), Consul server, Garage (one node, one copy) & \code{pc-1427}: the same, plus a member of each shard and of the config servers, and the merge of every search \\
-MongoDB & a majority of \code{rs0} for ingestion and indexing; \textbf{search does not need MongoDB} (it answers from memory) & a readable member of each shard for search; a majority of each shard to index its terms; a majority of \code{boogle} for the task list; the config servers' majority to shard a new version \\
+MongoDB & a majority of the replica set \code{boogle} for ingestion and indexing; \textbf{search does not need MongoDB} (it answers from memory) & a readable member of each shard for search; a majority of each shard to index its terms; a majority of \code{boogle} for the task list; the config servers' majority to shard a new version \\
 Outside the cluster & the mirror and the load generator on \code{pc-1426}, never fault-injected & the same \\
 \textbf{Declared limit} & any set without \code{pc-1427} and with at most one of \code{pc-1424}, \code{pc-1423}: \textbf{up to 3 of the 5 computers} & any set without \code{pc-1427}, with at most one of \{\code{pc-1424}, \code{pc-1423}\} and one of \{\code{pc-1415}, \code{pc-1416}\}: \textbf{up to 2 of the 5 computers} \\
 Beyond it (limit tests) & \code{pc-1424} with \code{pc-1423}: ingestion and indexing stop, search keeps the last snapshot (not run) & three computers, or both of a pair: that shard loses its majority; \code{pc-1424} with \code{pc-1423}: also the task list and the config servers \\

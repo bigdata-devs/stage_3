@@ -95,7 +95,9 @@ books now and then, a minute is acceptable; that is the trade-off we accept.
 ## What would change the decision
 
 - **A catalogue beyond about 50,000 books**, or search instances with less memory: A's full
-  copies stop fitting. Then B, or a partitioned Design A that keeps each part in memory.
+  copies stop fitting. At 285 KB per book a worker's 15.5 GiB would hold about 58,000 books, but
+  the operating system, the other containers, Go's garbage collector and the second snapshot of a
+  switch need part of it, so the practical limit is lower. Then B, or a partitioned Design A that keeps each part in memory.
 - **Updates that must be searchable within seconds**, such as a news archive: B, whose freshness
   was milliseconds.
 - **A write-heavy workload** with frequent snapshots, where A's export and load would run almost

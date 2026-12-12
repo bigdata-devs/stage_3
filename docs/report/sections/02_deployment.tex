@@ -18,9 +18,9 @@ infrastructure, so that the four worker computers are identical.
 \toprule
 \textbf{Computer} & \textbf{Hardware} & \textbf{Design A} & \textbf{Design B} \\
 \midrule
-\code{pc-1427} & i5-12400F, 12 threads, 31.2 GiB & \emph{infra:} gateway, Consul server, Garage, \code{mongod} of \code{rs0} (preferred primary) & \emph{infra:} as in A, plus \code{mongos}, a member of \code{boogle-rs1} and a config server \\
-\code{pc-1424} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent, \code{mongod} of \code{rs0} & worker; Consul agent, \code{mongos}, member of \code{boogle} (= \code{rs0}), config server \\
-\code{pc-1423} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent, \code{mongod} of \code{rs0} & worker; Consul agent, \code{mongos}, member of \code{boogle}, config server \\
+\code{pc-1427} & i5-12400F, 12 threads, 31.2 GiB & \emph{infra:} gateway, Consul server, Garage, \code{mongod} of the replica set \code{boogle} (preferred primary) & \emph{infra:} as in A, plus \code{mongos}, a member of \code{boogle-rs1} and a config server \\
+\code{pc-1424} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent, \code{mongod} of \code{boogle} & worker; Consul agent, \code{mongos}, member of the shard \code{boogle}, config server \\
+\code{pc-1423} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent, \code{mongod} of \code{boogle} & worker; Consul agent, \code{mongos}, member of \code{boogle}, config server \\
 \code{pc-1415} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent & worker; Consul agent, \code{mongos}, member of \code{boogle-rs1} (preferred primary) \\
 \code{pc-1416} & i7-9700, 8 cores, 15.5 GiB & worker; Consul agent & worker; Consul agent, \code{mongos}, member of \code{boogle-rs1} \\
 \code{pc-1426} & i5-12400F, 12 threads, 31.2 GiB & \multicolumn{2}{>{\raggedright\arraybackslash}p{10.8cm}}{\emph{load generator:} k6, book mirror, Consul agent, \code{control}, freshness probe, fault launcher, sampler; never fault-injected} \\
@@ -49,8 +49,8 @@ Instances of ingestion / indexing / search & 4 / 4 / 4, each on a different comp
 Threads inside each worker & 8 ingest claim loops, 8 concurrent index updates, \code{GOMAXPROCS} 8 of 8 CPUs; one goroutine per search request & the same \\
 \midrule
 Books (documents) & 1 copy in Garage (\code{pc-1427}) & 1 copy in Garage (\code{pc-1427}) \\
-Task list & 3 copies (replica set \code{rs0}) & 3 copies (shard \code{boogle}) \\
-Authoritative index (postings, catalogue) & 3 copies (\code{rs0}) & 2 partitions $\times$ 3 copies \\
+Task list & 3 copies (replica set \code{boogle}) & 3 copies (shard \code{boogle}) \\
+Authoritative index (postings, catalogue) & 3 copies (\code{boogle}) & 2 partitions $\times$ 3 copies \\
 Index served to searches & 4 in-memory copies, one per search instance, plus the published snapshot in Garage & none in the search instances: every query reads the shards \\
 Supporting processes & gateway, Consul server, Garage, 3 \code{mongod}, 4 Consul agents & gateway, Consul server, Garage, 6 shard members, 3 config servers, 5 \code{mongos}, 4 Consul agents \\
 \bottomrule
@@ -83,7 +83,7 @@ Figure~\ref{fig:designA} shows Design~A in the lab, as deployed by \code{deploy/
   \node[ttl] (t27) at (8.7,0.95) {pc-1427 (infrastructure, data)};
   \node[comp=infra] (cs) at (6.8,0.4) {Consul server};
   \node[comp=designA] (gw) at (6.8,-0.4) {gateway :7003\\nginx + consul-template};
-  \node[comp=rszero] (m0) at (10.6,0.4) {\texttt{mongod} rs0 primary};
+  \node[comp=rszero] (m0) at (10.6,0.4) {\texttt{mongod} boogle, primary};
   \node[comp=infra] (ga) at (10.6,-0.25) {Garage: books + snapshots};
   \coordinate (b27) at (8.7,-0.95);
   \begin{scope}[on background layer]\node[machine, fit=(t27)(cs)(gw)(m0)(ga)(b27)] (m27) {};\end{scope}
@@ -95,7 +95,7 @@ Figure~\ref{fig:designA} shows Design~A in the lab, as deployed by \code{deploy/
     \node[comp=designA] (w\n) at (\x,-3.25) {ingest $\cdot$ index $\cdot$ search};
     \node[comp=designA, fill=designA!35] (r\n) at (\x,-3.85) {index in RAM: snapshot $n$};
     \node[comp=infra] (a\n) at (\x,-4.45) {Consul agent};
-    \ifnum\d=1 \node[comp=rszero] (d\n) at (\x,-5.05) {\texttt{mongod} rs0 secondary};
+    \ifnum\d=1 \node[comp=rszero] (d\n) at (\x,-5.05) {\texttt{mongod} boogle, secondary};
     \else \node[text width=3.55cm, minimum height=0.48cm] (d\n) at (\x,-5.05) {}; \fi
     \begin{scope}[on background layer]\node[machine, fit=(t\n)(w\n)(r\n)(a\n)(d\n)] (m\n) {};\end{scope}
   }
@@ -109,13 +109,13 @@ Figure~\ref{fig:designA} shows Design~A in the lab, as deployed by \code{deploy/
   \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (12.9,-2.15) {download + SHA-256 check};
   \begin{scope}[shift={(0.3,-6.0)}, every node/.style={anchor=west}]
     \node[sq=designA] at (0,0) {}; \node at (0.25,0) {application worker};
-    \node[sq=rszero] at (3.4,0) {}; \node at (3.65,0) {MongoDB replica set rs0 (3 members, majority writes)};
+    \node[sq=rszero] at (3.4,0) {}; \node at (3.65,0) {replica set boogle (3 members, majority writes)};
     \node[sq=infra] at (10.9,0) {}; \node at (11.15,0) {supporting infrastructure};
     \draw[->, very thick, designA] (0,-0.45) -- (0.6,-0.45); \node at (0.7,-0.45) {search requests, routed by readiness};
     \draw[->, thick, dashed, designA!60!black] (6.0,-0.45) -- (6.6,-0.45); \node at (6.7,-0.45) {snapshot distribution (pointer in MongoDB)};
   \end{scope}
 \end{tikzpicture}
-\caption{Design A in the lab. Every worker writes postings to the replica set \texttt{rs0} and reads books from Garage (lines omitted). A \texttt{publish} task exports the whole index to Garage; every search instance downloads, verifies and loads it, and answers from memory.}
+\caption{Design A in the lab. Every worker writes postings to the replica set \texttt{boogle} and reads books from Garage (lines omitted). A \texttt{publish} task exports the whole index to Garage; every search instance downloads, verifies and loads it, and answers from memory.}
 \label{fig:designA}
 \end{figure}
 
@@ -130,9 +130,9 @@ Figure~\ref{fig:designA} shows Design~A in the lab, as deployed by \code{deploy/
 \textbf{What} & \textbf{Where} & \textbf{Copies} & \textbf{Durability} \\
 \midrule
 Books & Garage bucket \code{boogle-datalake}, \code{pc-1427} & 1 & survive any worker loss; lost with \code{pc-1427}'s disk (declared dependency) \\
-Task list & MongoDB replica set \code{rs0} & 3 & \code{w: majority}: an acknowledged task survives the loss of one member \\
-Datamart: postings, catalogue, version & \code{rs0} & 3 & as the task list; the authoritative index, from which snapshots are exported \\
-Snapshot pointer & \code{rs0} (\code{index_snapshots}) & 3 & moved by a conditional write, only after the snapshot is uploaded and read back \\
+Task list & MongoDB replica set \code{boogle} & 3 & \code{w: majority}: an acknowledged task survives the loss of one member \\
+Datamart: postings, catalogue, version & \code{boogle} & 3 & as the task list; the authoritative index, from which snapshots are exported \\
+Snapshot pointer & \code{boogle} (\code{index_snapshots}) & 3 & moved by a conditional write, only after the snapshot is uploaded and read back \\
 Published snapshots & Garage (\code{index/snapshots/<n>.snapshot}) & 1 & current and previous kept; can be exported again from the datamart \\
 Index served to searches & memory of each search instance & 1 each & rebuilt from the published snapshot when an instance starts, with no manual copying \\
 \bottomrule
@@ -211,7 +211,7 @@ Figure~\ref{fig:designB} shows Design~B, as deployed by \code{deploy/design-b/} 
   \node[font=\sffamily\tiny, fill=white, inner sep=1pt] at (4.1,-1.95) {only to ready instances};
   \begin{scope}[shift={(0.3,-6.7)}, every node/.style={anchor=west}]
     \node[sq=designB] at (0,0) {}; \node at (0.25,0) {application worker};
-    \node[sq=rszero] at (3.0,0) {}; \node at (3.25,0) {shard boogle (rs0): terms before \texttt{lentement}};
+    \node[sq=rszero] at (3.0,0) {}; \node at (3.25,0) {shard boogle: terms before \texttt{lentement}};
     \node[sq=rsone] at (9.7,0) {}; \node at (9.95,0) {shard boogle-rs1: terms from \texttt{lentement}};
     \node[sq=cfgsrv] at (0,-0.45) {}; \node at (0.25,-0.45) {config server set};
     \node[sq=infra] at (3.0,-0.45) {}; \node at (3.25,-0.45) {supporting infrastructure};

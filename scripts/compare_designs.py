@@ -58,6 +58,7 @@ NOTES = (
     "check timed out, and answered at once with errors: 99.36 % failed (its README).",
 )
 
+K6_TIMEOUT_S = 60
 
 @dataclass
 class Level:
@@ -252,19 +253,26 @@ def capacity_table(pairs: list[tuple[Run, Run]]) -> list[str]:
 
 
 def levels_table(pairs: list[tuple[Run, Run]]) -> list[str]:
-    header = ["Config", "Clients", "A searches/s", "A p95 ms", "A errors %", "A meets",
-              "B searches/s", "B p95 ms", "B errors %", "B meets"]
+    header = ["Config", "Clients", "A searches/s", "A mean ms", "A p95 ms", "A max ms", "A errors %", "A meets",
+              "B searches/s", "B mean ms", "B p95 ms", "B max ms", "B errors %", "B meets"]
     rows = []
     for run_a, run_b in pairs:
         for level_a, level_b in zip(run_a.levels, run_b.levels):
-            rows.append([run_a.config, str(level_a.clients),
-                         with_ci(level_a.searches_per_s, level_a.searches_per_s_ci),
-                         with_ci(level_a.p95_ms, level_a.p95_ms_ci), number(level_a.error_pct, 2),
-                         yes_no(level_a.meets_guarantee),
-                         with_ci(level_b.searches_per_s, level_b.searches_per_s_ci),
-                         with_ci(level_b.p95_ms, level_b.p95_ms_ci), number(level_b.error_pct, 2),
-                         yes_no(level_b.meets_guarantee)])
+            rows.append([run_a.config, str(level_a.clients), *level_cells(level_a), *level_cells(level_b)])
     return table(header, rows)
+
+
+def level_cells(level: Level) -> list[str]:
+    return [with_ci(level.searches_per_s, level.searches_per_s_ci), number(level.mean_ms),
+            with_ci(level.p95_ms, level.p95_ms_ci), number(level.max_ms), number(level.error_pct, 2),
+            yes_no(level.meets_guarantee)]
+
+
+def timeout_note(pairs: list[tuple[Run, Run]]) -> str:
+    slowest = max(level.max_ms for pair in pairs for run in pair for level in run.levels)
+    return (f"No search timed out at any level: k6 gives up on a request after {K6_TIMEOUT_S} s (its default; "
+            f"`test/load/search_benchmark.js` sets no other), and the slowest search of any level took "
+            f"{number(slowest)} ms. The errors are failed answers, not timeouts.")
 
 
 def yes_no(flag: bool) -> str:
@@ -357,11 +365,14 @@ def report(pairs: list[tuple[Run, Run]], cores: dict[str, int]) -> str:
         "",
         *capacity_table(pairs),
         "",
-        "## Searches per second and p95 at each client level",
+        "## Searches per second, latency and errors at each client level",
         "",
         "Searches/s counts every answered search, failed ones included; errors % says how many failed.",
+        "Mean and p95 are the means over the repetitions; max is the slowest search of any repetition.",
         "",
         *levels_table(pairs),
+        "",
+        timeout_note(pairs),
         "",
         "## Where each design stops scaling",
         "",

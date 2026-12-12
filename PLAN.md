@@ -365,6 +365,15 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     `latexmk -pdf -jobname=report-submission report.tex` desde `docs/report/`, con los DNI de
     `docs/report/students.tex`; los dos ficheros los ignora Git. Falta pedir a GitHub que borre
     los commits viejos de su caché antes de hacer público el repositorio.
+  - **Segunda ronda de revisión (2026-12-12, Javier):** `scripts/compare_designs.py` añade la media y
+    el máximo por nivel y la nota de tiempos agotados (ninguno: el más lento, 2,4 s; k6 espera 60 s)
+    a `docs/analysis/scaling.md`, y el informe los recoge (tabla 16); nueva sección 4.4 sobre la
+    replicación en el B, con `w: 1` y las lecturas de secundarios como no probados; F3 sin la
+    contradicción con el método; F4 con sus cortes de 9 s y 7 s; los "4 fallos" con su intervalo en
+    el informe, el README y el `RUNBOOK.md`; el límite de unos 50.000 libros explicado frente a los
+    ~58.000 del cálculo; `rs0` llamado `boogle` en todo el informe; la exportación sin la cifra con
+    carga, porque los logs de esos bloques solo están en la Release; los ficheros swagger del README
+    con su nombre real. 36 páginas.
   - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
     sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; la matriz en
     verde; la revisión de fin de la Fase 5.
@@ -465,7 +474,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: process the matrix corrections after the history rewrite`
+**Último commit (asunto):** `docs: apply the second review of the report`
 
 ---
 

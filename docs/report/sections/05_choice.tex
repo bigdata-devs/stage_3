@@ -45,7 +45,7 @@ What decided it:
     grows with the length of the postings list (about 11 times from a rare word to a common one), and the lists
     grow with the corpus.
   \item \textbf{Availability under faults.} A kept serving with 3 of its 5 computers down, with 4 failed searches
-    in 2.1~million and no second without service. B was continuously available within its declared limit (2
+    in the 2.1~million sent while they were down and recovering, and no second without service. B was continuously available within its declared limit (2
     computers) and lost service for 6~s and 16~s beyond it, when a shard had no primary.
   \item \textbf{Cost.} About 0.5 CPU cores per 1,000 searches/s against 69, on the same five computers and about
     the same total memory.
@@ -106,7 +106,9 @@ What decided it:
 
 \begin{itemize}
   \item \textbf{A catalogue beyond about 50,000 books}, or search instances with less memory: A's full copies stop
-    fitting. Then Design~B, or a Design~A whose instances each hold one partition in memory.
+    fitting. At 285~KB per book a worker's 15.5~GiB would hold about 58,000 books, but the operating system, the
+    other containers, Go's garbage collector and the second snapshot of a switch need part of it, so we put the
+    practical limit lower. Then Design~B, or a Design~A whose instances each hold one partition in memory.
   \item \textbf{Updates that must be searchable within seconds}, such as a news archive: Design~B, whose freshness
     was milliseconds.
   \item \textbf{A write-heavy workload} with frequent snapshots, where A's export and load would run almost
@@ -123,7 +125,8 @@ What decided it:
   \item \textbf{B's capacity with other read settings.} B was limited by one \code{mongod} primary on
     \code{pc-1427}, read with \code{primaryPreferred}. Reading from secondaries (\code{nearest}), more shards, or
     shard primaries away from the infrastructure computer might raise it; a paired run with only that setting
-    changed would tell how far.
+    changed would tell how far, and a run with \code{w: 1} would isolate what majority replication costs the
+    indexing rate (Section~\ref{sec:replication}).
   \item \textbf{The extrapolation to 70,000 books}, linear from 1,220. Loading 10,000 real books in both designs
     and repeating the C4 run would test it, at the cost of hours of loading per design.
   \item \textbf{Why B's routing pool empties} under saturation or during an election (Section~\ref{sec:availability}):

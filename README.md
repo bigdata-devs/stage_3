@@ -33,7 +33,7 @@ From the paired runs of 2026-12-10 and 2026-12-11 (the report has every figure w
 | CPU cores per 1,000 searches/s | 0.47 | 69 | [`scaling.md`](docs/analysis/scaling.md) |
 | Freshness of a new book (median) | 44–57 s | 1–4 ms | [`scaling.md`](docs/analysis/scaling.md) |
 | 1 or 2 computers down | no failed search | no failed search | [`faults.md`](docs/analysis/faults.md) |
-| 3 computers down | 4 failed of 2.1 million (within its limit) | 6 s without service (limit test) | [`faults.md`](docs/analysis/faults.md) |
+| 3 computers down | 4 failed of the 2.1 million searches while down and recovering (within its limit) | 6 s without service (limit test) | [`faults.md`](docs/analysis/faults.md) |
 | Books lost after any fault | none | none | [`faults.md`](docs/analysis/faults.md) |
 | Index memory per search instance | ~285 KB per book | none | [`corpus_scale.md`](docs/analysis/corpus_scale.md) |
 
@@ -326,9 +326,9 @@ The OpenAPI specifications are generated from the Go annotations with `swaggo/sw
 
 | Specification | Endpoints |
 |---|---|
-| `api/ingestion/swagger.yaml` / `.json` | `POST /ingest/{id}`, `GET /ingest/status/{id}`, `GET /ingest/list` |
-| `api/indexing/swagger.yaml` / `.json` | `POST /index/update/{id}`, `POST /index/rebuild`, `GET /index/status` |
-| `api/search/swagger.yaml` / `.json` | `GET /search`, `GET /books/{id}`, `GET /search/filters` |
+| `api/ingestion/ingestion_swagger.yaml` / `.json` | `POST /ingest/{id}`, `GET /ingest/status/{id}`, `GET /ingest/list` |
+| `api/indexing/indexing_swagger.yaml` / `.json` | `POST /index/update/{id}`, `POST /index/rebuild`, `GET /index/status` |
+| `api/search/search_swagger.yaml` / `.json` | `GET /search`, `GET /books/{id}`, `GET /search/filters` |
 
 Each specification documents the provider, the intended consumers, parameters, response schemas,
 status codes, idempotency and completion semantics; front-end-facing, internal and operational

@@ -1561,7 +1561,8 @@ Rules:
 
    F3 is within Design A's limit: `pc-1423` alone keeps ingesting, indexing and searching.
    **What happened** (`lab-2026-12-10-a-f3`, noted on 2026-12-12): no second without service, and 4
-   of 11.4 million searches failed. 2 failed in second 67, when both gateway tries went to killed
+   of the 11.4 million searches of the whole run failed, all of them among the 2.1 million sent while the
+   machines were down and recovering. 2 failed in second 67, when both gateway tries went to killed
    machines still in the routing pool. The other 2 failed in second 180, when the restored workers
    entered the pool 0.2 s after starting, before loading the snapshot (36 `index not loaded yet`
    rejections). 9 index tasks were taken over by `pc-1423` 29–30 s after the kill, and the final

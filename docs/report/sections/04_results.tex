@@ -82,6 +82,31 @@ Design~B's p95 is about 50~ms for a single client and 200~ms at 25. With more cl
 about 200 searches/s and its latency grows with the queue, as Little's law predicts for a saturated server
 (200 clients $\div$ 202 searches/s $\approx$ 1~s per search).
 
+\begin{table}[H]
+\centering\small
+\caption{Mean and maximum search latency at every client level (ms). Means are over the 3 repetitions; the maximum is the slowest search of any repetition.}
+\label{tab:meanmax}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l rrrr rrrr}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Design A: mean / max at clients}} & \multicolumn{4}{c}{\textbf{Design B: mean / max at clients}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Config} & \textbf{1} & \textbf{25} & \textbf{100} & \textbf{200} & \textbf{1} & \textbf{25} & \textbf{100} & \textbf{200} \\
+\midrule
+Base & 0.7 / 41 & 1.1 / 211 & 4.7 / 219 & 9.5 / 137 & 34.0 / 70 & 132.3 / 338 & 540.0 / 1,213 & 1,005.4 / 1,826 \\
+C2 & 0.8 / 9 & 0.9 / 210 & 2.9 / 230 & 5.6 / 1,003 & 32.9 / 75 & 124.4 / 360 & 506.8 / 1,156 & 1,022.0 / 2,377 \\
+C3 & 0.8 / 4 & 0.8 / 209 & 2.6 / 1,001 & 4.8 / 1,009 & 33.6 / 77 & 128.7 / 325 & 527.8 / 1,150 & 1,055.3 / 2,240 \\
+C4 & 0.8 / 54 & 0.7 / 14 & 2.6 / 1,007 & 4.8 / 1,008 & 32.8 / 101 & 121.2 / 328 & 494.7 / 1,299 & 991.3 / 2,325 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Timeouts.} No search timed out at any level: k6 gives up on a request after 60~s (its default, which
+\code{test/load/search_benchmark.js} does not change), and the slowest search of any level took 2.4~s. The only
+errors, in \run{lab-2026-12-10-b-base} at 200 clients, were 503 answers returned at once. A's maximum of about
+1~s from 100 clients on, with a p95 below 15~ms, is a rare stall already seen in the rehearsal
+(\run{lab-2026-12-09-a-levels}); it does not move A's mean or p95.
+
 \subsection{Where each design stops scaling, and what the capacity costs}
 \label{sec:cost}
 
@@ -179,6 +204,39 @@ shard but the shared primary every search goes through. A stop word, answered wi
 under 1~ms in both designs, which isolates the index access as the difference. The same pattern holds in every
 configuration (\code{scaling.md}, \emph{Remote access in Design B}).
 
+\subsection{Replication in Design B}
+\label{sec:replication}
+
+Each shard of Design~B is a replica set of three members, and every write waits for a majority. Its effects,
+from what was measured; replication was not varied in a paired run:
+
+\begin{itemize}
+  \item \textbf{Write cost.} Majority writes put a second computer in the path of every posting. The task list
+    and the datamart of both designs pay it: with the 3-member replica set the base load took 71.7~s instead of
+    37.9~s with one \code{mongod}, and the average index step 2.144~s instead of 1.155~s
+    (\run{lab-2026-12-07-design-a} against \run{lab-2026-12-02-base}; different bundles, so an indication rather
+    than a paired result). Design~B indexed at 18,966--29,363 postings/s against A's 41,084--54,177
+    (Table~\ref{tab:freshness}), but its writes also go through \code{mongos} to two shard primaries, one of them
+    saturated, so these runs do not separate replication from that.
+  \item \textbf{No extra read capacity.} With \code{readPreference: primaryPreferred} the secondaries serve no
+    searches while their primary is up: the primary of \code{boogle} saturated \code{pc-1427} (11.98 of 12
+    cores) while the computers holding its two secondaries stayed far below their capacity
+    (Table~\ref{tab:stop}). The replicas buy availability, not throughput.
+  \item \textbf{Availability.} Replication is what kept Design~B searching when a shard lost members. Killing the
+    primary of a shard within the limit (\run{lab-2026-12-07-fault-b}) stopped index writes for about 10~s, the
+    election, while every search was answered; in F3 the surviving member on \code{pc-1427} served the upper half
+    of the index to every search (Section~\ref{sec:availability}).
+  \item \textbf{Storage and memory.} Every posting is stored three times: each shard member holds half the
+    database (766~MB with 1,220 books) and \code{pc-1427}, a member of both shards, a whole copy
+    (Table~\ref{tab:size}); each member has its own 2~GB WiredTiger cache, included in the cost of
+    Table~\ref{tab:cost}.
+\end{itemize}
+
+\textbf{Not tested:} writing with \code{w: 1} (acknowledged by the primary alone) or reading from secondaries
+(\code{readPreference: nearest}). A paired run with each setting changed would measure what majority writes cost
+the indexing rate and how much read capacity the secondaries could add, at the price of losing acknowledged
+writes or reading stale postings after a failover.
+
 \subsection{Ingestion, indexing and freshness}
 \label{sec:freshness}
 
@@ -213,7 +271,9 @@ C4 & B & 0.004 & 0.074 & 0.077 & 65.49 & 19,122 \\
 
 \textbf{Freshness} is the clearest difference in favour of Design~B: a new book is searchable on every instance
 within milliseconds, against 44--57~s in Design~A, which is the quiet time (10~s), the export and upload of the
-whole index (about 24~s for 1,020 books), and each instance's download and load of the snapshot.
+whole index (21.3~s just to read the 1,020 base books from MongoDB with nothing else running,
+\run{lab-2026-12-10-a-load}, and longer while searches and indexing compete for it), and each instance's
+download and load of the snapshot.
 \textbf{Ingestion} is about the same in both designs (34--68 books/s for a 35-book batch; both store books in
 the same Garage). \textbf{Indexing} is about twice as fast in A (41,084--54,177 against 18,966--29,363
 postings/s): both write postings to MongoDB with majority, but B's writes go to the same shard primaries every
@@ -352,7 +412,8 @@ values above); in \run{lab-2026-12-11-b-f3} the restored \code{pc-1424} also ran
 
 \textbf{Design A, F3 (within its limit).} With three of five computers down, one worker (\code{pc-1423}) served
 everything: searches per second fell from about 24,200 to 16,500 and the p95 rose from 1.3 to 3.6~ms, with no
-second without service. 4 of 2.1~million searches failed: 2 in second 67, because both gateway tries went to
+second without service. 4 of the 2.1~million searches sent while the computers were down and recovering
+failed: 2 in second 67, because both gateway tries went to
 killed computers still in the pool, and 2 in second 180, because the restored workers entered the pool 0.2~s
 after starting, before loading the snapshot (36 rejections \code{index not loaded yet}); the likely cause, not
 verified, is that a restarted Consul agent restores the last \code{passing} state of its checks. 9 index tasks
@@ -364,8 +425,8 @@ snapshots one after another. This is the bounded lag Design~A accepts by design 
 also appears in the scaling runs. Design~B never answered from a stale index.
 
 \textbf{Design B, F3 (limit test).} With \code{pc-1415} and \code{pc-1416} down, the upper shard lost its
-majority. Search kept answering during the fault, against the runbook's expectation that the upper-shard
-searches would fail: \code{primaryPreferred} let the remaining worker read the upper half from \code{pc-1427}'s
+majority. Search kept answering during the fault, as expected (Section~\ref{sec:faultmethod}):
+\code{primaryPreferred} let the remaining worker read the upper half from \code{pc-1427}'s
 secondary (2 searches failed, in second 67, for the same reason as in A). The outage came with the
 \emph{restore}: 6~s with no answered search (seconds 183--188) and 10,949 refusals in second 189, while the
 routing pool emptied twice; it filled again right after \code{pc-1427}'s member won the election of
@@ -373,7 +434,8 @@ routing pool emptied twice; it filled again right after \code{pc-1427}'s member 
 expected (see Section~\ref{sec:integrity}).
 
 \textbf{Design B, F4 (limit test).} With \code{pc-1423} and \code{pc-1424} down, \code{boogle} and the config
-servers lost their majority. There were two outages of about 7~s, one 9.4~s after the kill, when
+servers lost their majority. There were two outages, of 9~s and 7~s (16~s without service in all): one from
+9.4~s after the kill, when
 \code{pc-1427}'s \code{boogle} member stepped down from primary and the pool emptied, and one when the majority
 came back after the restore. In between, search answered as designed: two instances read \code{boogle} from
 \code{pc-1427}'s secondary with the chunk ranges each \code{mongos} had cached. 31\,\% of the searches failed
@@ -433,7 +495,8 @@ B & 1 (F1), 2 (F2), 3 (F3), 2 (F4) & \run{b-f1}, \run{b-f2} & \run{b-f1}, \run{b
 \end{tabularx}
 \end{table}
 
-Design~A's F3 had 4 failed searches out of 2.1~million and no second without service, so it is not counted as
+Design~A's F3 had 4 failed searches out of the 2.1~million sent while its computers were down and recovering,
+and no second without service, so it is not counted as
 uninterrupted. A failure observed in these runs is a result to explain, and each one is explained above with its
 log; none of the runs establishes resilience beyond the scenarios tested.
 
