@@ -356,7 +356,8 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     internos y el índice en negro, el cuerpo en la misma fuente sin remates que los encabezados,
     "§" cambiado por "statement section", las hipótesis en dos guiones, el Diseño B llamado
     "sharded index" (partido por término y compartido por todas las instancias) y un apéndice C
-    con las 31 entradas de `DECISIONS.md` y dónde se usa cada una.
+    con las 31 entradas de `DECISIONS.md` y dónde se usa cada una. Y el logo del proyecto en la portada,
+    que sigue cabiendo entera en la página 1.
   - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
     sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; la matriz en
     verde; la revisión de fin de la Fase 5.
@@ -453,7 +454,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: apply the first review of the report`
+**Último commit (asunto):** `docs: add the project logo to the report cover`
 
 ---
 
