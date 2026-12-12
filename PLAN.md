@@ -341,10 +341,15 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     arquitectura hexagonal, pruebas, distribución construida y automatización, cada bloque con sus
     carpetas), prerrequisitos y versiones, el despliegue de cada diseño en el laboratorio, la
     configuración de las herramientas, cómo reproducir los experimentos y el informe.
+  - **Hecho (2026-12-12, Javier):** `docs/architecture.md` describe los dos diseños, no solo la
+    base común: despliegue físico, tabla de diferencias, diagramas y flujos de publicación (A) y de
+    consulta (B), los paquetes de cada diseño en la arquitectura hexagonal (`indexpublisher`,
+    `memindex`, el troceado en `internal/mongodb`, `discovery` y `consul`), cómo encajan en los
+    mismos núcleos, almacenamiento por diseño, la migración desde el Stage 2 y las decisiones 9–11
+    (#26, #25, #3). Los 11 diagramas mermaid pasan el analizador de mermaid 11.
   - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
-    sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami;
-    `docs/architecture.md` con los dos diseños; lo esperado de F3 en `RUNBOOK.md`; la matriz en
-    verde; la revisión de fin de la Fase 5.
+    sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; lo esperado de
+    F3 en `RUNBOOK.md`; la matriz en verde; la revisión de fin de la Fase 5.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
@@ -438,7 +443,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-12.
-**Último commit (asunto):** `docs: rewrite the readme for both designs`
+**Último commit (asunto):** `docs: describe both designs in the architecture`
 
 ---
 
