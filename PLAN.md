@@ -12,17 +12,14 @@ se hace.
 
 ## Tarea inmediata
 
-**Hoy, domingo 2026-12-13, es la entrega.** La auditoría final contra el enunciado (A2, 2026-12-13)
-no encontró requisitos sin cubrir; sus arreglos de documentación están hechos. Falta, en este orden:
+**Stage 3 entregado el domingo 2026-12-13** (A3): el PDF está en el campus virtual, y el repositorio
+que lo respalda es la etiqueta `v1.0.0` (`257ed38`) con su Release (`DECISIONS.md` #17, punto 4).
+`v1.0.0` no se mueve: lo que se cambie desde ahora va en commits nuevos. Lo siguiente:
 
-1. **Que el profesor pueda abrir el repositorio** (A3, decisión del equipo): `stage_3` es privado y
-   sus Releases, con los logs grandes, también. Invitarle como colaborador de lectura se puede hacer
-   ya; hacerlo público, solo cuando GitHub confirme que borró de su caché los commits con los DNI.
-2. ~~**El vídeo** (P4)~~: hecho el 2026-12-13, https://youtu.be/PJhArROMlWI. El enlace y los minutos
-   de cada escena están en el informe y en el README, y la matriz está entera en ✅.
-3. **A3:** Tomás sube `docs/report/report-submission.pdf`, ya compilado con el enlace y los DNI. Lo
-   ignora Git y está en el portátil de Javier: Javier se lo pasa, o Tomás lo compila con su propio
-   `students.tex` (`latexmk -pdf -jobname=report-submission report.tex` desde `docs/report/`).
+1. **Que el profesor pueda abrir el repositorio**, si aún no puede: `stage_3` es privado, y sus
+   Releases también. Invitarle como colaborador de lectura se puede hacer ya; hacerlo público, solo
+   cuando GitHub confirme que borró de su caché los commits con los DNI.
+2. **P5, la defensa (Fase 6):** cada uno prepara sus 4 minutos; el profesor anunciará el calendario.
 
 El calendario de abajo es el que se siguió hasta la entrega; queda como registro.
 
@@ -316,7 +313,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
       empieza con el bloque; si no hay línea antes de la caída, el grupo de antes son las
       instancias que respondieron por la pasarela en los 30 s previos (4 en todas). Resúmenes y
       `timeline.csv` de las 5 caídas regenerados.
-- [ ] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
+- [x] **A2. Informe PDF y `README.md`.** Lo escribe entero el Integrador (Tomás, con su Claude),
   viernes 11 y sábado 12, una vez los resultados de la S3 están en `main`; el equipo lo revisa
   antes de la entrega (decidido por Tomás el 2026-12-05: el informe va al final, sin borradores
   previos del equipo).
@@ -411,9 +408,11 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     informe, con el minuto en que empieza cada escena medido en ese fichero (las escenas 1–7 no se
     movieron; el epílogo del frontend ocupa de 4:51 a 5:23 y el cartel final empieza en 5:23), en el
     README y en `docs/video_script.md`. Los dos PDF recompilados; la matriz, en 28 ✅.
-  - **Falta en A2:** solo la revisión del informe por Aythami; con ella, A2 queda hecha.
+  - **Cerrada con la entrega (2026-12-13).** La revisión del informe por Aythami no quedó anotada en
+    este plan.
   - Pasa a: Tomás (entrega).
-- [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
+- [x] **A3. Entrega, domingo 13.** Tomás sube el PDF. **Hecha el 2026-12-13:** el PDF está en el
+  campus virtual.
   - **Etiqueta de entrega (2026-12-13, Javier; `DECISIONS.md` #17, punto 4):** como en el Stage 2,
     `v1.0.0` sobre el commit de este registro y una Release "Stage 3: Distributed Search Cluster"
     con las notas de la entrega. `runreport` comprobado antes: regenera igual los resúmenes de
@@ -514,7 +513,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-13.
-**Último commit (asunto):** `docs: record the v1.0.0 submission tag`
+**Último commit (asunto):** `docs: record the stage 3 submission`
 
 ---
 
@@ -911,7 +910,7 @@ cuáles no tuvieron pérdida de datos; y Auditoría ha reproducido al menos una 
 desde `RUNBOOK.md`.
 
 ### Fase 5 — Recomendación, informe y vídeo
-Estado: 🔶 en curso: solo falta la entrega (A3).
+Estado: ✅ cerrada el 2026-12-13, con la entrega (A3).
 
 - [x] **Recomendar un diseño** para la carga probada, con la evidencia, los trade-offs, los límites
       y qué cambiaría la decisión (obligatorio, `CLAUDE.md` §3.2 "Decision").
@@ -925,12 +924,12 @@ Estado: 🔶 en curso: solo falta la entrega (A3).
 - [x] Vídeo de 4–7 min (máx. 10) en el laboratorio con el contenido de `CLAUDE.md` §3.2 "Video",
       subido como no listado a YouTube con el título
       `[Stage 3] Search Engine Project – bigdata-devs (ULPGC)`.
-- [ ] Un solo miembro sube el PDF al campus virtual.
-- [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
+- [x] Un solo miembro sube el PDF al campus virtual (2026-12-13).
+- [x] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
       **Hecha el 2026-12-13 por Javier, presentada en el chat; el enlace del vídeo, puesto ese mismo
-      día, cerró su último hueco del repositorio. Se marca tras A3, lo último de la fase.** Secciones revisadas: 1 (los cinco puntos del trabajo pedido), 2.1–2.3, 3, 3.3, 4.1–4.3,
+      día, cerró su último hueco del repositorio. Marcada el 2026-12-13, tras A3.** Secciones revisadas: 1 (los cinco puntos del trabajo pedido), 2.1–2.3, 3, 3.3, 4.1–4.3,
       5.1–5.3, 6.1, 6.2 y 7.1 (el vídeo, aparte). Huecos: el acceso del profesor al repositorio (A3);
       el enlace y los minutos del vídeo (A2, "Al subir el vídeo"); y los arreglos de documentación de
       la auditoría final (A2), ya hechos.
@@ -938,7 +937,7 @@ Estado: 🔶 en curso: solo falta la entrega (A3).
 **Hecho cuando:** informe, repo y vídeo enlazados entre sí y la matriz de requisitos en verde.
 
 ### Fase 6 — Defensa
-Estado: 🔲 pendiente (bloqueada por Fase 5).
+Estado: 🔶 en curso desde el 2026-12-13 (P5).
 
 - [ ] Cada miembro prepara con ayuda de IA sus 4 minutos: su contribución y una decisión de diseño o
       un resultado, y repasa las preguntas posibles sobre implementación y evidencia.
