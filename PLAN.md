@@ -18,8 +18,11 @@ no encontró requisitos sin cubrir; sus arreglos de documentación están hechos
 1. **Que el profesor pueda abrir el repositorio** (A3, decisión del equipo): `stage_3` es privado y
    sus Releases, con los logs grandes, también. Invitarle como colaborador de lectura se puede hacer
    ya; hacerlo público, solo cuando GitHub confirme que borró de su caché los commits con los DNI.
-2. **El vídeo** (P4): cuando esté en YouTube, seguir "Al subir el vídeo", en A2.
-3. **A3:** Tomás sube `docs/report/report-submission.pdf`, recompilado con el enlace del vídeo.
+2. ~~**El vídeo** (P4)~~: hecho el 2026-12-13, https://youtu.be/PJhArROMlWI. El enlace y los minutos
+   de cada escena están en el informe y en el README, y la matriz está entera en ✅.
+3. **A3:** Tomás sube `docs/report/report-submission.pdf`, ya compilado con el enlace y los DNI. Lo
+   ignora Git y está en el portátil de Javier: Javier se lo pasa, o Tomás lo compila con su propio
+   `students.tex` (`latexmk -pdf -jobname=report-submission report.tex` desde `docs/report/`).
 
 El calendario de abajo es el que se siguió hasta la entrega; queda como registro.
 
@@ -402,19 +405,13 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     - la tabla de escenas del informe con el epílogo del frontend (`web/`, grabado en un portátil,
       no es una ejecución del laboratorio) entre las escenas 7 y 8, también en
       `docs/video_script.md`.
-  - **Falta en A2:** el enlace del vídeo y los minutos de sus escenas ("Al subir el vídeo"); la
-    revisión de Aythami.
-  - **Al subir el vídeo** (solo esto queda para cerrar A2):
-    1. `docs/report/report.tex`, bloque de `\videourl`: `\videourl` pasa a `\url{<enlace>}` y cada
-       `\ts...` al minuto en que empieza su escena (`m:ss`). Borrador medido el 2026-12-13 en la
-       versión sin corregir, a comprobar en la final: `\tsLab` 0:00, `\tsDeployA` 0:38,
-       `\tsChecksA` 1:02, `\tsWorkloadA` 1:09, `\tsFaultA` 1:36, `\tsDeployB` 3:22,
-       `\tsFaultB` 3:45, `\tsWeb` 4:51, `\tsEvidence` 5:04.
-    2. `README.md`, fila "Demonstration video": el enlace en lugar de `TO FILL`.
-    3. Desde `docs/report/`: `latexmk -pdf report.tex` (la copia del repo, sin DNI) y
-       `latexmk -pdf -jobname=report-submission report.tex` (la del campus, con los DNI de
-       `students.tex`, ignorada por Git).
-    4. La matriz: D1c, D2 y D3 a ✅ con el enlace; y aquí, la Fase 5 cerrada.
+  - **Vídeo enlazado (2026-12-13, Javier):** https://youtu.be/PJhArROMlWI, no listado, 5 min 34 s.
+    Revisada la versión final: corregidos la URL del cartel final (`bigdata-devs`, con guion) y el
+    subtítulo del relevo, que ya no parte la hora. El enlace va en la portada y la sección 4.9 del
+    informe, con el minuto en que empieza cada escena medido en ese fichero (las escenas 1–7 no se
+    movieron; el epílogo del frontend ocupa de 4:51 a 5:23 y el cartel final empieza en 5:23), en el
+    README y en `docs/video_script.md`. Los dos PDF recompilados; la matriz, en 28 ✅.
+  - **Falta en A2:** solo la revisión del informe por Aythami; con ella, A2 queda hecha.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
@@ -456,7 +453,8 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     diseño, carga los libros y la comprobación da 29 de 29; su `results/` está en `main` antes de
     cerrar el informe (sábado 12). El informe dice que fue en un portátil, no en el laboratorio.
   - Pasa a: Tomás.
-- [ ] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos.
+- [x] **P4. Guion del vídeo y vídeo subido.** Lo hacen Alejandro y Carlos. Hecha el 2026-12-13:
+  https://youtu.be/PJhArROMlWI (no listado, 5 min 34 s).
   - Borrador del guion: `docs/video_script.md` (Integrador, 2026-12-08). Alejandro y Carlos lo
     revisan antes del jueves 10. Decidido por Tomás: subtítulos en inglés puestos al editar, sin
     voz en el aula; grabador de pantalla de Fedora y un móvil, probados en el ensayo (L4) (#28,
@@ -512,7 +510,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-13.
-**Último commit (asunto):** `docs: apply the final audit and prepare the video placeholders`
+**Último commit (asunto):** `docs: link the demonstration video and its scene times`
 
 ---
 
@@ -909,26 +907,26 @@ cuáles no tuvieron pérdida de datos; y Auditoría ha reproducido al menos una 
 desde `RUNBOOK.md`.
 
 ### Fase 5 — Recomendación, informe y vídeo
-Estado: 🔶 en curso: solo faltan el enlace del vídeo y la entrega (A2, A3).
+Estado: 🔶 en curso: solo falta la entrega (A3).
 
 - [x] **Recomendar un diseño** para la carga probada, con la evidencia, los trade-offs, los límites
       y qué cambiaría la decisión (obligatorio, `CLAUDE.md` §3.2 "Decision").
-- [ ] Informe PDF con las secciones de `CLAUDE.md` §3.2 "Report" (portada con nombres e IDs,
+- [x] Informe PDF con las secciones de `CLAUDE.md` §3.2 "Report" (portada con nombres e IDs,
       objetivos, despliegue, método, resultados con run IDs y minutos del vídeo, elección).
 - [x] Repo completo: despliegue separado por diseño, scripts reales, dataset o instrucciones de
       obtención, resultados esperados de las queries, logs crudos y mapeo run ID → figura del informe.
-- [ ] `README.md` con prerrequisitos y versiones, cómo desplegar cada diseño en el laboratorio,
+- [x] `README.md` con prerrequisitos y versiones, cómo desplegar cada diseño en el laboratorio,
       configuración de las herramientas y enlace al vídeo.
-- [x] `docs/requirements_matrix.md` sin filas en rojo (0 ❌; D1c, D2 y D3 en 🔶 hasta el enlace del vídeo).
-- [ ] Vídeo de 4–7 min (máx. 10) en el laboratorio con el contenido de `CLAUDE.md` §3.2 "Video",
+- [x] `docs/requirements_matrix.md` sin filas en rojo (28 ✅ desde el 2026-12-13).
+- [x] Vídeo de 4–7 min (máx. 10) en el laboratorio con el contenido de `CLAUDE.md` §3.2 "Video",
       subido como no listado a YouTube con el título
       `[Stage 3] Search Engine Project – bigdata-devs (ULPGC)`.
 - [ ] Un solo miembro sube el PDF al campus virtual.
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
-      **Hecha el 2026-12-13 por Javier, presentada en el chat; se marca al poner el enlace del
-      vídeo.** Secciones revisadas: 1 (los cinco puntos del trabajo pedido), 2.1–2.3, 3, 3.3, 4.1–4.3,
+      **Hecha el 2026-12-13 por Javier, presentada en el chat; el enlace del vídeo, puesto ese mismo
+      día, cerró su último hueco del repositorio. Se marca tras A3, lo último de la fase.** Secciones revisadas: 1 (los cinco puntos del trabajo pedido), 2.1–2.3, 3, 3.3, 4.1–4.3,
       5.1–5.3, 6.1, 6.2 y 7.1 (el vídeo, aparte). Huecos: el acceso del profesor al repositorio (A3);
       el enlace y los minutos del vídeo (A2, "Al subir el vídeo"); y los arreglos de documentación de
       la auditoría final (A2), ya hechos.

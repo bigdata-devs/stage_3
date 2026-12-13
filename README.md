@@ -19,7 +19,7 @@ new book searchable in milliseconds instead of about a minute.
 | | |
 |---|---|
 | **Report** | [`docs/report/report.pdf`](docs/report/report.pdf) (LaTeX source in [`docs/report/`](docs/report/)) |
-| **Demonstration video** | **TO FILL: link to the unlisted YouTube video** `[Stage 3] Search Engine Project – bigdata-devs (ULPGC)` |
+| **Demonstration video** | [`[Stage 3] Search Engine Project – bigdata-devs (ULPGC)`](https://youtu.be/PJhArROMlWI), unlisted on YouTube, 5 min 34 s; its scenes and the runs they show are in the report's table "Video scenes" (section 4.9) |
 | **Assignment statement** | [`docs/assignment/stage_3_instructions.md`](docs/assignment/stage_3_instructions.md) |
 | **Results** | one folder per run in [`results/`](results/); A vs B tables in [`docs/analysis/`](docs/analysis/), figures in [`docs/figures/`](docs/figures/) |
 

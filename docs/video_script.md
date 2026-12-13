@@ -1,5 +1,8 @@
 # Demonstration video: script
 
+**Final video:** [https://youtu.be/PJhArROMlWI](https://youtu.be/PJhArROMlWI), unlisted, 5 min 34 s, uploaded on
+2026-12-13. The time each scene starts is in the report's table "Video scenes" (section 4.9).
+
 Draft by the Integrador (2026-12-08) for task P4 in `PLAN.md`. **Alejandro and Carlos own the video:**
 they review this script, change what they want, record it during the Thursday session and edit it.
 
