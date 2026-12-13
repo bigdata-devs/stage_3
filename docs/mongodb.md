@@ -190,7 +190,7 @@ Tests: `SearchIndex` depends on the unexported one-method `booksSearcher` interf
 
 Stage 2 stored the inverted index as one document per term with the whole posting list embedded (`postings: [{book_id, tf}, ...]`). Two of its properties break at cluster scale, which is why Stage 3 replaced it (`DECISIONS.md` H6 and #12); the analysis below is the one Stage 2 recorded.
 
-- **Write amplification.** Indexing a book rewrites the posting array of each of its terms (a real book carries ≈6,600 distinct terms), so the cost of a book grows with the average posting-list length of its terms; the load benchmark already shows MongoDB near saturation at ≈6 books/s on one host ([evidence](evidence/README.md)).
+- **Write amplification.** Indexing a book rewrites the posting array of each of its terms (a real book carries ≈6,600 distinct terms), so the cost of a book grows with the average posting-list length of its terms; the load benchmark already shows MongoDB near saturation at ≈6 books/s on one host (Stage 2's load benchmark, in `docs/evidence/` of the Stage 2 repository).
 - **The 16 MB ceiling.** A BSON document is capped at 16 MB, and a posting entry costs roughly 25–30 bytes once field and array overhead is counted, so a popular term meets the ceiling at a few hundred thousand books — a crawl that keeps growing will hit it.
 
 Two candidate layouts:

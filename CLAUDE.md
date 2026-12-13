@@ -376,8 +376,7 @@ stage_3/
 │   ├── health/                  # liveness and per-role readiness probes
 │   ├── logctx/                  # task and request IDs carried in the context onto every log line (DECISIONS #19)
 │   ├── objectstore/             # shared datalake adapter (S3 on Garage, DECISIONS #14); internal/datalake stays for tests
-│   ├── mongodb/                 # datamart adapter, extended for replica set / sharding
-│   ├── indexstore/              # Design B only: partitioned/distributed index adapter
+│   ├── mongodb/                 # datamart adapter, extended for replica set / sharding; Design B's term split lives here, no separate index package (DECISIONS #3)
 │   ├── indexpublisher/          # Design A only: the publish task that exports versioned snapshots to Garage (DECISIONS #25)
 │   ├── memindex/                # Design A only: index snapshot, its gob+gzip file, search and catalog ports served from memory (DECISIONS #25)
 │   ├── crawler/ ├── indexer/ ├── models/                       # unchanged domain/adapters

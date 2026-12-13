@@ -4,8 +4,11 @@
 Every run has a folder \code{results/<run_id>/} with its README (what was run, the deployed tag and commit, what
 went wrong), the logs of every container per computer, \code{collect.txt} and \code{SHA256SUMS}; the experiment
 blocks also have \code{summary.md}, \code{timeline.csv}, \code{resources.csv} and \code{clocks.txt}. Files above
-25~MB are assets of the GitHub Releases \code{lab-2026-12-09} and \code{lab-2026-12-10} (\code{large-files.txt}
-in each run folder lists them).
+25~MB are assets of the GitHub Releases \code{lab-2026-12-09} and \code{lab-2026-12-10}
+(\url{https://github.com/bigdata-devs/stage_3/releases}); \code{large-files.txt} in each run folder lists them with
+their SHA-256. \code{docs/analysis/scaling.md} and \code{faults.md} are generated from what is in Git alone;
+\code{corpus_scale.md} also reads the Design~A worker logs of 2026-12-10, so those assets must be restored before it
+is regenerated.
 
 \begin{table}[H]
 \centering\small

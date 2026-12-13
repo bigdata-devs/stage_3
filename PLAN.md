@@ -12,13 +12,16 @@ se hace.
 
 ## Tarea inmediata
 
-**Fase 1 cerrada el 2026-11-18** en el laboratorio (`results/lab-2026-11-18-phase1/`). La sesión
-del 2026-12-02 (`results/lab-2026-12-02-smoke/` y `-base/`) cerró sus últimos huecos en el
-laboratorio. Midió la carga de la base (37,9 s) y la exportación del Diseño A en ese hardware
-(21,4 s; no se acelera, `DECISIONS.md` #25), y comprobó que los discos se conservan entre sesiones
-(#9). El Diseño A funciona entero en el portátil (#25). La replicación de libros y lista de tareas
-está decidida (#26). La S1 del jueves 2026-12-03 no se hizo y pasa al lunes 2026-12-07. Lo
-siguiente, en este orden:
+**Hoy, domingo 2026-12-13, es la entrega.** La auditoría final contra el enunciado (A2, 2026-12-13)
+no encontró requisitos sin cubrir; sus arreglos de documentación están hechos. Falta, en este orden:
+
+1. **Que el profesor pueda abrir el repositorio** (A3, decisión del equipo): `stage_3` es privado y
+   sus Releases, con los logs grandes, también. Invitarle como colaborador de lectura se puede hacer
+   ya; hacerlo público, solo cuando GitHub confirme que borró de su caché los commits con los DNI.
+2. **El vídeo** (P4): cuando esté en YouTube, seguir "Al subir el vídeo", en A2.
+3. **A3:** Tomás sube `docs/report/report-submission.pdf`, recompilado con el enlace del vídeo.
+
+El calendario de abajo es el que se siguió hasta la entrega; queda como registro.
 
 **Entrega: domingo 2026-12-13.** El laboratorio se puede usar fuera de la sesión de los miércoles
 (2 h). Plan acordado el 2026-12-02 y cambiado el 2026-12-03 (S1 al lunes 7) y el 2026-12-04 (S2
@@ -378,9 +381,40 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
     driver de MongoDB, sube de v1.19.2 a v1.20.2 por un pánico del decodificador zstd con datos
     manipulados. Nuestro MongoDB no negocia zstd, así que no nos alcanzaba. `go mod tidy` quitó
     además `golang.org/x/sys`, que ningún fichero importa. `gofmt`, `go vet` y `go test` limpios.
-  - **Falta en A2:** el enlace del vídeo, en el informe (portada y sección 4.8, con los minutos de
-    sus 8 escenas) y en `README.md` (los huecos `TO FILL`); la revisión de Aythami; la matriz en
-    verde; la revisión de fin de la Fase 5.
+  - **Auditoría final (2026-12-13, Javier):** todo el repositorio contra el enunciado, sin el vídeo.
+    Ningún requisito sin cubrir. Comprobado: todas las ejecuciones que cita el informe existen; las
+    sumas de `results/` (177 `SHA256SUMS`, 127 completas solo con Git y 50 a las que solo les faltan
+    ficheros de las Releases, todos en su `large-files.txt`; ninguna suma distinta); `scaling.md` y
+    `faults.md` se regeneran idénticos solo con Git; el informe compila limpio y sus 91 rutas
+    existen; la especificación OpenAPI coincide con las rutas; los 78 `.md` sin enlaces rotos; `gofmt`
+    limpio, ninguna función de más de 50 líneas, scripts y YAML/JSON válidos; ningún DNI. Arreglado
+    en `docs/final-audit`:
+    - `corpus_scale.md` solo sale igual con los logs de la Release `lab-2026-12-10` (con Git solo,
+      el snapshot se queda en 1.020 libros): lo dicen el README ("Reproducing the experiments") y
+      el apéndice A del informe;
+    - la URL de las Releases en el README y en el informe;
+    - `/raw/` y `*.mp4` en `.gitignore` (unos 540 MB de vídeo sin ignorar);
+    - el enlace roto de `docs/mongodb.md`; la URL de la convención de nombres que faltaba en la
+      copia del enunciado; `internal/indexstore/` fuera del árbol de `CLAUDE.md` (#3 ya decía que
+      no hacía falta);
+    - en la matriz de Aythami, D1b (177 sumas, no 108) y D2 (36 páginas; los DNI solo en la copia
+      del campus), y el número de escenas de D2 y D3;
+    - la tabla de escenas del informe con el epílogo del frontend (`web/`, grabado en un portátil,
+      no es una ejecución del laboratorio) entre las escenas 7 y 8, también en
+      `docs/video_script.md`.
+  - **Falta en A2:** el enlace del vídeo y los minutos de sus escenas ("Al subir el vídeo"); la
+    revisión de Aythami.
+  - **Al subir el vídeo** (solo esto queda para cerrar A2):
+    1. `docs/report/report.tex`, bloque de `\videourl`: `\videourl` pasa a `\url{<enlace>}` y cada
+       `\ts...` al minuto en que empieza su escena (`m:ss`). Borrador medido el 2026-12-13 en la
+       versión sin corregir, a comprobar en la final: `\tsLab` 0:00, `\tsDeployA` 0:38,
+       `\tsChecksA` 1:02, `\tsWorkloadA` 1:09, `\tsFaultA` 1:36, `\tsDeployB` 3:22,
+       `\tsFaultB` 3:45, `\tsWeb` 4:51, `\tsEvidence` 5:04.
+    2. `README.md`, fila "Demonstration video": el enlace en lugar de `TO FILL`.
+    3. Desde `docs/report/`: `latexmk -pdf report.tex` (la copia del repo, sin DNI) y
+       `latexmk -pdf -jobname=report-submission report.tex` (la del campus, con los DNI de
+       `students.tex`, ignorada por Git).
+    4. La matriz: D1c, D2 y D3 a ✅ con el enlace; y aquí, la Fase 5 cerrada.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
@@ -477,8 +511,8 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
-**Última actualización:** 2026-12-12.
-**Último commit (asunto):** `fix: upgrade klauspost/compress to v1.20.2`
+**Última actualización:** 2026-12-13.
+**Último commit (asunto):** `docs: apply the final audit and prepare the video placeholders`
 
 ---
 
@@ -875,17 +909,17 @@ cuáles no tuvieron pérdida de datos; y Auditoría ha reproducido al menos una 
 desde `RUNBOOK.md`.
 
 ### Fase 5 — Recomendación, informe y vídeo
-Estado: 🔲 pendiente (bloqueada por Fase 4).
+Estado: 🔶 en curso: solo faltan el enlace del vídeo y la entrega (A2, A3).
 
-- [ ] **Recomendar un diseño** para la carga probada, con la evidencia, los trade-offs, los límites
+- [x] **Recomendar un diseño** para la carga probada, con la evidencia, los trade-offs, los límites
       y qué cambiaría la decisión (obligatorio, `CLAUDE.md` §3.2 "Decision").
 - [ ] Informe PDF con las secciones de `CLAUDE.md` §3.2 "Report" (portada con nombres e IDs,
       objetivos, despliegue, método, resultados con run IDs y minutos del vídeo, elección).
-- [ ] Repo completo: despliegue separado por diseño, scripts reales, dataset o instrucciones de
+- [x] Repo completo: despliegue separado por diseño, scripts reales, dataset o instrucciones de
       obtención, resultados esperados de las queries, logs crudos y mapeo run ID → figura del informe.
 - [ ] `README.md` con prerrequisitos y versiones, cómo desplegar cada diseño en el laboratorio,
       configuración de las herramientas y enlace al vídeo.
-- [ ] `docs/requirements_matrix.md` sin filas en rojo.
+- [x] `docs/requirements_matrix.md` sin filas en rojo (0 ❌; D1c, D2 y D3 en 🔶 hasta el enlace del vídeo).
 - [ ] Vídeo de 4–7 min (máx. 10) en el laboratorio con el contenido de `CLAUDE.md` §3.2 "Video",
       subido como no listado a YouTube con el título
       `[Stage 3] Search Engine Project – bigdata-devs (ULPGC)`.
@@ -893,6 +927,11 @@ Estado: 🔲 pendiente (bloqueada por Fase 4).
 - [ ] Revisión de fin de fase contra el enunciado (`CLAUDE.md` §5.5): secciones del enunciado
       y de `CLAUDE.md` §3.2 que toca la fase, la evidencia de cada una, y cada hueco convertido en
       tarea. Se marca la última, con fecha y resultado, y se presenta a Tomás antes de cerrar la fase.
+      **Hecha el 2026-12-13 por Javier, presentada en el chat; se marca al poner el enlace del
+      vídeo.** Secciones revisadas: 1 (los cinco puntos del trabajo pedido), 2.1–2.3, 3, 3.3, 4.1–4.3,
+      5.1–5.3, 6.1, 6.2 y 7.1 (el vídeo, aparte). Huecos: el acceso del profesor al repositorio (A3);
+      el enlace y los minutos del vídeo (A2, "Al subir el vídeo"); y los arreglos de documentación de
+      la auditoría final (A2), ya hechos.
 
 **Hecho cuando:** informe, repo y vídeo enlazados entre sí y la matriz de requisitos en verde.
 

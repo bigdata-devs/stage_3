@@ -57,3 +57,7 @@ docs/report/report-submission.*
 
 # Video working folder: raw clips, edit guide and draft output, never committed
 /video/
+
+# Video clips and edited videos anywhere in the tree: hundreds of MB, published on YouTube, never committed
+/raw/
+*.mp4

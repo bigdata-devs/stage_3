@@ -111,7 +111,7 @@ There is no CI server: every step is a script, run on the bundle laptop or on ea
 | `docs/analysis/`, `docs/figures/` | generated A vs B tables (with their CSV) and figures |
 | `docs/cluster/inventory.md` | the lab computers of every session (in Spanish) |
 | `docs/requirements_matrix.md` | each requirement of the statement and its evidence |
-| `results/<run_id>/` | raw logs and measurements of every run, never overwritten; files above 25 MB are assets of the GitHub Releases `lab-2026-12-09` and `lab-2026-12-10` |
+| `results/<run_id>/` | raw logs and measurements of every run, never overwritten; files above 25 MB are assets of the GitHub Releases [`lab-2026-12-09` and `lab-2026-12-10`](https://github.com/bigdata-devs/stage_3/releases), each listed with its SHA-256 in the run's `large-files.txt` |
 | `corpus/` | the fixed list of 1,220 books with their SHA-256, the queries and expected answers ([`corpus/README.md`](corpus/README.md)) |
 | `RUNBOOK.md` | the exact commands of every lab session |
 | `CLAUDE.md`, `CONTEXT.md`, `PLAN.md`, `DECISIONS.md` | team rules, context, plan and design decisions (the last three in Spanish) |
@@ -291,6 +291,12 @@ python3 scripts/corpus_scale.py                # docs/analysis/corpus_scale.md
 python3 scripts/scaling_figures.py && python3 scripts/fault_figures.py && python3 scripts/corpus_figures.py   # docs/figures/
 cd docs/report && latexmk -pdf report.tex      # the report
 ```
+
+`compare_designs.py` and `compare_faults.py` need only what is in Git. `corpus_scale.py` and
+`corpus_figures.py` also read the worker logs of the Design A runs of 2026-12-10, which are assets of
+the [Release `lab-2026-12-10`](https://github.com/bigdata-devs/stage_3/releases): restore them first, as each run's `README.md` explains
+("Large files"), or the snapshot row of `corpus_scale.md` stops at the 1,020 books of `a-load`
+instead of the 1,220 that the report uses.
 
 The run IDs behind every table and figure of the report are mapped in its appendix A.
 

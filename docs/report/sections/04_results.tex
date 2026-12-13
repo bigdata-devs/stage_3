@@ -504,25 +504,26 @@ log; none of the runs establishes resilience beyond the scenarios tested.
 \label{sec:video}
 
 The video (\videourl) was recorded in the lab during S3 (2026-12-10), on the assigned hardware, following
-\code{docs/video_script.md}. Table~\ref{tab:video} maps its scenes to the runs that hold their full measurements
-(\code{docs/video_script.md}).
+\code{docs/video_script.md}; only its short epilogue, the web front-end of \code{web/}, was recorded on a laptop.
+Table~\ref{tab:video} maps its scenes to the runs that hold their full measurements.
 
 \begin{table}[H]
 \centering\small
-\caption{Video scenes, the runs they show and their timestamps.}
+\caption{Video scenes, the runs they show and the time each scene starts.}
 \label{tab:video}
 \begin{tabularx}{\textwidth}{cYll}
 \toprule
 \textbf{Scene} & \textbf{Content} & \textbf{Run} & \textbf{Timestamp} \\
 \midrule
-1 & the lab and its machines & --- & \tofill{mm:ss} \\
-2 & Design A deployed on five computers & \run{lab-2026-12-10-a-load} & \tofill{mm:ss} \\
-3 & correct results (29 of 29) & \run{lab-2026-12-10-a-load} & \tofill{mm:ss} \\
-4 & workload and healthy routing & \run{lab-2026-12-10-a-c4} & \tofill{mm:ss} \\
-5 & a node fails in Design A: routing, takeover (\code{attempt=2}), recovery & \run{lab-2026-12-10-a-f1} & \tofill{mm:ss} \\
-6 & Design B deployed & \run{lab-2026-12-10-b-load} & \tofill{mm:ss} \\
-7 & a node fails in Design B & \run{lab-2026-12-10-b-f1} & \tofill{mm:ss} \\
-8 & where the evidence is in the repository & --- & \tofill{mm:ss} \\
+1 & the lab and its machines & --- & \tsLab \\
+2 & Design A deployed on five computers & \run{lab-2026-12-10-a-load} & \tsDeployA \\
+3 & correct results (29 of 29) & \run{lab-2026-12-10-a-load} & \tsChecksA \\
+4 & workload and healthy routing & \run{lab-2026-12-10-a-c4} & \tsWorkloadA \\
+5 & a node fails in Design A: routing, takeover (\code{attempt=2}), recovery & \run{lab-2026-12-10-a-f1} & \tsFaultA \\
+6 & Design B deployed & \run{lab-2026-12-10-b-load} & \tsDeployB \\
+7 & a node fails in Design B & \run{lab-2026-12-10-b-f1} & \tsFaultB \\
+--- & epilogue: the web front-end (\code{web/}) on a laptop running the single-computer stack; not a lab run & --- & \tsWeb \\
+8 & where the evidence is in the repository & --- & \tsEvidence \\
 \bottomrule
 \end{tabularx}
 \end{table}

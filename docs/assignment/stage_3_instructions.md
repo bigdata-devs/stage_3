@@ -168,6 +168,8 @@ Submit one PDF report through the virtual campus. Only one member of the group s
 
 Use the project repository naming convention:
 
+    https://github.com/<group_name>/stage_3
+
 Include the service source code, separate deployment configurations for the compared designs, and the actual scripts or commands used to reproduce the workloads and fault tests. Provide the dataset or reproducible acquisition instructions, expected query results, raw logs and measurements, and a mapping from run IDs to reported figures.
 
 The README.md must identify the prerequisites and versions, explain how to deploy each design on the lab machines, and include the link to the demonstration video. Include the configuration of the tools you chose.

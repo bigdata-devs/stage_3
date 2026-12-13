@@ -218,6 +218,13 @@ base load of `b-load`, because `retried_tasks` counts the whole database
 > - *Reconciliation while the node is down and after the window: `lost=0`, all 1,110 books intact.
 >   The one task `pc-1424` held was taken over by `pc-1423` (`attempt=2`).*
 
+### Epilogue (added in the edit): the web front-end
+
+About 15 seconds of the static search page of `web/`, recorded on a laptop running the
+single-computer stack, between scene 7 and scene 8. It is not a lab run and the statement does not
+grade it; its caption says so. It shows three searches: `sherlock holmes`, `captain ahab` and
+`zzzzqx`, which has no results.
+
 ### 8. Where the evidence is
 
 A still frame:
