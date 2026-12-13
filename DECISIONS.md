@@ -882,6 +882,11 @@ descarga solo las de su tipo.)*
   3. Cada ejecución guardada en `results/<run_id>/` anota la etiqueta y el hash del commit
      desplegado (lo hará el arnés de benchmarks de la Fase 4), de modo que cada cifra del informe
      se puede llevar a la versión exacta del código que la produjo.
+  4. **La entrega** (añadido el 2026-12-13, Javier, como en el Stage 2): el commit de `main` que
+     respalda el informe entregado lleva la etiqueta anotada `v1.0.0` y una Release de GitHub,
+     "Stage 3: Distributed Search Cluster", con las notas de la entrega y marcada como la última.
+     Tampoco se mueve ni se borra; lo que se cambie después (para la defensa, por ejemplo) va en
+     commits nuevos.
 - **Por qué:** con un solo Integrador y una subtarea cada vez, `develop` añadiría un paso más sin
   evitar ningún conflicto, y obligaría al protocolo de relevo a mirar dos ramas. Lo que sí hace
   falta es saber qué versión se midió cada miércoles, y para eso basta una etiqueta.

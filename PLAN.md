@@ -414,6 +414,10 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
   - **Falta en A2:** solo la revisión del informe por Aythami; con ella, A2 queda hecha.
   - Pasa a: Tomás (entrega).
 - [ ] **A3. Entrega, domingo 13.** Tomás sube el PDF.
+  - **Etiqueta de entrega (2026-12-13, Javier; `DECISIONS.md` #17, punto 4):** como en el Stage 2,
+    `v1.0.0` sobre el commit de este registro y una Release "Stage 3: Distributed Search Cluster"
+    con las notas de la entrega. `runreport` comprobado antes: regenera igual los resúmenes de
+    `lab-2026-12-11-b-f2`.
   - Entra si: A2 está hecha, y el profesor puede abrir el repositorio: `stage_3` es privado y él
     no es colaborador (revisión del 2026-12-09). Hacerlo público o invitarle lo decide el equipo.
   - Hecha si: el PDF está en el campus virtual.
@@ -510,7 +514,7 @@ allí. El resto atiende una máquina cada uno (#27, cambio del 2026-12-08).
 **Integrador en este momento:** Javier, desde el 2026-12-11 (relevo de Tomás tras A1; protocolo
 comprobado sin discrepancias en `8cfc11d`). Antes, Tomás, del 2026-12-03 al 2026-12-11.
 **Última actualización:** 2026-12-13.
-**Último commit (asunto):** `docs: link the demonstration video and its scene times`
+**Último commit (asunto):** `docs: record the v1.0.0 submission tag`
 
 ---
 
